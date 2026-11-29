@@ -8,21 +8,21 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
 
   <!-- Defaults – overwritten by JS when report loads -->
-  <title id="page-title">Sealed Report • VocalWitness</title>
-  <meta name="description" id="page-desc" content="Sealed citizen report on VocalWitness. Integrity-protected evidence. Integrity ≠ truth.">
+  <title id="page-title" data-i18n="reportPageTitle">Sealed Report • VocalWitness</title>
+  <meta name="description" id="page-desc" content="Sealed citizen report on VocalWitness. Integrity-protected evidence. Integrity ≠ truth." data-i18n-content="reportMetaDesc">
   <link rel="canonical" id="page-canonical" href="https://vocalwitness.com/">
 
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="VocalWitness">
-  <meta property="og:title" id="og-title" content="Sealed Report • VocalWitness">
-  <meta property="og:description" id="og-desc" content="Sealed citizen report. Cryptographic integrity protected.">
+  <meta property="og:title" id="og-title" content="Sealed Report • VocalWitness" data-i18n-content="reportPageTitle">
+  <meta property="og:description" id="og-desc" content="Sealed citizen report. Cryptographic integrity protected." data-i18n-content="reportOgDesc">
   <meta property="og:url" id="og-url" content="https://vocalwitness.com/">
   <meta property="og:image" id="og-image" content="https://vocalwitness.com/logo.png">
   <meta property="og:locale" content="en_NG">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" id="tw-title" content="Sealed Report • VocalWitness">
-  <meta name="twitter:description" id="tw-desc" content="Sealed citizen report on VocalWitness.">
+  <meta name="twitter:title" id="tw-title" content="Sealed Report • VocalWitness" data-i18n-content="reportPageTitle">
+  <meta name="twitter:description" id="tw-desc" content="Sealed citizen report on VocalWitness." data-i18n-content="reportTwitterDesc">
   <meta name="twitter:image" id="tw-image" content="https://vocalwitness.com/logo.png">
 
   <link rel="icon" href="/logo.png" type="image/png">
@@ -100,26 +100,29 @@
 <body>
   <div class="wrap">
     <div class="topbar">
-      <a class="btn" href="/">← Public Square</a>
-      <div style="font-size:0.75rem;color:#64748b;">VocalWitness • Sealed Report</div>
+      <a class="btn" href="/" data-i18n="backToPublicSquare">← Public Square</a>
+      <div style="font-size:0.75rem;color:#64748b;" data-i18n="reportTopbarLabel">VocalWitness • Sealed Report</div>
     </div>
 
     <div id="state-loading" class="loading">
       <div style="width:28px;height:28px;border:2px solid #10b981;border-top-color:transparent;border-radius:50%;margin:0 auto 1rem;animation:spin .8s linear infinite"></div>
-      Loading sealed report…
+      <span data-i18n="loadingSealedReportText">Loading sealed report…</span>
     </div>
 
     <div id="state-error" class="error hidden">
-      Report not found or not public.
-      <div style="margin-top:1rem"><a class="btn" href="/">Back to Square</a></div>
+      <span data-i18n="reportNotFoundError">Report not found or not public.</span>
+      <div style="margin-top:1rem"><a class="btn" href="/" data-i18n="backToSquare">Back to Square</a></div>
     </div>
 
     <article id="report-root" class="hidden">
       <div class="card">
         <div style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center">
-          <span class="badge" id="badge-sealed">🛡️ Sealed</span>
+          <span class="badge" id="badge-sealed">
+            <span aria-hidden="true">🛡️</span>
+            <span data-i18n="sealedBadgeLabel">Sealed</span>
+          </span>
           <span class="badge" id="badge-channel" style="background:rgba(255,255,255,0.06);color:#94a3b8;border-color:rgba(255,255,255,0.1)"></span>
-          <span class="badge" id="badge-media" class="hidden" style="background:rgba(255,255,255,0.06);color:#94a3b8;border-color:rgba(255,255,255,0.1)"></span>
+          <span class="badge hidden" id="badge-media" style="background:rgba(255,255,255,0.06);color:#94a3b8;border-color:rgba(255,255,255,0.1)"></span>
         </div>
 
         <div class="meta" id="report-meta"></div>
@@ -128,18 +131,20 @@
 
         <div class="media" id="report-media"></div>
 
-        <div class="hash" id="report-hash" title="Ledger / pack hash"></div>
+        <div class="hash" id="report-hash" title="Ledger / pack hash" data-i18n-title="ledgerPackHashTitle"></div>
 
         <div class="actions">
-          <button type="button" class="btn btn-primary" id="btn-download-pack">📥 Evidence Pack</button>
-          <button type="button" class="btn" id="btn-share">Share</button>
-          <a class="btn" id="btn-verify" href="/verify">Verify integrity</a>
+          <button type="button" class="btn btn-primary" id="btn-download-pack">
+            <span aria-hidden="true">📥</span>
+            <span data-i18n="evidencePackBtn">Evidence Pack</span>
+          </button>
+          <button type="button" class="btn" id="btn-share" data-i18n="shareBtn">Share</button>
+          <a class="btn" id="btn-verify" href="/verify" data-i18n="verifyIntegrityLink">Verify integrity</a>
         </div>
 
         <p class="disclaimer">
-          <strong>Integrity ≠ truth.</strong>
-          This page shows a sealed report. Hashes prove the bits have not changed after sealing.
-          They do not prove that a real-world event occurred. Not legal advice.
+          <strong data-i18n="integrityNotTruthBold">Integrity ≠ truth.</strong>
+          <span data-i18n="reportDisclaimerText">This page shows a sealed report. Hashes prove the bits have not changed after sealing. They do not prove that a real-world event occurred. Not legal advice.</span>
         </p>
       </div>
     </article>
@@ -147,6 +152,17 @@
 
   <style>@keyframes spin { to { transform: rotate(360deg) } } .hidden { display: none !important }</style>
 
+  <script type="module">
+    import { initLanguage, applyTranslations } from '/js/i18n.js';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initLanguage();
+    });
+
+    window.addEventListener('languageChanged', () => {
+      applyTranslations();
+    });
+  </script>
   <script type="module" src="/js/report-page.js?v=1"></script>
 </body>
 </html>
