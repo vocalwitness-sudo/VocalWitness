@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>How the Square is Governed • VocalWitness</title>
+  <title data-i18n="governancePageTitle">How the Square is Governed • VocalWitness</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="/logo.png" type="image/png">
   <style>
@@ -52,186 +52,217 @@
 </head>
 <body>
   <header class="bar glass">
-    <strong style="color:#fff">How the Square is Governed</strong>
+    <strong style="color:#fff" data-i18n="howGovernedHeaderTitle">How the Square is Governed</strong>
     <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
-      <a href="dao.html">DAO →</a>
-      <a href="index.html">← Square</a>
+      <a href="dao.html" data-i18n="daoNavLink">DAO →</a>
+      <a href="index.html" data-i18n="backToSquare">← Square</a>
     </div>
   </header>
 
   <main class="wrap">
     <div class="card glass">
-      <h1>Co-owners of decisions — not buyers of truth</h1>
+      <h1 data-i18n="govHeroTitle">Co-owners of decisions — not buyers of truth</h1>
       <p>
-        VocalWitness is a public square for sealed reports. Day-to-day speech uses the <strong style="color:#d4d4d8">Feed</strong>
-        (like a normal social post). Hard rules and rare shared decisions use the <strong style="color:#d4d4d8">DAO</strong>
-        (quadratic votes). Money never buys voting power or a higher “truth rank.”
+        <span data-i18n="govHeroPart1">VocalWitness is a public square for sealed reports. Day-to-day speech uses the</span>
+        <strong style="color:#d4d4d8" data-i18n="govZoneFeed">Feed</strong>
+        <span data-i18n="govHeroPart2">(like a normal social post). Hard rules and rare shared decisions use the</span>
+        <strong style="color:#d4d4d8" data-i18n="govZoneDao">DAO</strong>
+        <span data-i18n="govHeroPart3">(quadratic votes). Money never buys voting power or a higher “truth rank.”</span>
       </p>
     </div>
 
     <div class="card glass">
-      <h2>1. Three zones</h2>
+      <h2 data-i18n="govSection1Title">1. Three zones</h2>
       <table>
         <thead>
           <tr>
-            <th>Zone</th>
-            <th>What you do</th>
-            <th>Money?</th>
-            <th>Governance?</th>
+            <th data-i18n="govColZone">Zone</th>
+            <th data-i18n="govColWhatYouDo">What you do</th>
+            <th data-i18n="govColMoney">Money?</th>
+            <th data-i18n="govColGovernance">Governance?</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td><strong>Feed</strong></td>
-            <td>Post, read, like / support signals, corroborate, report abuse</td>
-            <td>Optional tips only</td>
-            <td><span class="tag out">Not DAO</span></td>
+            <td><strong data-i18n="govZoneFeed">Feed</strong></td>
+            <td data-i18n="govZoneFeedDesc">Post, read, like / support signals, corroborate, report abuse</td>
+            <td data-i18n="govZoneFeedMoney">Optional tips only</td>
+            <td><span class="tag out" data-i18n="govNotDaoTag">Not DAO</span></td>
           </tr>
           <tr>
-            <td><strong>DAO</strong></td>
-            <td>Propose &amp; vote on policy, appeals, features, process; rare treasury</td>
-            <td>Votes cost reputation budget, not cash</td>
-            <td><span class="tag in">Yes</span></td>
+            <td><strong data-i18n="govZoneDao">DAO</strong></td>
+            <td data-i18n="govZoneDaoDesc">Propose &amp; vote on policy, appeals, features, process; rare treasury</td>
+            <td data-i18n="govZoneDaoMoney">Votes cost reputation budget, not cash</td>
+            <td><span class="tag in" data-i18n="govYesTag">Yes</span></td>
           </tr>
           <tr>
-            <td><strong>Operations</strong></td>
-            <td>Keep servers up, legal minimums, security patches</td>
-            <td>Platform costs</td>
-            <td><span class="tag out">Founder / stewards</span> with transparency</td>
+            <td><strong data-i18n="govZoneOps">Operations</strong></td>
+            <td data-i18n="govZoneOpsDesc">Keep servers up, legal minimums, security patches</td>
+            <td data-i18n="govZoneOpsMoney">Platform costs</td>
+            <td><span class="tag out" data-i18n="govOpsTag">Founder / stewards with transparency</span></td>
           </tr>
         </tbody>
       </table>
     </div>
 
     <div class="card glass">
-      <h2>2. What belongs on the DAO table (co-ownership)</h2>
+      <h2 data-i18n="govSection2Title">2. What belongs on the DAO table (co-ownership)</h2>
       <table>
         <thead>
           <tr>
-            <th>Category</th>
-            <th>Examples</th>
-            <th>Bar</th>
+            <th data-i18n="govColCategory">Category</th>
+            <th data-i18n="govColExamples">Examples</th>
+            <th data-i18n="govColBar">Bar</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td><strong>Policy</strong></td>
-            <td>What counts as testimony; privacy defaults; safety rules</td>
-            <td>Normal quorum</td>
+            <td><strong data-i18n="categoryPolicyOption">Policy</strong></td>
+            <td data-i18n="govCatPolicyExamples">What counts as testimony; privacy defaults; safety rules</td>
+            <td data-i18n="govBarNormalQuorum">Normal quorum</td>
           </tr>
           <tr>
-            <td><strong>Moderation appeal</strong></td>
-            <td>Challenge a remove/purge on a specific post</td>
-            <td>Normal quorum + evidence</td>
+            <td><strong data-i18n="categoryModerationAppealOption">Moderation appeal</strong></td>
+            <td data-i18n="govCatAppealExamples">Challenge a remove/purge on a specific post</td>
+            <td data-i18n="govBarQuorumEvidence">Normal quorum + evidence</td>
           </tr>
           <tr>
-            <td><strong>Feature</strong></td>
-            <td>Product changes the community wants prioritized</td>
-            <td>Normal quorum</td>
+            <td><strong data-i18n="categoryFeatureOption">Feature</strong></td>
+            <td data-i18n="govCatFeatureExamples">Product changes the community wants prioritized</td>
+            <td data-i18n="govBarNormalQuorum">Normal quorum</td>
           </tr>
           <tr>
-            <td><strong>Process (governance)</strong></td>
-            <td>Who may propose; quorum; voting seasons</td>
-            <td>Higher care</td>
+            <td><strong data-i18n="categoryGovernanceOption">Process (governance)</strong></td>
+            <td data-i18n="govCatProcessExamples">Who may propose; quorum; voting seasons</td>
+            <td data-i18n="govBarHigherCare">Higher care</td>
           </tr>
           <tr>
-            <td><strong>Treasury</strong></td>
-            <td>How to use <em>shared</em> support funds (servers, legal, critical tools)</td>
-            <td><span class="tag warn">Highest bar</span> — rare, public, detailed</td>
+            <td><strong data-i18n="govCatTreasury">Treasury</strong></td>
+            <td>
+              <span data-i18n="govCatTreasuryExamplesPart1">How to use</span>
+              <em data-i18n="govCatTreasuryExamplesEm">shared</em>
+              <span data-i18n="govCatTreasuryExamplesPart2">support funds (servers, legal, critical tools)</span>
+            </td>
+            <td>
+              <span class="tag warn" data-i18n="govHighestBarTag">Highest bar</span>
+              <span data-i18n="govTreasuryBarDesc">— rare, public, detailed</span>
+            </td>
           </tr>
         </tbody>
       </table>
       <p style="margin-top:1rem">
-        You co-own <strong style="color:#d4d4d8">how the Square is run</strong>, not a corporate share certificate.
-        Quadratic voting: stronger preference costs more (strength²), so one loud actor is expensive to dominate.
+        <span data-i18n="govCoOwnNotePart1">You co-own</span>
+        <strong style="color:#d4d4d8" data-i18n="govCoOwnNoteBold">how the Square is run</strong><span data-i18n="govCoOwnNotePart2">, not a corporate share certificate. Quadratic voting: stronger preference costs more (strength²), so one loud actor is expensive to dominate.</span>
       </p>
     </div>
 
     <div class="card glass">
-      <h2>3. What stays out of the DAO</h2>
+      <h2 data-i18n="govSection3Title">3. What stays out of the DAO</h2>
       <table>
         <thead>
-          <tr><th>Action</th><th>Why</th></tr>
+          <tr>
+            <th data-i18n="govColAction">Action</th>
+            <th data-i18n="govColWhy">Why</th>
+          </tr>
         </thead>
         <tbody>
           <tr>
-            <td>Likes / support on a normal post</td>
-            <td>Engagement, not law-making</td>
+            <td data-i18n="govOutAction1">Likes / support on a normal post</td>
+            <td data-i18n="govOutWhy1">Engagement, not law-making</td>
           </tr>
           <tr>
-            <td>Corroboration (“I saw this too”)</td>
-            <td>Evidence signal</td>
+            <td data-i18n="govOutAction2">Corroboration (“I saw this too”)</td>
+            <td data-i18n="govOutWhy2">Evidence signal</td>
           </tr>
           <tr>
-            <td>Report spam or abuse</td>
-            <td>Safety pipeline (mods + rules)</td>
+            <td data-i18n="govOutAction3">Report spam or abuse</td>
+            <td data-i18n="govOutWhy3">Safety pipeline (mods + rules)</td>
           </tr>
           <tr>
-            <td>Personal tips to an author</td>
-            <td>Private support — must not buy votes or rank</td>
+            <td data-i18n="govOutAction4">Personal tips to an author</td>
+            <td data-i18n="govOutWhy4">Private support — must not buy votes or rank</td>
           </tr>
           <tr>
-            <td>Optional “Support the Square” or press credential</td>
-            <td>Keeps lights on — never sells trust tier or vote weight</td>
+            <td data-i18n="govOutAction5">Optional “Support the Square” or press credential</td>
+            <td data-i18n="govOutWhy5">Keeps lights on — never sells trust tier or vote weight</td>
           </tr>
         </tbody>
       </table>
     </div>
 
     <div class="card glass">
-      <h2>4. Money — highest bar, minimal surface</h2>
-      <p>
-        Hostile actors (including state-linked accounts posing as ordinary citizens) often target money and ranking.
-        So VocalWitness keeps the money surface small:
+      <h2 data-i18n="govSection4Title">4. Money — highest bar, minimal surface</h2>
+      <p data-i18n="govMoneyIntro">
+        Hostile actors (including state-linked accounts posing as ordinary citizens) often target money and ranking. So VocalWitness keeps the money surface small:
       </p>
       <ul>
-        <li><strong style="color:#d4d4d8">Personal tips / donations do not change vote weight or evidence rank.</strong></li>
-        <li><strong style="color:#d4d4d8">Shared funds</strong> (if any) move only through an explicit <strong>Treasury</strong> proposal with clear amount, purpose, and public outcome.</li>
-        <li><strong style="color:#d4d4d8">Treasury proposals should be rare</strong> — running costs are mostly ops; governance is mostly rules and appeals.</li>
-        <li>Paying for an optional professional credential never buys a higher truth score.</li>
+        <li><strong style="color:#d4d4d8" data-i18n="govMoneyBullet1">Personal tips / donations do not change vote weight or evidence rank.</strong></li>
+        <li>
+          <strong style="color:#d4d4d8" data-i18n="govMoneyBullet2Bold">Shared funds</strong>
+          <span data-i18n="govMoneyBullet2Part1">(if any) move only through an explicit</span>
+          <strong data-i18n="govCatTreasury">Treasury</strong>
+          <span data-i18n="govMoneyBullet2Part2">proposal with clear amount, purpose, and public outcome.</span>
+        </li>
+        <li><strong style="color:#d4d4d8" data-i18n="govMoneyBullet3">Treasury proposals should be rare — running costs are mostly ops; governance is mostly rules and appeals.</strong></li>
+        <li data-i18n="govMoneyBullet4">Paying for an optional professional credential never buys a higher truth score.</li>
       </ul>
       <p>
-        Reality: many people prefer paying for a clear product over pure donations. Optional paid tools are allowed for sustainability;
-        they are <strong style="color:#d4d4d8">not</strong> a path into government of the Square.
+        <span data-i18n="govMoneyOutroPart1">Reality: many people prefer paying for a clear product over pure donations. Optional paid tools are allowed for sustainability; they are</span>
+        <strong style="color:#d4d4d8" data-i18n="govMoneyOutroBold">not</strong>
+        <span data-i18n="govMoneyOutroPart2">a path into government of the Square.</span>
       </p>
     </div>
 
     <div class="card glass">
-      <h2>5. Defenses against bad-faith “citizens”</h2>
+      <h2 data-i18n="govSection5Title">5. Defenses against bad-faith “citizens”</h2>
       <ul>
-        <li>Phone / tier checks reduce mass fake accounts (not perfect).</li>
-        <li>Quadratic cost makes flooding strong votes expensive.</li>
-        <li>Proposing is limited to higher-trust roles so the table is not pure spam.</li>
-        <li>Vote tallies are server-checked; clients cannot invent totals.</li>
-        <li>Sealed reports stay integrity-first; governance does not “edit truth” by popularity alone.</li>
+        <li data-i18n="govDefenseBullet1">Phone / tier checks reduce mass fake accounts (not perfect).</li>
+        <li data-i18n="govDefenseBullet2">Quadratic cost makes flooding strong votes expensive.</li>
+        <li data-i18n="govDefenseBullet3">Proposing is limited to higher-trust roles so the table is not pure spam.</li>
+        <li data-i18n="govDefenseBullet4">Vote tallies are server-checked; clients cannot invent totals.</li>
+        <li data-i18n="govDefenseBullet5">Sealed reports stay integrity-first; governance does not “edit truth” by popularity alone.</li>
       </ul>
     </div>
-    
+
     <div class="card glass">
-      <h2>6. Safety layer (not the DAO)</h2>
-      <p>
-        Flagging synthetic media, steward consensus on removals, and testimony challenges
-        are handled by the safety engine — separate from quadratic platform votes.
+      <h2 data-i18n="govSection6Title">6. Safety layer (not the DAO)</h2>
+      <p data-i18n="govSafetyLayerDesc">
+        Flagging synthetic media, steward consensus on removals, and testimony challenges are handled by the safety engine — separate from quadratic platform votes.
       </p>
       <div class="links">
-        <a href="moderation.html">Moderation</a>
-        <a href="transparency.html">Transparency / disputes</a>
-        <a href="dao.html">DAO appeals</a>
-        <button type="button" id="escalateDaoBtn" class="dao-btn dao-btn-primary">
+        <a href="moderation.html" data-i18n="moderationMenu">Moderation</a>
+        <a href="transparency.html" data-i18n="transparencyDisputesLink">Transparency / disputes</a>
+        <a href="dao.html" data-i18n="daoAppealsLink">DAO appeals</a>
+        <button type="button" id="escalateDaoBtn" class="dao-btn dao-btn-primary" data-i18n="escalateDaoAppealBtn">
           Escalate to DAO appeal
         </button>
       </div>
     </div>
 
     <div class="card glass">
-      <h2>Participate</h2>
+      <h2 data-i18n="participateHeading">Participate</h2>
       <div class="links">
-        <a href="dao.html">Open DAO</a>
-        <a href="index.html">Feed / Square</a>
-        <a href="transparency.html">Transparency</a>
-        <a href="about.html">About</a>
+        <a href="dao.html" data-i18n="openDaoLink">Open DAO</a>
+        <a href="index.html" data-i18n="feedSquareLink">Feed / Square</a>
+        <a href="transparency.html" data-i18n="transparencyMenu">Transparency</a>
+        <a href="about.html" data-i18n="aboutMenu">About</a>
       </div>
     </div>
   </main>
+
+  <script type="module">
+    import { initLanguage, applyTranslations } from './js/i18n.js';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initLanguage();
+      document.getElementById('escalateDaoBtn')?.addEventListener('click', () => {
+        window.location.href = 'dao.html';
+      });
+    });
+
+    window.addEventListener('languageChanged', () => {
+      applyTranslations();
+    });
+  </script>
 </body>
 </html>
