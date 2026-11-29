@@ -20,8 +20,8 @@
 <header class="sticky top-0 z-50 glass rounded-3xl p-4 mb-8 mx-4 mt-4">
     <div class="max-w-4xl mx-auto flex items-center justify-between">
         <div class="flex items-center gap-3">
-            <div class="w-10 h-10 bg-emerald-500 rounded-2xl flex items-center justify-center text-2xl">🛡️</div>
-            <h1 class="text-2xl font-bold" data-i18n="vocalWitnessBrand">VocalWitness</h1>
+            <div class="w-10 h-10 bg-emerald-500 rounded-2xl flex items-center justify-center text-2xl" aria-hidden="true">🛡️</div>
+            <span class="text-2xl font-bold" data-i18n="vocalWitnessBrand">VocalWitness</span>
         </div>
         <a href="index.html" class="px-6 py-3 bg-zinc-800 hover:bg-zinc-700 rounded-2xl" data-i18n="backToSquare">← Back to Square</a>
     </div>
@@ -29,67 +29,70 @@
 
 <div class="max-w-4xl mx-auto px-6" id="transparencyContent">
     <div class="text-center mb-12">
-        <h2 class="text-4xl font-bold mb-3" data-i18n="transparencyDashboardTitle">Transparency Dashboard</h2>
+        <h1 class="text-4xl font-bold mb-3" data-i18n="transparencyDashboardTitle">Transparency Dashboard</h1>
         <p class="text-emerald-300" data-i18n="liveRealtimeSubtitle">Live • Updated in Real Time</p>
-        <p class="text-xs text-zinc-500 mt-2">Trust metrics, hash-chain health, disputes, and operator accountability</p>
+        <p class="text-xs text-zinc-500 mt-2" data-i18n="transparencyDashboardSubtitle">Trust metrics, hash-chain health, disputes, and operator accountability</p>
     </div>
 
     <!-- Trust model metrics -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10" id="trustStatsContainer">
         <div class="glass rounded-3xl p-6 text-center">
             <div class="text-3xl font-bold text-zinc-500">—</div>
-            <div class="text-sm text-zinc-400 mt-2">Sealed reports</div>
+            <div class="text-sm text-zinc-400 mt-2" data-i18n="metricSealedReports">Sealed reports</div>
         </div>
         <div class="glass rounded-3xl p-6 text-center">
             <div class="text-3xl font-bold text-zinc-500">—</div>
-            <div class="text-sm text-zinc-400 mt-2">Hash-chain</div>
+            <div class="text-sm text-zinc-400 mt-2" data-i18n="metricHashChain">Hash-chain</div>
         </div>
         <div class="glass rounded-3xl p-6 text-center">
             <div class="text-3xl font-bold text-zinc-500">—</div>
-            <div class="text-sm text-zinc-400 mt-2">Open disputes</div>
+            <div class="text-sm text-zinc-400 mt-2" data-i18n="metricOpenDisputes">Open disputes</div>
         </div>
         <div class="glass rounded-3xl p-6 text-center">
             <div class="text-3xl font-bold text-zinc-500">—</div>
-            <div class="text-sm text-zinc-400 mt-2">Upheld / Rejected</div>
+            <div class="text-sm text-zinc-400 mt-2" data-i18n="metricUpheldRejected">Upheld / Rejected</div>
         </div>
     </div>
 
     <!-- Dispute outcomes detail -->
     <div class="glass rounded-3xl p-8 mb-10">
         <div class="flex items-center justify-between mb-6">
-            <h3 class="text-xl font-semibold">Dispute &amp; Challenge Outcomes</h3>
-            <span class="text-xs bg-amber-950 text-amber-400 border border-amber-800 px-3 py-1 rounded-full">Reputation feed</span>
+            <h2 class="text-xl font-semibold" data-i18n="disputeOutcomesTitle">Dispute &amp; Challenge Outcomes</h2>
+            <span class="text-xs bg-amber-950 text-amber-400 border border-amber-800 px-3 py-1 rounded-full" data-i18n="reputationFeedBadge">Reputation feed</span>
         </div>
-        <div id="disputeOutcomes" class="text-sm text-zinc-300">
+        <div id="disputeOutcomes" class="text-sm text-zinc-300" data-i18n="loadingDisputeMetrics">
             Loading dispute metrics…
         </div>
         <p class="text-[11px] text-zinc-500 mt-4 border-t border-zinc-800 pt-3">
-            Challenges that are <strong class="text-zinc-400">upheld</strong> or <strong class="text-zinc-400">rejected</strong> feed the reputation model
-            (corroborations − failed challenges + longevity). Score writes should be server-enforced.
+            <span data-i18n="disputeReputationNotePart1">Challenges that are</span>
+            <strong class="text-zinc-400" data-i18n="disputeUpheldWord">upheld</strong>
+            <span data-i18n="disputeOrWord">or</span>
+            <strong class="text-zinc-400" data-i18n="disputeRejectedWord">rejected</strong>
+            <span data-i18n="disputeReputationNotePart2">feed the reputation model (corroborations − failed challenges + longevity). Score writes should be server-enforced.</span>
         </p>
     </div>
 
     <!-- Geographic density pilot -->
     <div class="glass rounded-3xl p-8 mb-10">
         <div class="flex items-center justify-between mb-4">
-            <h3 class="text-xl font-semibold">Focus Regions</h3>
-            <span class="text-xs bg-emerald-950 text-emerald-300 border border-emerald-800 px-3 py-1 rounded-full">Africa-first</span>
+            <h2 class="text-xl font-semibold" data-i18n="focusRegionsTitle">Focus Regions</h2>
+            <span class="text-xs bg-emerald-950 text-emerald-300 border border-emerald-800 px-3 py-1 rounded-full" data-i18n="africaFirstBadge">Africa-first</span>
         </div>
-        <p class="text-sm text-zinc-400 mb-4">
+        <p class="text-sm text-zinc-400 mb-4" data-i18n="focusRegionsDesc">
             Africa-first density strategy: seed real sealed reports in Nigerian cities first (Enugu + Lagos), then expand across the continent.
         </p>
         <div class="flex flex-wrap gap-2 text-xs mb-4">
             <span class="px-3 py-1.5 rounded-full border border-emerald-800 bg-emerald-950 text-emerald-300 font-medium">Enugu, NG</span>
             <span class="px-3 py-1.5 rounded-full border border-emerald-800 bg-emerald-950 text-emerald-300 font-medium">Lagos, NG</span>
-            <span class="px-3 py-1.5 rounded-full border border-zinc-700 bg-zinc-900 text-zinc-400 font-medium">+ more African cities</span>
+            <span class="px-3 py-1.5 rounded-full border border-zinc-700 bg-zinc-900 text-zinc-400 font-medium" data-i18n="moreAfricanCitiesBadge">+ more African cities</span>
         </div>
         <div id="densityStats" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-zinc-400">
             <div class="bg-zinc-950/60 border border-zinc-800 rounded-2xl p-4">
-                <div class="text-zinc-500 text-[11px] uppercase tracking-wide mb-1">Enugu (sample)</div>
+                <div class="text-zinc-500 text-[11px] uppercase tracking-wide mb-1" data-i18n="enuguSampleLabel">Enugu (sample)</div>
                 <div id="density-enugu" class="text-white font-semibold">— sealed</div>
             </div>
             <div class="bg-zinc-950/60 border border-zinc-800 rounded-2xl p-4">
-                <div class="text-zinc-500 text-[11px] uppercase tracking-wide mb-1">Lagos (sample)</div>
+                <div class="text-zinc-500 text-[11px] uppercase tracking-wide mb-1" data-i18n="lagosSampleLabel">Lagos (sample)</div>
                 <div id="density-lagos" class="text-white font-semibold">— sealed</div>
             </div>
         </div>
@@ -102,147 +105,154 @@
 
     <!-- Fund Allocation -->
     <div class="glass rounded-3xl p-8 mb-10">
-        <h3 class="text-xl font-semibold mb-6" data-i18n="fundAllocationTitle">Fund Allocation (This Month)</h3>
+        <h2 class="text-xl font-semibold mb-6" data-i18n="fundAllocationTitle">Fund Allocation (This Month)</h2>
         <div id="allocationContainer" class="space-y-6 text-sm text-zinc-400">
-            <p class="text-zinc-500">Allocation breakdown loads when contribution data is available.</p>
+            <p class="text-zinc-500" data-i18n="allocationPlaceholderText">Allocation breakdown loads when contribution data is available.</p>
         </div>
     </div>
 
     <!-- ========== PROVE IT YOURSELF ========== -->
-<div class="glass rounded-3xl p-8 mb-10" id="proveItLab">
-  <div class="flex items-center justify-between mb-6">
-    <h3 class="text-xl font-semibold">Prove It Yourself</h3>
-    <span class="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-3 py-1 rounded-full">
-      Local · No upload
-    </span>
-  </div>
-  <p class="text-sm text-zinc-400 mb-6">
-    Hash any file on your device. Nothing is uploaded. Compare against the live chain head.
-  </p>
-
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-    <div>
-      <div id="labDropZone"
-           class="border-2 border-dashed border-emerald-800/60 rounded-2xl p-8 text-center cursor-pointer
-                  hover:border-emerald-500 hover:bg-emerald-950/20 transition">
-        <div class="text-3xl mb-2">📁</div>
-        <div class="text-sm text-zinc-400">Drop media or Evidence Pack<br>or click to choose</div>
-        <input type="file" id="labFileInput" class="hidden" accept="image/*,video/*,audio/*,.json">
-      </div>
-      <button type="button" id="labHashBtn"
-              class="mt-3 w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-sm font-semibold">
-        Compute SHA-256
-      </button>
-    </div>
-
-    <div class="space-y-4">
-      <div>
-        <label class="text-[11px] text-zinc-500 uppercase tracking-wide">Your local hash</label>
-        <div class="flex gap-2 mt-1">
-          <input type="text" id="labLocalHash" readonly
-                 class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-emerald-400"
-                 placeholder="Waiting…">
-          <button type="button" id="labCopyHash"
-                  class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-xs">Copy</button>
+    <div class="glass rounded-3xl p-8 mb-10" id="proveItYourselfLab">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold" data-i18n="proveItYourselfTitle">Prove It Yourself</h2>
+            <span class="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-3 py-1 rounded-full" data-i18n="localNoUploadBadge">
+                Local · No upload
+            </span>
         </div>
-      </div>
-      <div>
-        <label class="text-[11px] text-zinc-500 uppercase tracking-wide">Current chain head</label>
-        <div class="flex gap-2 mt-1">
-          <input type="text" id="labChainHead" readonly
-                 class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-zinc-400"
-                 placeholder="Loading…">
-          <button type="button" id="labCopyHead"
-                  class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-xs">Copy</button>
+        <p class="text-sm text-zinc-400 mb-6" data-i18n="proveItYourselfDesc">
+            Hash any file on your device. Nothing is uploaded. Compare against the live chain head.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <div id="labYourDropZone"
+                     class="border-2 border-dashed border-emerald-800/60 rounded-2xl p-8 text-center cursor-pointer
+                            hover:border-emerald-500 hover:bg-emerald-950/20 transition">
+                    <div class="text-3xl mb-2" aria-hidden="true">📁</div>
+                    <div class="text-sm text-zinc-400" data-i18n="dropMediaOrPackText">Drop media or Evidence Pack or click to choose</div>
+                    <input type="file" id="labYourFileInput" class="hidden" accept="image/*,video/*,audio/*,.json">
+                </div>
+                <button type="button" id="labYourHashBtn"
+                        class="mt-3 w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-sm font-semibold"
+                        data-i18n="computeSha256Btn">
+                    Compute SHA-256
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label for="labYourLocalHash" class="text-[11px] text-zinc-500 uppercase tracking-wide" data-i18n="yourLocalHashLabel">Your local hash</label>
+                    <div class="flex gap-2 mt-1">
+                        <input type="text" id="labYourLocalHash" readonly
+                               class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-emerald-400"
+                               data-i18n-placeholder="waitingPlaceholder"
+                               placeholder="Waiting…">
+                        <button type="button" id="labYourCopyHash"
+                                class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-xs"
+                                data-i18n="copyBtn">Copy</button>
+                    </div>
+                </div>
+                <div>
+                    <label for="labYourChainHead" class="text-[11px] text-zinc-500 uppercase tracking-wide" data-i18n="currentChainHeadLabel">Current chain head</label>
+                    <div class="flex gap-2 mt-1">
+                        <input type="text" id="labYourChainHead" readonly
+                               class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-zinc-400"
+                               data-i18n-placeholder="loadingPlaceholder"
+                               placeholder="Loading…">
+                        <button type="button" id="labYourCopyHead"
+                                class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-xs"
+                                data-i18n="copyBtn">Copy</button>
+                    </div>
+                </div>
+                <div id="labYourMatchResult" class="text-sm font-medium hidden"></div>
+                <div class="text-[11px] text-zinc-500 border-t border-zinc-800 pt-3">
+                    <span data-i18n="offlineShortPrefix">Offline:</span>
+                    <code class="text-emerald-400/80">sha256sum file</code> ·
+                    <code class="text-emerald-400/80">certutil -hashfile file SHA256</code>
+                </div>
+            </div>
         </div>
-      </div>
-      <div id="labMatchResult" class="text-sm font-medium hidden"></div>
-      <div class="text-[11px] text-zinc-500 border-t border-zinc-800 pt-3">
-        Offline: <code class="text-emerald-400/80">sha256sum file</code> ·
-        <code class="text-emerald-400/80">certutil -hashfile file SHA256</code>
-      </div>
     </div>
-  </div>
-</div>
 
     <!-- ========== PROVE-IT-NOW LAB (unique to Transparency) ========== -->
-<div class="glass rounded-3xl p-8 mb-10" id="proveItLab">
-  <div class="flex items-center justify-between mb-6">
-    <h3 class="text-xl font-semibold">Prove It Now</h3>
-    <span class="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-3 py-1 rounded-full">
-      Local · No upload
-    </span>
-  </div>
-  <p class="text-sm text-zinc-400 mb-6">
-    Hash a file or paste a SHA-256 on your device. Nothing leaves the browser.
-    This proves bit-integrity of sealed evidence against the public ledger head.
-  </p>
-
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-    <!-- Drop zone -->
-    <div>
-      <div id="labDropZone"
-           class="border-2 border-dashed border-emerald-800/60 rounded-2xl p-8 text-center cursor-pointer
-                  hover:border-emerald-500 hover:bg-emerald-950/20 transition">
-        <div class="text-3xl mb-2">📁</div>
-        <div class="text-sm text-zinc-400">Drop media / Evidence Pack JSON<br>or click to choose</div>
-        <input type="file" id="labFileInput" class="hidden" accept="image/*,video/*,audio/*,.json,.vwpack">
-      </div>
-      <button type="button" id="labHashBtn"
-              class="mt-3 w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-sm font-semibold">
-        Compute SHA-256
-      </button>
-    </div>
-
-    <!-- Results + chain head -->
-    <div class="space-y-4">
-      <div>
-        <label class="text-[11px] text-zinc-500 uppercase tracking-wide">Your local hash</label>
-        <div class="flex gap-2 mt-1">
-          <input type="text" id="labLocalHash" readonly
-                 class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-emerald-400"
-                 placeholder="Waiting…">
-          <button type="button" id="labCopyHash"
-                  class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-xs">Copy</button>
+    <div class="glass rounded-3xl p-8 mb-10" id="proveItNowLab">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold" data-i18n="proveItNowTitle">Prove It Now</h2>
+            <span class="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-3 py-1 rounded-full" data-i18n="localNoUploadBadge">
+                Local · No upload
+            </span>
         </div>
-      </div>
+        <p class="text-sm text-zinc-400 mb-6" data-i18n="proveItNowDesc">
+            Hash a file or paste a SHA-256 on your device. Nothing leaves the browser. This proves bit-integrity of sealed evidence against the public ledger head.
+        </p>
 
-      <div>
-        <label class="text-[11px] text-zinc-500 uppercase tracking-wide">Current chain head (newest forensicHash)</label>
-        <div class="flex gap-2 mt-1">
-          <input type="text" id="labChainHead" readonly
-                 class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-zinc-400"
-                 placeholder="Loading…">
-          <button type="button" id="labCopyHead"
-                  class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-xs">Copy</button>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <div id="labNowDropZone"
+                     class="border-2 border-dashed border-emerald-800/60 rounded-2xl p-8 text-center cursor-pointer
+                            hover:border-emerald-500 hover:bg-emerald-950/20 transition">
+                    <div class="text-3xl mb-2" aria-hidden="true">📁</div>
+                    <div class="text-sm text-zinc-400" data-i18n="dropMediaOrJsonText">Drop media / Evidence Pack JSON or click to choose</div>
+                    <input type="file" id="labNowFileInput" class="hidden" accept="image/*,video/*,audio/*,.json,.vwpack">
+                </div>
+                <button type="button" id="labNowHashBtn"
+                        class="mt-3 w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-sm font-semibold"
+                        data-i18n="computeSha256Btn">
+                    Compute SHA-256
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label for="labNowLocalHash" class="text-[11px] text-zinc-500 uppercase tracking-wide" data-i18n="yourLocalHashLabel">Your local hash</label>
+                    <div class="flex gap-2 mt-1">
+                        <input type="text" id="labNowLocalHash" readonly
+                               class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-emerald-400"
+                               data-i18n-placeholder="waitingPlaceholder"
+                               placeholder="Waiting…">
+                        <button type="button" id="labNowCopyHash"
+                                class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-xs"
+                                data-i18n="copyBtn">Copy</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="labNowChainHead" class="text-[11px] text-zinc-500 uppercase tracking-wide" data-i18n="currentChainHeadForensicLabel">Current chain head (newest forensicHash)</label>
+                    <div class="flex gap-2 mt-1">
+                        <input type="text" id="labNowChainHead" readonly
+                               class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-zinc-400"
+                               data-i18n-placeholder="loadingPlaceholder"
+                               placeholder="Loading…">
+                        <button type="button" id="labNowCopyHead"
+                                class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-xs"
+                                data-i18n="copyBtn">Copy</button>
+                    </div>
+                </div>
+
+                <div id="labNowMatchResult" class="text-sm font-medium hidden"></div>
+
+                <div class="text-[11px] text-zinc-500 border-t border-zinc-800 pt-3">
+                    <span data-i18n="offlineCommandsPrefix">Offline commands:</span>
+                    <code class="text-emerald-400/80">sha256sum file</code> ·
+                    <code class="text-emerald-400/80">certutil -hashfile file SHA256</code>
+                </div>
+            </div>
         </div>
-      </div>
 
-      <div id="labMatchResult" class="text-sm font-medium hidden"></div>
-
-      <div class="text-[11px] text-zinc-500 border-t border-zinc-800 pt-3">
-        Offline commands:
-        <code class="text-emerald-400/80">sha256sum file</code> ·
-        <code class="text-emerald-400/80">certutil -hashfile file SHA256</code>
-      </div>
+        <div class="mt-6 p-4 bg-zinc-950/70 border border-zinc-800 rounded-2xl text-xs text-zinc-400">
+            <div class="flex items-center gap-2 mb-1">
+                <span class="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true"></span>
+                <strong class="text-zinc-300" data-i18n="externalAnchorLabel">External anchor</strong>
+            </div>
+            <span id="labAnchorStatus" data-i18n="externalAnchorStatusNote">OpenTimestamps daily root — not yet active. Planned: Bitcoin calendar + optional Base noticeboard.</span>
+        </div>
     </div>
-  </div>
-
-  <!-- Future anchor slot (visible but not yet live) -->
-  <div class="mt-6 p-4 bg-zinc-950/70 border border-zinc-800 rounded-2xl text-xs text-zinc-400">
-    <div class="flex items-center gap-2 mb-1">
-      <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-      <strong class="text-zinc-300">External anchor</strong>
-    </div>
-    <span id="labAnchorStatus">OpenTimestamps daily root — not yet active. Planned: Bitcoin calendar + optional Base noticeboard.</span>
-  </div>
-</div>
 
     <!-- Operator Transparency: Ledger Integrity -->
     <div class="glass rounded-3xl p-8 mb-10">
         <div class="flex items-center justify-between mb-6">
-            <h3 class="text-xl font-semibold" data-i18n="ledgerIntegrityTitle">Ledger Integrity &amp; Application-Level Immutability</h3>
-            <span class="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-3 py-1 rounded-full">Operator Transparency</span>
+            <h2 class="text-xl font-semibold" data-i18n="ledgerIntegrityTitle">Ledger Integrity &amp; Application-Level Immutability</h2>
+            <span class="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-3 py-1 rounded-full" data-i18n="operatorTransparencyBadge">Operator Transparency</span>
         </div>
 
         <div class="space-y-4 text-sm text-zinc-300 leading-relaxed">
@@ -251,19 +261,26 @@
             </p>
 
             <ul class="list-disc pl-5 space-y-2 text-zinc-400">
-                <li data-i18n="ledgerIntegrityPoint1">Firestore security rules explicitly forbid <code class="text-emerald-400">update</code> and <code class="text-emerald-400">delete</code> on the ledger collections.</li>
+                <li>
+                    <span data-i18n="ledgerIntegrityPoint1Part1">Firestore security rules explicitly forbid</span>
+                    <code class="text-emerald-400">update</code>
+                    <span data-i18n="ledgerIntegrityPoint1And">and</span>
+                    <code class="text-emerald-400">delete</code>
+                    <span data-i18n="ledgerIntegrityPoint1Part2">on the ledger collections.</span>
+                </li>
                 <li data-i18n="ledgerIntegrityPoint2">Client-side SHA-256 hashing of media and content.</li>
                 <li data-i18n="ledgerIntegrityPoint3">Hash-chaining of audit entries (each entry contains the cryptographic hash of the previous one).</li>
             </ul>
 
-            <p class="pt-2" data-i18n="ledgerIntegrityClarification">
-                <strong class="text-emerald-400">Important clarification:</strong> This is <strong>application-level immutability</strong>. It is not a full public blockchain. The data lives in Firebase / Google Cloud. The rules and cryptography make silent changes extremely difficult, but the ultimate trust still rests on the operator’s honesty and the cloud provider’s integrity.
+            <p class="pt-2">
+                <strong class="text-emerald-400" data-i18n="ledgerIntegrityClarificationLabel">Important clarification:</strong>
+                <strong data-i18n="ledgerIntegrityClarificationBold">This is application-level immutability.</strong>
+                <span data-i18n="ledgerIntegrityClarificationText">It is not a full public blockchain. The data lives in Firebase / Google Cloud. The rules and cryptography make silent changes extremely difficult, but the ultimate trust still rests on the operator’s honesty and the cloud provider’s integrity.</span>
             </p>
 
-           <p class="text-xs text-zinc-500 pt-2 border-t border-zinc-800">
-  External anchoring (OpenTimestamps / public chain) can be added later for extra independent proof.
-  Application-level immutability is already active today.
-</p>
+            <p class="text-xs text-zinc-500 pt-2 border-t border-zinc-800" data-i18n="ledgerIntegrityExternalNote">
+                External anchoring (OpenTimestamps / public chain) can be added later for extra independent proof. Application-level immutability is already active today.
+            </p>
 
             <div id="chainHeadDisplay" class="mt-4 p-3 bg-zinc-950 border border-zinc-800 rounded-xl font-mono text-[10px] text-zinc-500 break-all hidden">
             </div>
@@ -273,25 +290,29 @@
     <!-- AI Flag Audit Logs & Dispute Table -->
     <div class="glass rounded-3xl p-8 mb-10">
         <div class="flex items-center justify-between mb-6">
-            <h3 class="text-xl font-semibold">AI Detection Audit Logs &amp; Appeals</h3>
-            <span class="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-3 py-1 rounded-full">System Accountability</span>
+            <h2 class="text-xl font-semibold" data-i18n="aiAuditLogsTitle">AI Detection Audit Logs &amp; Appeals</h2>
+            <span class="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-3 py-1 rounded-full" data-i18n="systemAccountabilityBadge">System Accountability</span>
         </div>
-        <p class="text-xs text-zinc-500 mb-4">Appeals here are for <strong class="text-zinc-400">false-positive synthetic flags</strong>. Testimony challenges use a separate dispute flow (governance).</p>
+        <p class="text-xs text-zinc-500 mb-4">
+            <span data-i18n="aiAuditNotePart1">Appeals here are for</span>
+            <strong class="text-zinc-400" data-i18n="aiAuditFalsePositiveBold">false-positive synthetic flags</strong>.
+            <span data-i18n="aiAuditNotePart2">Testimony challenges use a separate dispute flow (governance).</span>
+        </p>
 
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs border-collapse">
                 <thead>
                     <tr class="border-b border-zinc-800 text-zinc-400 uppercase text-[10px]">
-                        <th class="p-3">Media Hash</th>
-                        <th class="p-3">Confidence Score</th>
-                        <th class="p-3">Detector</th>
-                        <th class="p-3">Status</th>
-                        <th class="p-3 text-right">Action</th>
+                        <th class="p-3" data-i18n="colMediaHash">Media Hash</th>
+                        <th class="p-3" data-i18n="colConfidenceScore">Confidence Score</th>
+                        <th class="p-3" data-i18n="colDetector">Detector</th>
+                        <th class="p-3" data-i18n="colStatus">Status</th>
+                        <th class="p-3 text-right" data-i18n="colAction">Action</th>
                     </tr>
                 </thead>
                 <tbody id="aiAuditLogsTable" class="divide-y divide-zinc-800/50 text-zinc-300">
                     <tr>
-                        <td colspan="5" class="p-4 text-center text-zinc-500">Loading AI detection logs...</td>
+                        <td colspan="5" class="p-4 text-center text-zinc-500" data-i18n="loadingAiLogsText">Loading AI detection logs...</td>
                     </tr>
                 </tbody>
             </table>
@@ -299,45 +320,42 @@
     </div>
 
     <!-- External Immutable Anchor (OpenTimestamps) -->
-<div class="glass rounded-3xl p-8 mb-10">
-  <div class="flex items-center justify-between mb-6">
-    <h3 class="text-xl font-semibold">External Immutable Anchor</h3>
-    <span class="text-xs bg-cyan-950 text-cyan-300 border border-cyan-800 px-3 py-1 rounded-full">
-      OpenTimestamps
-    </span>
-  </div>
+    <div class="glass rounded-3xl p-8 mb-10">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold" data-i18n="externalImmutableAnchorTitle">External Immutable Anchor</h2>
+            <span class="text-xs bg-cyan-950 text-cyan-300 border border-cyan-800 px-3 py-1 rounded-full">
+                OpenTimestamps
+            </span>
+        </div>
 
-  <p class="text-sm text-zinc-400 mb-6 leading-relaxed">
-    Every day the platform publishes a Merkle root of newly sealed reports to the
-    OpenTimestamps calendar network. Anyone can independently verify that the root
-    existed at that time — without trusting Firebase or VocalWitness.
-  </p>
+        <p class="text-sm text-zinc-400 mb-6 leading-relaxed" data-i18n="otsAnchorDesc">
+            Every day the platform publishes a Merkle root of newly sealed reports to the OpenTimestamps calendar network. Anyone can independently verify that the root existed at that time — without trusting Firebase or VocalWitness.
+        </p>
 
-  <div id="otsAnchorContainer" class="space-y-4">
-    <!-- Populated by JS -->
-    <div class="text-zinc-500 text-sm">Loading latest external anchor…</div>
-  </div>
-</div>
-    
+        <div id="otsAnchorContainer" class="space-y-4">
+            <div class="text-zinc-500 text-sm" data-i18n="loadingExternalAnchorText">Loading latest external anchor…</div>
+        </div>
+    </div>
+
     <!-- Recent open challenges (public transparency) -->
     <div class="glass rounded-3xl p-8 mb-10">
         <div class="flex items-center justify-between mb-6">
-            <h3 class="text-xl font-semibold">Recent Testimony Challenges</h3>
-            <span class="text-xs bg-zinc-900 text-zinc-400 border border-zinc-700 px-3 py-1 rounded-full">Governance</span>
+            <h2 class="text-xl font-semibold" data-i18n="recentChallengesTitle">Recent Testimony Challenges</h2>
+            <span class="text-xs bg-zinc-900 text-zinc-400 border border-zinc-700 px-3 py-1 rounded-full" data-i18n="governanceBadge">Governance</span>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs border-collapse">
                 <thead>
                     <tr class="border-b border-zinc-800 text-zinc-400 uppercase text-[10px]">
-                        <th class="p-3">Dispute ID</th>
-                        <th class="p-3">Testimony</th>
-                        <th class="p-3">Status</th>
-                        <th class="p-3">Created</th>
+                        <th class="p-3" data-i18n="colDisputeId">Dispute ID</th>
+                        <th class="p-3" data-i18n="colTestimony">Testimony</th>
+                        <th class="p-3" data-i18n="colStatus">Status</th>
+                        <th class="p-3" data-i18n="colCreated">Created</th>
                     </tr>
                 </thead>
                 <tbody id="challengesTable" class="divide-y divide-zinc-800/50 text-zinc-300">
                     <tr>
-                        <td colspan="4" class="p-4 text-center text-zinc-500">Loading challenges…</td>
+                        <td colspan="4" class="p-4 text-center text-zinc-500" data-i18n="loadingChallengesText">Loading challenges…</td>
                     </tr>
                 </tbody>
             </table>
@@ -353,22 +371,25 @@
 <!-- AI Flag Appeal Modal -->
 <div id="appealModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
     <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 max-w-md w-full space-y-4">
-        <h3 class="text-lg font-bold text-white">Dispute False Positive</h3>
-        <p class="text-xs text-zinc-400">Request a human or community review for media flagged as synthetic.</p>
+        <h3 class="text-lg font-bold text-white" data-i18n="disputeFalsePositiveTitle">Dispute False Positive</h3>
+        <p class="text-xs text-zinc-400" data-i18n="disputeFalsePositiveDesc">Request a human or community review for media flagged as synthetic.</p>
 
         <div>
-            <label class="text-[11px] text-zinc-400 block mb-1">Target Media Hash</label>
+            <label for="appealHashInput" class="text-[11px] text-zinc-400 block mb-1" data-i18n="targetMediaHashLabel">Target Media Hash</label>
             <input type="text" id="appealHashInput" readonly class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-emerald-400 font-mono" />
         </div>
 
         <div>
-            <label class="text-[11px] text-zinc-400 block mb-1">Reason for Appeal</label>
-            <textarea id="appealJustificationInput" rows="3" placeholder="Explain why this content is authentic..." class="w-full bg-zinc-950 border border-zinc-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"></textarea>
+            <label for="appealJustificationInput" class="text-[11px] text-zinc-400 block mb-1" data-i18n="reasonForAppealLabel">Reason for Appeal</label>
+            <textarea id="appealJustificationInput" rows="3"
+                      data-i18n-placeholder="appealJustificationPlaceholder"
+                      placeholder="Explain why this content is authentic..."
+                      class="w-full bg-zinc-950 border border-zinc-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"></textarea>
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
-            <button type="button" id="cancelAppealBtn" class="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-xs rounded-xl">Cancel</button>
-            <button type="button" id="submitAppealBtn" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-xl">Submit Dispute</button>
+            <button type="button" id="cancelAppealBtn" class="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-xs rounded-xl" data-i18n="cancelButton">Cancel</button>
+            <button type="button" id="submitAppealBtn" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-xl" data-i18n="submitDisputeButton">Submit Dispute</button>
         </div>
     </div>
 </div>
@@ -385,40 +406,40 @@
           <span class="text-emerald-400">Vocal</span><span class="text-white">Witness</span>
         </span>
       </div>
-      <p class="mt-2 text-sm text-zinc-400">
+      <p class="mt-2 text-sm text-zinc-400" data-i18n="transparencyTagline">
         Truth • Evidence • Zero-Knowledge
       </p>
     </div>
 
     <!-- Links -->
     <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-zinc-400 mb-6">
-      <a href="/about" class="hover:text-emerald-400 transition">About</a>
-      <a href="/safety" class="hover:text-emerald-400 transition">Safety</a>
-      <a href="/privacy" class="hover:text-emerald-400 transition">Privacy</a>
-      <a href="/terms" class="hover:text-emerald-400 transition">Terms</a>
-      <a href="/transparency" class="hover:text-emerald-400 transition">Transparency</a>
-      <a href="/verify" class="hover:text-emerald-400 transition">Verify</a>
+      <a href="/about" class="hover:text-emerald-400 transition" data-i18n="aboutMenu">About</a>
+      <a href="/safety" class="hover:text-emerald-400 transition" data-i18n="safetyMenu">Safety</a>
+      <a href="/privacy" class="hover:text-emerald-400 transition" data-i18n="privacyMenu">Privacy</a>
+      <a href="/terms" class="hover:text-emerald-400 transition" data-i18n="termsMenu">Terms</a>
+      <a href="/transparency" class="hover:text-emerald-400 transition" data-i18n="transparencyMenu">Transparency</a>
+      <a href="/verify" class="hover:text-emerald-400 transition" data-i18n="verifyMenu">Verify</a>
     </div>
 
     <!-- Partner -->
     <div class="mb-6 text-xs text-zinc-500">
-      <span class="text-zinc-400">Partner:</span>
-      <span class="font-medium text-zinc-300"> OK CREATION PHOTO & VIDEO STUDIO</span>
-      <span class="mx-1.5">·</span>
-      <a href="https://www.youtube.com/@okcreationphotovideostudio2425" 
-         target="_blank" rel="noopener noreferrer" 
+      <span class="text-zinc-400" data-i18n="partnerLabel">Partner:</span>
+      <span class="font-medium text-zinc-300"> OK CREATION PHOTO &amp; VIDEO STUDIO</span>
+      <span class="mx-1.5" aria-hidden="true">·</span>
+      <a href="https://www.youtube.com/@okcreationphotovideostudio2425"
+         target="_blank" rel="noopener noreferrer"
          class="text-emerald-400/90 hover:text-emerald-300 hover:underline">YouTube</a>
-      <span class="mx-1">·</span>
-      <a href="https://www.facebook.com/Okcreationfotostudio/" 
-         target="_blank" rel="noopener noreferrer" 
+      <span class="mx-1" aria-hidden="true">·</span>
+      <a href="https://www.facebook.com/Okcreationfotostudio/"
+         target="_blank" rel="noopener noreferrer"
          class="text-emerald-400/90 hover:text-emerald-300 hover:underline">Facebook</a>
     </div>
 
     <!-- Copyright -->
-    <p class="text-xs text-zinc-500">
+    <p class="text-xs text-zinc-500" data-i18n="transparencyCopyright">
       © 2026 VocalWitness • Citizen Reporting • Real Evidence
     </p>
-    <p class="mt-1 text-[11px] text-zinc-600 max-w-md mx-auto leading-relaxed">
+    <p class="mt-1 text-[11px] text-zinc-600 max-w-md mx-auto leading-relaxed" data-i18n="transparencyIntegrityNote">
       Application-level integrity • Client-side hashing • The public record is designed to remain sealed
     </p>
 
@@ -440,6 +461,7 @@
         getTransparencyMetrics,
     } from './js/audit.js';
     import { listRecentDisputes } from './js/governance.js';
+    import { initLanguage, applyTranslations, t } from './js/i18n.js';
 
     function escapeHtml(str) {
         return String(str ?? '')
@@ -459,32 +481,36 @@
             const m = await getTransparencyMetrics();
             const chainLabel =
                 m.chain?.status === 'HEALTHY'
-                    ? 'Healthy'
+                    ? t('chainStatusHealthy', 'Healthy')
                     : m.chain?.status === 'BREAKS_DETECTED'
-                      ? 'Breaks'
+                      ? t('chainStatusBreaks', 'Breaks')
                       : m.chain?.status === 'HEALTHY_SHORT'
-                        ? 'OK (short)'
+                        ? t('chainStatusShortOk', 'OK (short)')
                         : m.chain?.status || '—';
 
             const chainClass = m.chain?.ok ? 'text-emerald-400' : 'text-red-400';
+            const checkedText = t('checkedCountSuffix', '{count} checked', { count: m.chain?.checked || 0 });
+            const breaksText = m.chain?.breaks
+                ? ` · ${escapeHtml(t('breaksCountSuffix', '{count} break(s)', { count: m.chain.breaks }))}`
+                : '';
 
             if (trustEl) {
                 trustEl.innerHTML = `
                     <div class="glass rounded-3xl p-6 text-center">
                         <div class="text-4xl font-bold text-emerald-400">${Number(m.sealedReports || 0).toLocaleString()}</div>
-                        <div class="text-sm text-zinc-400 mt-2">Sealed reports</div>
+                        <div class="text-sm text-zinc-400 mt-2">${escapeHtml(t('metricSealedReports', 'Sealed reports'))}</div>
                     </div>
                     <div class="glass rounded-3xl p-6 text-center">
                         <div class="text-3xl font-bold ${chainClass}">${escapeHtml(chainLabel)}</div>
-                        <div class="text-sm text-zinc-400 mt-2">Hash-chain · ${m.chain?.checked || 0} checked${m.chain?.breaks ? ` · ${m.chain.breaks} break(s)` : ''}</div>
+                        <div class="text-sm text-zinc-400 mt-2">${escapeHtml(t('metricHashChain', 'Hash-chain'))} · ${escapeHtml(checkedText)}${breaksText}</div>
                     </div>
                     <div class="glass rounded-3xl p-6 text-center">
                         <div class="text-4xl font-bold text-amber-400">${Number(m.disputes?.open || 0).toLocaleString()}</div>
-                        <div class="text-sm text-zinc-400 mt-2">Open disputes</div>
+                        <div class="text-sm text-zinc-400 mt-2">${escapeHtml(t('metricOpenDisputes', 'Open disputes'))}</div>
                     </div>
                     <div class="glass rounded-3xl p-6 text-center">
                         <div class="text-4xl font-bold text-white">${Number(m.disputes?.upheld || 0).toLocaleString()} <span class="text-zinc-600">/</span> ${Number(m.disputes?.rejected || 0).toLocaleString()}</div>
-                        <div class="text-sm text-zinc-400 mt-2">Upheld / Rejected</div>
+                        <div class="text-sm text-zinc-400 mt-2">${escapeHtml(t('metricUpheldRejected', 'Upheld / Rejected'))}</div>
                     </div>
                 `;
             }
@@ -492,24 +518,25 @@
             if (disputeEl) {
                 disputeEl.innerHTML = `
                     <ul class="grid grid-cols-2 gap-3 text-zinc-400">
-                        <li class="bg-zinc-950/50 border border-zinc-800 rounded-xl p-3">Open: <span class="text-white font-semibold">${m.disputes?.open || 0}</span></li>
-                        <li class="bg-zinc-950/50 border border-zinc-800 rounded-xl p-3">Total: <span class="text-white font-semibold">${m.disputes?.total || 0}</span></li>
-                        <li class="bg-zinc-950/50 border border-zinc-800 rounded-xl p-3">Upheld: <span class="text-amber-300 font-semibold">${m.disputes?.upheld || 0}</span></li>
-                        <li class="bg-zinc-950/50 border border-zinc-800 rounded-xl p-3">Rejected: <span class="text-emerald-300 font-semibold">${m.disputes?.rejected || 0}</span></li>
+                        <li class="bg-zinc-950/50 border border-zinc-800 rounded-xl p-3">${escapeHtml(t('disputeOpenLabel', 'Open'))}: <span class="text-white font-semibold">${m.disputes?.open || 0}</span></li>
+                        <li class="bg-zinc-950/50 border border-zinc-800 rounded-xl p-3">${escapeHtml(t('disputeTotalLabel', 'Total'))}: <span class="text-white font-semibold">${m.disputes?.total || 0}</span></li>
+                        <li class="bg-zinc-950/50 border border-zinc-800 rounded-xl p-3">${escapeHtml(t('disputeUpheldLabel', 'Upheld'))}: <span class="text-amber-300 font-semibold">${m.disputes?.upheld || 0}</span></li>
+                        <li class="bg-zinc-950/50 border border-zinc-800 rounded-xl p-3">${escapeHtml(t('disputeRejectedLabel', 'Rejected'))}: <span class="text-emerald-300 font-semibold">${m.disputes?.rejected || 0}</span></li>
                     </ul>
                 `;
             }
 
             if (chainHeadEl && m.chain?.headHash) {
                 chainHeadEl.classList.remove('hidden');
-                chainHeadEl.textContent = `Chain head (newest forensicHash): ${m.chain.headHash}`;
+                chainHeadEl.textContent = `${t('chainHeadForensicPrefix', 'Chain head (newest forensicHash)')}: ${m.chain.headHash}`;
             }
 
             if (m.density) {
+                const sealedSuffix = t('sealedCountSuffix', '{count} sealed', { count: 0 }).replace('0', '').trim();
                 const enugu = document.getElementById('density-enugu');
                 const lagos = document.getElementById('density-lagos');
-                if (enugu) enugu.textContent = `${m.density.enugu ?? 0} sealed`;
-                if (lagos) lagos.textContent = `${m.density.lagos ?? 0} sealed`;
+                if (enugu) enugu.textContent = `${m.density.enugu ?? 0} ${sealedSuffix}`;
+                if (lagos) lagos.textContent = `${m.density.lagos ?? 0} ${sealedSuffix}`;
             }
 
             const lastUpdatedEl = document.getElementById('lastUpdated');
@@ -519,9 +546,9 @@
         } catch (e) {
             console.error('Trust metrics error:', e);
             if (trustEl) {
-                trustEl.innerHTML = `<div class="col-span-full text-center text-red-400 text-sm py-6">Unable to load trust metrics right now.</div>`;
+                trustEl.innerHTML = `<div class="col-span-full text-center text-red-400 text-sm py-6">${escapeHtml(t('trustMetricsError', 'Unable to load trust metrics right now.'))}</div>`;
             }
-            if (disputeEl) disputeEl.textContent = 'Dispute metrics unavailable.';
+            if (disputeEl) disputeEl.textContent = t('disputeMetricsUnavailable', 'Dispute metrics unavailable.');
         }
     }
 
@@ -542,15 +569,15 @@
                 statsEl.innerHTML = `
                     <div class="glass rounded-3xl p-6 text-center">
                         <div class="text-5xl font-bold text-emerald-400">$${totalUSD.toFixed(0)}</div>
-                        <div class="text-sm text-zinc-400 mt-2" data-i18n="totalContributions">Total Contributions</div>
+                        <div class="text-sm text-zinc-400 mt-2">${escapeHtml(t('totalContributions', 'Total Contributions'))}</div>
                     </div>
                     <div class="glass rounded-3xl p-6 text-center">
                         <div class="text-5xl font-bold">${snapshot.size}</div>
-                        <div class="text-sm text-zinc-400 mt-2" data-i18n="activeSustainers">Active Sustainers</div>
+                        <div class="text-sm text-zinc-400 mt-2">${escapeHtml(t('activeSustainers', 'Active Sustainers'))}</div>
                     </div>
                     <div class="glass rounded-3xl p-6 text-center">
                         <div class="text-5xl font-bold text-amber-400">—</div>
-                        <div class="text-sm text-zinc-400 mt-2" data-i18n="utilizationRate">Utilization Rate</div>
+                        <div class="text-sm text-zinc-400 mt-2">${escapeHtml(t('utilizationRate', 'Utilization Rate'))}</div>
                     </div>
                 `;
             }
@@ -558,7 +585,7 @@
             console.error(e);
             if (statsEl) {
                 statsEl.innerHTML = `
-                    <p class="text-zinc-500 text-sm col-span-full text-center">Contribution data unavailable.</p>
+                    <p class="text-zinc-500 text-sm col-span-full text-center">${escapeHtml(t('contributionDataUnavailable', 'Contribution data unavailable.'))}</p>
                 `;
             }
         }
@@ -572,7 +599,7 @@
             const logs = await fetchAIFlagAuditLogs();
 
             if (!logs || logs.length === 0) {
-                tableBody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-zinc-500">No media currently flagged as synthetic.</td></tr>`;
+                tableBody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-zinc-500">${escapeHtml(t('noSyntheticFlagsText', 'No media currently flagged as synthetic.'))}</td></tr>`;
                 return;
             }
 
@@ -595,15 +622,15 @@
                 <tr>
                     <td class="p-3 font-mono text-emerald-400 truncate max-w-[120px]" title="${hash}">${hash}</td>
                     <td class="p-3 font-bold ${confClass}">${conf}%</td>
-                    <td class="p-3 text-zinc-400">${escapeHtml(log.detectorModel || 'Engine')}</td>
+                    <td class="p-3 text-zinc-400">${escapeHtml(log.detectorModel || t('engineLabel', 'Engine'))}</td>
                     <td class="p-3">
                         <span class="px-2 py-0.5 text-[10px] rounded-full border ${statusClass}">${status}</span>
                     </td>
                     <td class="p-3 text-right">
                         ${
                             canAppeal
-                                ? `<button type="button" data-appeal-hash="${hash}" class="appeal-btn px-3 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[10px] rounded-lg transition">Appeal</button>`
-                                : `<span class="text-zinc-500 text-[10px]">Under Review</span>`
+                                ? `<button type="button" data-appeal-hash="${hash}" class="appeal-btn px-3 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[10px] rounded-lg transition">${escapeHtml(t('appealButton', 'Appeal'))}</button>`
+                                : `<span class="text-zinc-500 text-[10px]">${escapeHtml(t('underReviewLabel', 'Under Review'))}</span>`
                         }
                     </td>
                 </tr>`;
@@ -617,7 +644,7 @@
             });
         } catch (e) {
             console.error(e);
-            tableBody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-red-400">Failed to load AI logs.</td></tr>`;
+            tableBody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-red-400">${escapeHtml(t('failedLoadAiLogsText', 'Failed to load AI logs.'))}</td></tr>`;
         }
     }
 
@@ -628,7 +655,7 @@
         try {
             const rows = await listRecentDisputes(25);
             if (!rows.length) {
-                tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-zinc-500">No testimony challenges yet.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-zinc-500">${escapeHtml(t('noChallengesYetText', 'No testimony challenges yet.'))}</td></tr>`;
                 return;
             }
 
@@ -661,7 +688,7 @@
                 .join('');
         } catch (e) {
             console.error(e);
-            tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-zinc-500">Challenges unavailable (collection or rules).</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-zinc-500">${escapeHtml(t('challengesUnavailableText', 'Challenges unavailable (collection or rules).'))}</td></tr>`;
         }
     }
 
@@ -688,7 +715,7 @@
         const justification = justificationInput.value.trim();
 
         if (!justification) {
-            alert('Please provide a justification for your appeal.');
+            alert(t('appealJustificationRequiredAlert', 'Please provide a justification for your appeal.'));
             return;
         }
 
@@ -698,17 +725,24 @@
             justificationInput.value = '';
             loadAIAuditLogs();
         } else {
-            alert('Appeal failed. You may need to be signed in, or the flag record may be missing.');
+            alert(t('appealFailedAlert', 'Appeal failed. You may need to be signed in, or the flag record may be missing.'));
         }
     });
 
-    // Refresh metrics when new posts arrive
     window.addEventListener('vocalWitness:posted', () => {
         loadTrustMetrics();
         loadChallengesTable();
     });
 
-    // Initial load
+    window.addEventListener('languageChanged', () => {
+        applyTranslations();
+        loadTrustMetrics();
+        loadTransparencyData();
+        loadAIAuditLogs();
+        loadChallengesTable();
+    });
+
+    if (typeof initLanguage === 'function') initLanguage();
     loadTrustMetrics();
     loadTransparencyData();
     loadAIAuditLogs();
