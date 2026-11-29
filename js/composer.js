@@ -22,6 +22,7 @@ import {
   setAudioFile,
   getActiveMedia
 } from './media.js';
+import { applyTranslations, t } from './i18n.js';
 
 // ===== State =====
 let isSubmitting = false;
@@ -35,6 +36,16 @@ let selectedRole = null;
 // Expose so main.js publish path can read it
 if (typeof window !== 'undefined') {
   window.currentPostingStyle = currentPostingStyle;
+}
+
+function escapeHTML(str) {
+  if (str == null) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
 }
 
 /**
@@ -67,16 +78,16 @@ async function logAuditEvent(uid, eventType, metadata = {}) {
  */
 function showVideoPolicyModal(customMessage) {
   const modal = document.getElementById('video-policy-modal');
+  const fallbackMsg = customMessage || t('videoPolicyRestrictionToast', 'Video policy restriction applied');
   if (!modal) {
     console.warn('[composer] video-policy-modal not found in DOM');
-    showToast(customMessage || 'Video policy restriction applied', 'warning');
+    showToast(fallbackMsg, 'warning');
     return;
   }
   const msgEl = document.getElementById('video-policy-msg');
   if (msgEl && customMessage) {
     msgEl.textContent = customMessage;
   }
-  // Use the global helper if available
   if (typeof window.openVideoPolicyModal === 'function') {
     window.openVideoPolicyModal(customMessage);
   } else {
@@ -102,7 +113,6 @@ function syncPostingStyleUI() {
     fields.classList.toggle('hidden', style !== 'field-note');
   }
 
-  // Optional: clear role/org when switching back to citizen
   if (style === 'citizen') {
     const role = document.getElementById('field-note-role');
     const org  = document.getElementById('field-note-org');
@@ -134,17 +144,22 @@ export function getFieldNoteValues() {
  */
 async function triggerOveragePaymentModal(feeUSD, reason) {
     return new Promise((resolve) => {
-        const userChoice = confirm(
-            `Bandwidth / Infrastructure Fee Notice:\n\n${reason}\n\n` +
-            `Fee: $${feeUSD.toFixed(2)} USD (Payable via Paystack or USDT).\n\n` +
-            `Would you like to proceed to payment to finalize this upload?`
+        const formattedFee = `$${feeUSD.toFixed(2)} USD`;
+        const promptText = t(
+            'bandwidthFeePrompt',
+            'Bandwidth / Infrastructure Fee Notice:\n\n{reason}\n\nFee: {fee} (Payable via Paystack or USDT).\n\nWould you like to proceed to payment to finalize this upload?',
+            { reason: reason || '', fee: formattedFee }
         );
+        const userChoice = confirm(promptText);
         if (userChoice) {
             const supportModal = document.getElementById('support-modal') || document.getElementById('paymentModal');
             if (supportModal) {
                 supportModal.classList.remove('hidden');
             } else {
-                showToast(`Please complete payment of $${feeUSD.toFixed(2)} USD via the Support Modal to proceed.`, 'info');
+                showToast(
+                    t('completePaymentSupportModalToast', 'Please complete payment of {fee} via the Support Modal to proceed.', { fee: formattedFee }),
+                    'info'
+                );
             }
             resolve(true);
         } else {
@@ -162,20 +177,6 @@ function renderMediaOriginClaimUI() {
         container = document.createElement('div');
         container.id = 'media-claim-container';
         container.className = 'mt-3 p-3 rounded-xl border border-zinc-700/60 bg-zinc-900/80 text-zinc-300 text-xs transition-all duration-300';
-        container.innerHTML = `
-            <div class="flex items-center gap-1.5 font-semibold text-emerald-400 mb-1">
-                🛡️ Mandatory Media Origin Claim (C2PA Aligned)
-            </div>
-            <select id="mediaOriginClaim" class="w-full bg-zinc-800 border border-zinc-700 text-zinc-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-emerald-500">
-                <option value="filmed_by_me">Direct Capture (Filmed / Recorded by me)</option>
-                <option value="received">Received / Forwarded (From messaging / web)</option>
-                <option value="unknown">Unknown Source / Unverified</option>
-                <option value="synthetic">AI Assisted / Generated Media</option>
-            </select>
-            <p class="text-[10px] text-zinc-400 mt-1.5 leading-tight">
-                Accurate origin claims preserve cryptographic trust scores. False claims route posts to steward review. Aligns with C2PA Content Credentials principles.
-            </p>
-        `;
         const fileInput = document.getElementById('media-input') ||
                           document.getElementById('photoInput') ||
                           document.getElementById('media-file-input') ||
@@ -184,6 +185,22 @@ function renderMediaOriginClaimUI() {
             fileInput.parentNode.insertBefore(container, fileInput.nextSibling);
         }
     }
+
+    const currentVal = document.getElementById('mediaOriginClaim')?.value || 'filmed_by_me';
+    container.innerHTML = `
+        <div class="flex items-center gap-1.5 font-semibold text-emerald-400 mb-1">
+            <span aria-hidden="true">🛡️</span> ${escapeHTML(t('mandatoryMediaOriginTitle', 'Mandatory Media Origin Claim (C2PA Aligned)'))}
+        </div>
+        <select id="mediaOriginClaim" class="w-full bg-zinc-800 border border-zinc-700 text-zinc-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-emerald-500">
+            <option value="filmed_by_me" ${currentVal === 'filmed_by_me' ? 'selected' : ''}>${escapeHTML(t('originClaimDirectCapture', 'Direct Capture (Filmed / Recorded by me)'))}</option>
+            <option value="received" ${currentVal === 'received' ? 'selected' : ''}>${escapeHTML(t('originClaimReceived', 'Received / Forwarded (From messaging / web)'))}</option>
+            <option value="unknown" ${currentVal === 'unknown' ? 'selected' : ''}>${escapeHTML(t('originClaimUnknown', 'Unknown Source / Unverified'))}</option>
+            <option value="synthetic" ${currentVal === 'synthetic' ? 'selected' : ''}>${escapeHTML(t('originClaimSynthetic', 'AI Assisted / Generated Media'))}</option>
+        </select>
+        <p class="text-[10px] text-zinc-400 mt-1.5 leading-tight">
+            ${escapeHTML(t('mediaOriginClaimHelpText', 'Accurate origin claims preserve cryptographic trust scores. False claims route posts to steward review. Aligns with C2PA Content Credentials principles.'))}
+        </p>
+    `;
     container.classList.remove('hidden');
 }
 
@@ -233,50 +250,51 @@ function renderMediaTrustBadge(costInfo, file, validationResult) {
         container.className = 'mt-2 p-3 rounded-xl border border-red-500/40 bg-red-950/20 text-red-300 text-xs';
         container.innerHTML = `
             <div class="flex items-center justify-between">
-                <span class="font-semibold text-red-400">⚠️ Upload Limit Exceeded</span>
-                <span class="font-mono text-[11px]">${fileMB} MB</span>
+                <span class="font-semibold text-red-400"><span aria-hidden="true">⚠️</span> ${escapeHTML(t('uploadLimitExceededLabel', 'Upload Limit Exceeded'))}</span>
+                <span class="font-mono text-[11px]">${escapeHTML(fileMB)} MB</span>
             </div>
-            <p class="mt-1 text-slate-300">${costInfo.reason || ''}</p>
+            <p class="mt-1 text-slate-300">${escapeHTML(costInfo.reason || '')}</p>
         `;
     } else if (validationResult?.syntheticScore > 0.65) {
         container.className = 'mt-2 p-3 rounded-xl border border-red-500/40 bg-red-950/20 text-red-300 text-xs';
+        const pct = (validationResult.syntheticScore * 100).toFixed(0);
+        const advisory = validationResult.syntheticAdvisory || t('likelyAiGeneratedDefault', 'Likely AI-generated or heavily manipulated');
         container.innerHTML = `
             <div class="flex items-center justify-between">
-                <span class="font-semibold text-red-400">⚠️ High Synthetic Probability</span>
-                <span class="font-mono text-[11px]">${fileMB} MB</span>
+                <span class="font-semibold text-red-400"><span aria-hidden="true">⚠️</span> ${escapeHTML(t('highSyntheticProbabilityLabel', 'High Synthetic Probability'))}</span>
+                <span class="font-mono text-[11px]">${escapeHTML(fileMB)} MB</span>
             </div>
             <p class="mt-1 text-slate-300">
-                Score: ${(validationResult.syntheticScore * 100).toFixed(0)}% — 
-                ${validationResult.syntheticAdvisory || 'Likely AI-generated or heavily manipulated'}
+                ${escapeHTML(t('syntheticScoreLine', 'Score: {pct}% — {advisory}', { pct, advisory }))}
             </p>
         `;
     } else if (validationResult?.provenance === 'c2pa_sealed') {
         container.className = 'mt-2 p-3 rounded-xl border border-emerald-500/40 bg-emerald-950/20 text-emerald-300 text-xs';
         container.innerHTML = `
             <div class="flex items-center justify-between">
-                <span class="font-semibold text-emerald-400">✓ C2PA Cryptographically Verified</span>
-                <span class="font-mono text-[11px]">${fileMB} MB</span>
+                <span class="font-semibold text-emerald-400">${escapeHTML(t('c2paVerifiedBadge', '✓ C2PA Cryptographically Verified'))}</span>
+                <span class="font-mono text-[11px]">${escapeHTML(fileMB)} MB</span>
             </div>
-            <p class="mt-1 text-emerald-200/80">Valid hardware or software signature confirmed intact (Content Credentials).</p>
+            <p class="mt-1 text-emerald-200/80">${escapeHTML(t('c2paVerifiedDesc', 'Valid hardware or software signature confirmed intact (Content Credentials).'))}</p>
         `;
     } else if (validationResult?.editorDetected) {
-        const sigs = validationResult.detectedSignatures?.join(', ') || 'NLE detected';
+        const sigs = validationResult.detectedSignatures?.join(', ') || t('nleDetectedFallback', 'NLE detected');
         container.className = 'mt-2 p-3 rounded-xl border border-amber-500/40 bg-amber-950/20 text-amber-300 text-xs';
         container.innerHTML = `
             <div class="flex items-center justify-between">
-                <span class="font-semibold text-amber-400">⚠️ Edited Stream Detected</span>
-                <span class="font-mono text-[11px]">${fileMB} MB</span>
+                <span class="font-semibold text-amber-400"><span aria-hidden="true">⚠️</span> ${escapeHTML(t('editedStreamDetectedLabel', 'Edited Stream Detected'))}</span>
+                <span class="font-mono text-[11px]">${escapeHTML(fileMB)} MB</span>
             </div>
-            <p class="mt-1 text-slate-300">Signatures found: ${sigs}. Flagged for review.</p>
+            <p class="mt-1 text-slate-300">${escapeHTML(t('signaturesFoundText', 'Signatures found: {sigs}. Flagged for review.', { sigs }))}</p>
         `;
     } else {
         container.className = 'mt-2 p-3 rounded-xl border border-zinc-700 bg-zinc-900/80 text-zinc-300 text-xs';
         container.innerHTML = `
             <div class="flex items-center justify-between">
-                <span class="font-semibold text-zinc-200">📁 Media Ready</span>
-                <span class="font-mono text-[11px]">${fileMB} MB</span>
+                <span class="font-semibold text-zinc-200"><span aria-hidden="true">📁</span> ${escapeHTML(t('mediaReadyBadge', 'Media Ready'))}</span>
+                <span class="font-mono text-[11px]">${escapeHTML(fileMB)} MB</span>
             </div>
-            <p class="mt-1 text-zinc-400">Standard file verification completed. Consider C2PA signing for stronger provenance.</p>
+            <p class="mt-1 text-zinc-400">${escapeHTML(t('standardMediaVerifiedDesc', 'Standard file verification completed. Consider C2PA signing for stronger provenance.'))}</p>
         `;
     }
     container.classList.remove('hidden');
@@ -298,10 +316,17 @@ function clearAiFeedback() {
     }
 }
 
+function renderEmptyPreviewPlaceholder(previewArea) {
+  previewArea.innerHTML = `
+    <div id="preview-empty" class="text-center">
+      <p class="text-sm">${escapeHTML(t('previewPlaceholderTitle', 'Preview will appear here...'))}</p>
+      <p class="mt-1 text-xs text-zinc-600">${escapeHTML(t('previewPlaceholderSubtitle', 'Live voice, photos, videos or audio'))}</p>
+    </div>`;
+}
+
 /**
  * Type-neutral preview renderer for images, videos, and audio clips
  * Includes proper object URL cleanup + HEIC handling + remove button
- * (Update A)
  */
 function renderGenericMediaPreview(file, previewArea) {
   if (!previewArea || !file) return;
@@ -321,6 +346,8 @@ function renderGenericMediaPreview(file, previewArea) {
     type.includes('heic') ||
     type.includes('heif') ||
     /\.heic$|\.heif$/i.test(name);
+  const sizeMB = (file.size / 1024 / 1024).toFixed(2);
+  const safeName = escapeHTML(file.name || t('photoFallbackName', 'photo'));
 
   let mediaHtml = '';
 
@@ -328,15 +355,14 @@ function renderGenericMediaPreview(file, previewArea) {
     if (isHeic) {
       mediaHtml = `
         <div class="w-full max-w-sm text-center space-y-2">
-          <p class="text-amber-300 text-xs font-medium">HEIC photo selected</p>
+          <p class="text-amber-300 text-xs font-medium">${escapeHTML(t('heicPhotoSelectedTitle', 'HEIC photo selected'))}</p>
           <p class="text-zinc-500 text-[11px] leading-relaxed">
-            Some phones cannot preview HEIC here. Publishing may still work after conversion on server/client.
-            For best results, use JPEG from Camera or “Duplicate as JPEG” in Photos.
+            ${escapeHTML(t('heicPhotoSelectedDesc', 'Some phones cannot preview HEIC here. Publishing may still work after conversion on server/client. For best results, use JPEG from Camera or “Duplicate as JPEG” in Photos.'))}
           </p>
-          <p class="text-zinc-400 text-xs truncate">${file.name || 'photo'} · ${(file.size / 1024 / 1024).toFixed(2)} MB</p>
+          <p class="text-zinc-400 text-xs truncate">${safeName} · ${escapeHTML(sizeMB)} MB</p>
         </div>`;
     } else {
-      mediaHtml = `<img src="${objectUrl}" class="max-h-48 rounded-xl object-cover border border-zinc-700 mx-auto" alt="Media preview">`;
+      mediaHtml = `<img src="${objectUrl}" class="max-h-48 rounded-xl object-cover border border-zinc-700 mx-auto" alt="${escapeHTML(t('mediaPreviewAlt', 'Media preview'))}">`;
     }
   } else if (type.startsWith('video/') || /\.(mp4|mov|webm|mkv)$/i.test(name)) {
     mediaHtml = `<video src="${objectUrl}" controls playsinline webkit-playsinline preload="metadata"
@@ -344,7 +370,8 @@ function renderGenericMediaPreview(file, previewArea) {
   } else if (type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|webm)$/i.test(name)) {
     mediaHtml = `<audio src="${objectUrl}" controls preload="metadata" class="w-full mt-2"></audio>`;
   } else {
-    mediaHtml = `<div class="text-xs text-zinc-400 p-2">File: ${file.name || 'attached'} (${(file.size / 1024 / 1024).toFixed(1)} MB)</div>`;
+    const fileLabel = escapeHTML(file.name || t('attachedFallbackName', 'attached'));
+    mediaHtml = `<div class="text-xs text-zinc-400 p-2">${escapeHTML(t('fileSizeSummary', 'File: {name} ({size} MB)', { name: fileLabel, size: (file.size / 1024 / 1024).toFixed(1) }))}</div>`;
   }
 
   previewArea.innerHTML = `
@@ -352,7 +379,7 @@ function renderGenericMediaPreview(file, previewArea) {
       ${mediaHtml}
       <button type="button" id="removeMediaBtn"
         class="absolute top-0 right-0 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-red-600 text-white shadow-lg active:scale-95"
-        aria-label="Remove media">✕</button>
+        aria-label="${escapeHTML(t('removeMediaAria', 'Remove media'))}">✕</button>
     </div>`;
 
   const removeBtn = document.getElementById('removeMediaBtn');
@@ -361,15 +388,11 @@ function renderGenericMediaPreview(file, previewArea) {
       ev.preventDefault();
       ev.stopPropagation();
       clearAllMediaStates();
-      previewArea.innerHTML = `
-        <div id="preview-empty" class="text-center">
-          <p class="text-sm">Preview will appear here...</p>
-          <p class="mt-1 text-xs text-zinc-600">Live voice, photos, videos or audio</p>
-        </div>`;
+      renderEmptyPreviewPlaceholder(previewArea);
       previewArea.classList.remove('has-content');
       delete previewArea.dataset.objectUrl;
       window.dispatchEvent(new CustomEvent('media-changed'));
-      showToast('Media removed', 'info');
+      showToast(t('mediaRemovedToast', 'Media removed'), 'info');
     };
   }
 }
@@ -378,7 +401,7 @@ function renderGenericMediaPreview(file, previewArea) {
  * Helper to fully reset all media states and UI
  */
 function clearAllMediaStates() {
-  clearAllMedia();   // single source of truth from media.js
+  clearAllMedia();
   ['media-input', 'photoInput', 'videoInput', 'audioInput', 'media-file-input', 'mediaFileInput']
     .forEach(id => {
       const el = document.getElementById(id);
@@ -404,14 +427,14 @@ export async function handleImageSelectAction(event) {
   renderMediaTrustBadge(null, file, { provenance: 'standard_image' });
 
   try {
-    showToast('Processing photo payload...', 'info');
+    showToast(t('processingPhotoPayloadToast', 'Processing photo payload...'), 'info');
     renderGenericMediaPreview(file, previewArea);
     renderMediaOriginClaimUI();
-    showToast('Photo ready for submission', 'success');
+    showToast(t('photoReadyToast', 'Photo ready for submission'), 'success');
     window.dispatchEvent(new CustomEvent('media-changed'));
   } catch (err) {
     console.error('Image processing error:', err);
-    showToast('Photo processing failed', 'error');
+    showToast(t('photoProcessingFailedToast', 'Photo processing failed'), 'error');
     clearAllMedia();
   }
 }
@@ -424,9 +447,8 @@ export async function handleVideoSelectAction(event) {
     const file = event.target?.files?.[0];
     if (!file) return;
 
-    // Enforce exclusivity
     clearAllMediaStates();
-    showToast('Validating video authenticity & size rules...', 'info');
+    showToast(t('validatingVideoToast', 'Validating video authenticity & size rules...'), 'info');
 
     const validationResult = await validateVideoFile(file);
     if (!validationResult.valid) {
@@ -435,7 +457,6 @@ export async function handleVideoSelectAction(event) {
         return;
     }
 
-    // Optional client-side synthetic score
     let syntheticInfo = null;
     try {
         syntheticInfo = await calculateSyntheticScoreFromMetadata(file);
@@ -462,14 +483,13 @@ export async function handleVideoSelectAction(event) {
     if (!costInfo.isFree) {
         const paidOrAgreed = await triggerOveragePaymentModal(costInfo.feeUSD, costInfo.reason);
         if (!paidOrAgreed) {
-            showToast('Video upload canceled.', 'warning');
+            showToast(t('videoUploadCanceledToast', 'Video upload canceled.'), 'warning');
             event.target.value = '';
             clearMediaQuotaBadge();
             return;
         }
     }
 
-    // Assign to isolated video state
     setVideoFile(file);
 
     try {
@@ -487,40 +507,37 @@ export async function handleVideoSelectAction(event) {
             syntheticScore: enrichedValidation.syntheticScore,
             syntheticAdvisory: enrichedValidation.syntheticAdvisory
         };
-        showToast('Video ready for submission', 'success');
+        showToast(t('videoReadyToast', 'Video ready for submission'), 'success');
         window.dispatchEvent(new CustomEvent('media-changed'));
     } catch (err) {
         console.error('Video preview error:', err);
-        showToast('Video preview failed', 'error');
+        showToast(t('videoPreviewFailedToast', 'Video preview failed'), 'error');
         clearAllMedia();
     }
 }
-
 /**
  * Distinct handler for Audio Selection (file upload only)
  * Live voice recording is owned 100% by media.js
- * (Update B – hardened MIME / Android empty type)
  */
 export async function handleAudioSelectAction(event) {
   const previewArea = document.getElementById('preview-area') || document.getElementById('media-preview');
   const file = event.target?.files?.[0];
   if (!file) return;
 
-  const t = (file.type || '').toLowerCase();
-  const n = (file.name || '').toLowerCase();
+  const mime = (file.type || '').toLowerCase();
+  const name = (file.name || '').toLowerCase();
   const looksAudio =
-    t.startsWith('audio/') ||
-    /\.(mp3|m4a|wav|ogg|webm|aac|mpeg)$/i.test(n);
+    mime.startsWith('audio/') ||
+    /\.(mp3|m4a|wav|ogg|webm|aac|mpeg)$/i.test(name);
 
   if (!looksAudio) {
-    showToast('Please select an audio file', 'error');
+    showToast(t('selectAudioFileErrorToast', 'Please select an audio file'), 'error');
     event.target.value = '';
     return;
   }
 
-  // Size guard (e.g., 15 MB)
   if (file.size > 15 * 1024 * 1024) {
-    showToast('Audio file too large (max 15 MB)', 'error');
+    showToast(t('audioTooLargeErrorToast', 'Audio file too large (max 15 MB)'), 'error');
     event.target.value = '';
     return;
   }
@@ -528,7 +545,7 @@ export async function handleAudioSelectAction(event) {
   setAudioFile(file, 'uploaded_audio');
   renderGenericMediaPreview(file, previewArea);
   renderMediaOriginClaimUI();
-  showToast('Uploaded audio ready', 'success');
+  showToast(t('uploadedAudioReadyToast', 'Uploaded audio ready'), 'success');
   window.dispatchEvent(new CustomEvent('media-changed'));
 }
 
@@ -547,7 +564,6 @@ export function expandComposer() {
   collapsed.classList.add('hidden');
   expanded.classList.remove('hidden');
 
-  // Mobile-safe focus (iOS / Android keyboards)
   setTimeout(() => {
     const input = document.getElementById('mainInput');
     if (!input) return;
@@ -574,7 +590,6 @@ export function collapseComposer() {
   collapsed.classList.remove('hidden');
 }
 
-// Make them available globally (for the onclick in HTML)
 window.expandComposer  = expandComposer;
 window.collapseComposer = collapseComposer;
 
@@ -594,30 +609,27 @@ function initFieldNoteUI() {
     return;
   }
 
-  // Style buttons (Citizen / Field Note)
   styleBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-      // Reset all buttons
       styleBtns.forEach(b => {
         b.classList.remove('active', 'bg-emerald-500/20', 'text-emerald-400');
         b.classList.add('bg-zinc-900', 'text-zinc-300');
       });
 
-      // Activate clicked button
       btn.classList.add('active', 'bg-emerald-500/20', 'text-emerald-400');
       btn.classList.remove('bg-zinc-900', 'text-zinc-300');
 
-      currentPostingStyle = btn.dataset.style; // 'citizen' or 'field-note'
+      currentPostingStyle = btn.dataset.style;
       window.currentPostingStyle = currentPostingStyle;
 
       if (currentPostingStyle === 'field-note') {
         panel.classList.remove('hidden');
-        if (titleEl) titleEl.textContent = 'Share a Field Note';
-        if (subtitleEl) subtitleEl.textContent = 'Still fully sealed • Optional role & organisation';
+        if (titleEl) titleEl.textContent = t('shareFieldNoteTitle', 'Share a Field Note');
+        if (subtitleEl) subtitleEl.textContent = t('shareFieldNoteSubtitle', 'Still fully sealed • Optional role & organisation');
       } else {
         panel.classList.add('hidden');
-        if (titleEl) titleEl.textContent = 'Speak as a Citizen';
-        if (subtitleEl) subtitleEl.textContent = 'Your report will be sealed and added to the permanent public record';
+        if (titleEl) titleEl.textContent = t('speakAsCitizenBtn', 'Speak as a Citizen');
+        if (subtitleEl) subtitleEl.textContent = t('speakAsCitizenSubtitle', 'Your report will be sealed and added to the permanent public record');
         selectedRole = null;
         if (roleInput) roleInput.value = '';
         roleChips.forEach(c => {
@@ -627,7 +639,6 @@ function initFieldNoteUI() {
     });
   });
 
-  // Role chips
   roleChips.forEach(chip => {
     chip.addEventListener('click', () => {
       roleChips.forEach(c => {
@@ -641,7 +652,6 @@ function initFieldNoteUI() {
     });
   });
 
-  // Manual typing overrides chip selection
   if (roleInput) {
     roleInput.addEventListener('input', () => {
       selectedRole = roleInput.value.trim() || null;
@@ -667,18 +677,12 @@ export function initComposer() {
     return;
   }
   root.dataset.composerInitialized = 'true';
-  
+
   if (typeof collapseComposer === 'function') {
     collapseComposer();
   }
 
-  // ===== CLICK DELEGATION =====
-  // Voice button (#btn-voice / live recording) is intentionally NOT handled here.
-  // media.js owns 100% of voice recording UI + logic.
-  // (Update C) – keep publish ONLY here (composer delegation for #postButton).
-  // Ensure main.js / ui-events does NOT also wire a publish listener.
- root.addEventListener('click', (e) => {
-    // Photo button
+  root.addEventListener('click', (e) => {
     if (e.target.closest('#btn-photo, [data-action="photo"]')) {
       e.preventDefault();
       e.stopPropagation();
@@ -686,7 +690,6 @@ export function initComposer() {
       return;
     }
 
-    // Video button
     if (e.target.closest('#btn-video, [data-action="video"]')) {
       e.preventDefault();
       e.stopPropagation();
@@ -694,7 +697,6 @@ export function initComposer() {
       return;
     }
 
-    // Audio upload (secondary fallback only)
     if (e.target.closest('#btn-upload-audio, [data-action="upload-audio"]')) {
       e.preventDefault();
       e.stopPropagation();
@@ -702,7 +704,6 @@ export function initComposer() {
       return;
     }
 
-    // Publish button – single owner
     if (e.target.closest('#postButton, #submitBtn')) {
       e.preventDefault();
       e.stopPropagation();
@@ -714,7 +715,6 @@ export function initComposer() {
     }
   });
 
-  // ===== FILE INPUT LISTENERS =====
   const photoInput = document.getElementById('photoInput') || document.getElementById('media-input');
   if (photoInput && !photoInput.dataset.listenerAttached) {
     photoInput.dataset.listenerAttached = 'true';
@@ -733,7 +733,6 @@ export function initComposer() {
     audioInput.addEventListener('change', handleAudioSelectAction);
   }
 
-  // ===== Field Note Posting-Style Toggle Wiring =====
   const postingStyleSelect = document.getElementById('postingStyleSelect');
   if (postingStyleSelect && !postingStyleSelect.dataset.listenerAttached) {
     postingStyleSelect.dataset.listenerAttached = 'true';
@@ -743,14 +742,12 @@ export function initComposer() {
       }
     });
 
-    // Reset to citizen on init
     postingStyleSelect.value = 'citizen';
     if (typeof syncPostingStyleUI === 'function') {
       syncPostingStyleUI();
     }
   }
 
-  // ===== AI Analysis (debounced) =====
   const bodyInput = document.getElementById('mainInput');
   if (bodyInput && !bodyInput.dataset.aiListenerAttached) {
     bodyInput.dataset.aiListenerAttached = 'true';
@@ -771,15 +768,17 @@ export function initComposer() {
     });
   }
 
-  // Init Field Note UI (role chips + style buttons)
   if (typeof initFieldNoteUI === 'function') {
     initFieldNoteUI();
   }
 
-  // Make sure the live publish button state is wired
   if (typeof window.initComposerLiveState === 'function') {
     window.initComposerLiveState();
   }
+
+  window.addEventListener('languageChanged', () => {
+    applyTranslations();
+  });
 
   console.log('✅ Composer initialized (media handlers isolated, voice left to media.js)');
 }
@@ -793,7 +792,7 @@ async function runRealtimeAiAnalysis(text) {
         feedbackBox.innerHTML = `
             <div class="flex items-center gap-2 text-xs text-zinc-400">
                 <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                Analyzing content with AI...
+                ${escapeHTML(t('analyzingContentAiText', 'Analyzing content with AI...'))}
             </div>`;
         feedbackBox.classList.remove('hidden');
 
@@ -828,8 +827,8 @@ async function runRealtimeAiAnalysis(text) {
         feedbackBox.className = 'mt-3 p-3 rounded-xl border border-zinc-700 bg-zinc-900/80 text-zinc-400 text-xs';
         feedbackBox.innerHTML = `
             <div class="flex items-center gap-2">
-                <span>🤖</span>
-                <span>AI analysis temporarily unavailable</span>
+                <span aria-hidden="true">🤖</span>
+                <span>${escapeHTML(t('aiAnalysisUnavailableText', 'AI analysis temporarily unavailable'))}</span>
             </div>`;
         feedbackBox.classList.remove('hidden');
     }
@@ -859,25 +858,30 @@ function renderAiFeedback(container, analysis, category) {
 
   const isFlagged = analysis.isToxic || analysis.flagged;
   if (isFlagged) {
+    const reasonText = analysis.reason || t('contentSafetyWarningDefault', 'This content may violate community safety standards. Please review before publishing.');
     container.className = 'mt-3 p-3 rounded-xl border border-red-500/30 bg-red-950/20 text-red-300 text-xs';
     container.innerHTML = `
       <div class="flex items-center gap-2 font-semibold text-red-400 mb-1">
-        ⚠️ Content needs attention
+        <span aria-hidden="true">⚠️</span> ${escapeHTML(t('contentNeedsAttentionTitle', 'Content needs attention'))}
       </div>
-      <p>${analysis.reason || 'This content may violate community safety standards. Please review before publishing.'}</p>
+      <p>${escapeHTML(reasonText)}</p>
     `;
   } else {
+    const safeCategory = escapeHTML(category || t('categoryGeneralLabel', 'General'));
+    const urgencyBadge = analysis.urgency === 'High'
+      ? escapeHTML(t('highUrgencyBadge', '🔥 High urgency'))
+      : escapeHTML(t('normalPriorityBadge', 'Normal priority'));
     container.className = 'mt-3 p-3 rounded-xl border border-emerald-500/30 bg-emerald-950/20 text-emerald-300 text-xs';
     container.innerHTML = `
       <div class="flex items-center justify-between flex-wrap gap-2">
         <span class="flex items-center gap-1.5 font-medium">
-          ✨ Auto-tagged: <strong class="text-white">${category || 'General'}</strong>
+          <span aria-hidden="true">✨</span> ${escapeHTML(t('autoTaggedPrefix', 'Auto-tagged'))}: <strong class="text-white">${safeCategory}</strong>
         </span>
         <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30">
-          ${analysis.urgency === 'High' ? '🔥 High urgency' : 'Normal priority'}
+          ${urgencyBadge}
         </span>
       </div>
-      ${analysis.summary ? `<p class="mt-1.5 text-zinc-400 text-[11px] leading-relaxed">${analysis.summary}</p>` : ''}
+      ${analysis.summary ? `<p class="mt-1.5 text-zinc-400 text-[11px] leading-relaxed">${escapeHTML(analysis.summary)}</p>` : ''}
     `;
   }
   container.classList.remove('hidden');
@@ -885,7 +889,6 @@ function renderAiFeedback(container, analysis, category) {
 
 /**
  * Strengthen handleComposerSubmit success path
- * (Update D – re-enable button on failure)
  */
 async function handleComposerSubmit(e) {
   if (e?.preventDefault) e.preventDefault();
@@ -900,18 +903,17 @@ async function handleComposerSubmit(e) {
   }
 
   try {
-    // Origin claim is client/audit only — never written by client to testimonies
     window.activeSubmissionDraft = window.activeSubmissionDraft || {};
     window.activeSubmissionDraft.mediaOriginClaim = getSelectedMediaOriginClaim();
 
     if (typeof window.publishTestimony !== 'function') {
-      throw new Error('Publish engine not loaded. Refresh the page.');
+      throw new Error(t('publishEngineNotLoadedError', 'Publish engine not loaded. Refresh the page.'));
     }
     await window.publishTestimony();
     clearAiFeedback();
   } catch (err) {
     console.error('[composer] Publish failed:', err);
-    showToast(err.message || 'Failed to publish. Please try again.', 'error');
+    showToast(err.message || t('publishFailedRetryToast', 'Failed to publish. Please try again.'), 'error');
   } finally {
     isSubmitting = false;
     if (submitBtn && !window.__isPublishing) {
@@ -920,6 +922,7 @@ async function handleComposerSubmit(e) {
     }
   }
 }
+
 /**
  * Reset form UI + collapse the composer back to compact state
  */
@@ -929,10 +932,10 @@ export function resetForm() {
                         document.getElementById('testimonyHeadline') ||
                         document.getElementById('testimonyTitle') ||
                         document.getElementById('postHeadline');
-  const bodyInput = document.getElementById('mainInput') || 
-                    document.getElementById('postBody') || 
+  const bodyInput = document.getElementById('mainInput') ||
+                    document.getElementById('postBody') ||
                     document.getElementById('testimonyBody');
-  const anonymousCheckbox = document.getElementById('post-anonymously') || 
+  const anonymousCheckbox = document.getElementById('post-anonymously') ||
                             document.getElementById('isAnonymous');
   const trustedOnly = document.getElementById('postToTrustedCircleOnly');
 
@@ -942,12 +945,10 @@ export function resetForm() {
   if (anonymousCheckbox) anonymousCheckbox.checked = false;
   if (trustedOnly) trustedOnly.checked = false;
 
-  // Full media cleanup
   clearAllMediaStates();
   window.activeSubmissionDraft = {};
   clearAiFeedback();
   lastAnalyzedText = '';
 
-  // Collapse back to the compact status box
   collapseComposer();
 }
