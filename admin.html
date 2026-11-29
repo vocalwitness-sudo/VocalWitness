@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#10b981">
-  <title>VocalWitness • System Command Center</title>
+  <title data-i18n="adminPageTitle">VocalWitness • System Command Center</title>
 
   <link rel="icon" href="logo.png" type="image/png">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -14,19 +14,19 @@
 
   <!-- Top Navigation Header -->
   <header class="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
       <div class="flex items-center space-x-3">
-        <span class="text-2xl">⚙️</span>
+        <span class="text-2xl" aria-hidden="true">⚙️</span>
         <div>
-          <h1 class="text-xl font-bold text-white tracking-wide">VocalWitness Executive Office</h1>
-          <p class="text-xs text-emerald-400 font-medium">System Command & Role Management Center</p>
+          <h1 class="text-xl font-bold text-white tracking-wide" data-i18n="adminExecutiveOfficeTitle">VocalWitness Executive Office</h1>
+          <p class="text-xs text-emerald-400 font-medium" data-i18n="adminCommandSubtitle">System Command &amp; Role Management Center</p>
         </div>
       </div>
       <div class="flex items-center space-x-4">
-        <span id="admin-user-badge" class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs px-3 py-1 rounded-full font-mono">
+        <span id="admin-user-badge" data-i18n="authenticatingBadge" class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs px-3 py-1 rounded-full font-mono">
           Authenticating...
         </span>
-        <a href="./index.html" class="text-sm text-slate-400 hover:text-white transition flex items-center gap-1">
+        <a href="./index.html" data-i18n="exitToPlatformLink" class="text-sm text-slate-400 hover:text-white transition flex items-center gap-1">
           ← Exit to Platform
         </a>
       </div>
@@ -35,47 +35,47 @@
 
   <!-- Unauthorized Guard Notice -->
   <div id="access-denied" class="hidden max-w-lg mx-auto my-20 p-8 bg-rose-950/30 border border-rose-500/30 rounded-2xl text-center">
-    <div class="text-5xl mb-4">🚫</div>
-    <h2 class="text-xl font-bold text-rose-400 mb-2">Restricted Access</h2>
-    <p class="text-sm text-slate-400 mb-6">You must be signed in with an Owner or Admin account to access this system dashboard.</p>
-    <a href="./index.html" class="inline-block bg-slate-800 hover:bg-slate-700 text-slate-200 px-5 py-2.5 rounded-xl text-sm font-medium transition">
+    <div class="text-5xl mb-4" aria-hidden="true">🚫</div>
+    <h2 class="text-xl font-bold text-rose-400 mb-2" data-i18n="restrictedAccessTitle">Restricted Access</h2>
+    <p class="text-sm text-slate-400 mb-6" data-i18n="restrictedAccessDesc">You must be signed in with an Owner or Admin account to access this system dashboard.</p>
+    <a href="./index.html" data-i18n="returnToHomeLink" class="inline-block bg-slate-800 hover:bg-slate-700 text-slate-200 px-5 py-2.5 rounded-xl text-sm font-medium transition">
       Return to Home
     </a>
   </div>
 
   <!-- Main Executive Interface -->
   <main id="admin-main-content" class="flex-grow max-w-7xl mx-auto w-full px-6 py-8">
-    
+
     <!-- System Metrics Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 backdrop-blur">
         <div class="flex items-center justify-between text-slate-400 mb-2">
-          <span class="text-xs uppercase tracking-wider font-semibold">Total Registered Users</span>
-          <span class="text-lg">👥</span>
+          <span class="text-xs uppercase tracking-wider font-semibold" data-i18n="statTotalUsersLabel">Total Registered Users</span>
+          <span class="text-lg" aria-hidden="true">👥</span>
         </div>
         <div id="stat-total-users" class="text-3xl font-bold text-white font-mono">--</div>
       </div>
 
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 backdrop-blur">
         <div class="flex items-center justify-between text-slate-400 mb-2">
-          <span class="text-xs uppercase tracking-wider font-semibold">Total Testimonies</span>
-          <span class="text-lg">📜</span>
+          <span class="text-xs uppercase tracking-wider font-semibold" data-i18n="statTotalTestimoniesLabel">Total Testimonies</span>
+          <span class="text-lg" aria-hidden="true">📜</span>
         </div>
         <div id="stat-total-testimonies" class="text-3xl font-bold text-emerald-400 font-mono">--</div>
       </div>
 
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 backdrop-blur">
         <div class="flex items-center justify-between text-slate-400 mb-2">
-          <span class="text-xs uppercase tracking-wider font-semibold">Pending Steward Reviews</span>
-          <span class="text-lg">🛡️</span>
+          <span class="text-xs uppercase tracking-wider font-semibold" data-i18n="statPendingReviewsLabel">Pending Steward Reviews</span>
+          <span class="text-lg" aria-hidden="true">🛡️</span>
         </div>
         <div id="stat-pending-reviews" class="text-3xl font-bold text-amber-400 font-mono">--</div>
       </div>
 
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 backdrop-blur">
         <div class="flex items-center justify-between text-slate-400 mb-2">
-          <span class="text-xs uppercase tracking-wider font-semibold">Active Stewards</span>
-          <span class="text-lg">👑</span>
+          <span class="text-xs uppercase tracking-wider font-semibold" data-i18n="statActiveStewardsLabel">Active Stewards</span>
+          <span class="text-lg" aria-hidden="true">👑</span>
         </div>
         <div id="stat-total-stewards" class="text-3xl font-bold text-blue-400 font-mono">--</div>
       </div>
@@ -83,24 +83,30 @@
 
     <!-- Navigation Tabs -->
     <div class="flex border-b border-slate-800 mb-6 gap-6 overflow-x-auto">
-      <button id="tab-btn-users" class="pb-3 border-b-2 border-emerald-500 font-medium text-emerald-400 text-sm flex items-center gap-2 whitespace-nowrap">
-        <span>👥 User & Role Management</span>
+      <button type="button" id="tab-btn-users" class="pb-3 border-b-2 border-emerald-500 font-medium text-emerald-400 text-sm flex items-center gap-2 whitespace-nowrap">
+        <span aria-hidden="true">👥</span>
+        <span data-i18n="adminTabUsers">User &amp; Role Management</span>
       </button>
-      <button id="tab-btn-verification" class="pb-3 border-b-2 border-transparent font-medium text-slate-400 hover:text-slate-200 text-sm flex items-center gap-2 whitespace-nowrap">
-        <span>🔑 Witness Verification Requests</span>
+      <button type="button" id="tab-btn-verification" class="pb-3 border-b-2 border-transparent font-medium text-slate-400 hover:text-slate-200 text-sm flex items-center gap-2 whitespace-nowrap">
+        <span aria-hidden="true">🔑</span>
+        <span data-i18n="adminTabVerification">Witness Verification Requests</span>
       </button>
-      <button id="tab-btn-audit" class="pb-3 border-b-2 border-transparent font-medium text-slate-400 hover:text-slate-200 text-sm flex items-center gap-2 whitespace-nowrap">
-        <span>🛡️ Security Audit Logs</span>
+      <button type="button" id="tab-btn-audit" class="pb-3 border-b-2 border-transparent font-medium text-slate-400 hover:text-slate-200 text-sm flex items-center gap-2 whitespace-nowrap">
+        <span aria-hidden="true">🛡️</span>
+        <span data-i18n="adminTabAudit">Security Audit Logs</span>
       </button>
     </div>
 
     <!-- TAB 1: User & Role Management Table -->
     <section id="tab-content-users" class="space-y-4">
       <div class="flex flex-col sm:flex-row justify-between items-center gap-4 bg-slate-900/50 p-4 border border-slate-800 rounded-xl">
-        <input type="text" id="user-search-input" placeholder="Search by name, email, or UID..." 
+        <input type="text" id="user-search-input"
+               data-i18n-placeholder="searchUsersPlaceholder"
+               placeholder="Search by name, email, or UID..."
                class="bg-slate-950 border border-slate-800 rounded-lg px-4 py-2 text-sm w-full sm:w-80 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-        <button id="refresh-users-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-lg text-sm font-medium transition border border-slate-700">
-          🔄 Refresh User List
+        <button type="button" id="refresh-users-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-lg text-sm font-medium transition border border-slate-700">
+          <span aria-hidden="true">🔄</span>
+          <span data-i18n="refreshUserListBtn">Refresh User List</span>
         </button>
       </div>
 
@@ -108,18 +114,18 @@
         <table class="w-full text-left text-sm text-slate-300">
           <thead class="bg-slate-900/90 text-xs uppercase tracking-wider text-slate-400 border-b border-slate-800">
             <tr>
-              <th class="px-6 py-4">User</th>
-              <th class="px-6 py-4">Email / Identity</th>
-              <th class="px-6 py-4">Current Tier</th>
-              <th class="px-6 py-4">Change Role</th>
-              <th class="px-6 py-4 text-right">Actions</th>
+              <th class="px-6 py-4" data-i18n="colUser">User</th>
+              <th class="px-6 py-4" data-i18n="colEmailIdentity">Email / Identity</th>
+              <th class="px-6 py-4" data-i18n="colCurrentTier">Current Tier</th>
+              <th class="px-6 py-4" data-i18n="colChangeRole">Change Role</th>
+              <th class="px-6 py-4 text-right" data-i18n="colActions">Actions</th>
             </tr>
           </thead>
           <tbody id="admin-user-table-body" class="divide-y divide-slate-800/60">
             <tr>
               <td colspan="5" class="px-6 py-12 text-center text-slate-500">
                 <div class="inline-block animate-spin rounded-full h-6 w-6 border-2 border-slate-700 border-t-emerald-500 mb-2"></div>
-                <p>Fetching registered accounts...</p>
+                <p data-i18n="fetchingAccountsText">Fetching registered accounts...</p>
               </td>
             </tr>
           </tbody>
@@ -135,9 +141,9 @@
     <!-- TAB 3: Audit Logs Container -->
     <section id="tab-content-audit" class="hidden space-y-4">
       <div class="border border-slate-800 rounded-xl bg-slate-950/60 p-6">
-        <h3 class="text-base font-semibold text-white mb-4">Security & Moderation Activity</h3>
+        <h2 class="text-base font-semibold text-white mb-4" data-i18n="securityModerationActivityTitle">Security &amp; Moderation Activity</h2>
         <div id="audit-logs-container" class="space-y-3 font-mono text-xs">
-          <p class="text-slate-500">Loading platform audit history...</p>
+          <p class="text-slate-500" data-i18n="loadingAuditHistoryText">Loading platform audit history...</p>
         </div>
       </div>
     </section>
@@ -151,18 +157,28 @@
     import { hasStewardAccess, TIERS } from './js/tier.js';
     import { showToast } from './js/utils.js';
     import { initAdminVerification } from './js/adminVerification.js';
+    import { initLanguage, applyTranslations, t } from './js/i18n.js';
 
     const adminMain = document.getElementById('admin-main-content');
     const accessDenied = document.getElementById('access-denied');
     const adminUserBadge = document.getElementById('admin-user-badge');
     const userTableBody = document.getElementById('admin-user-table-body');
 
-    // Tab switcher logic
+    function escapeHTML(str) {
+      if (str == null) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
     function switchAdminTab(tabName) {
       const usersTab = document.getElementById('tab-content-users');
       const verificationTab = document.getElementById('tab-content-verification');
       const auditTab = document.getElementById('tab-content-audit');
-      
+
       const btnUsers = document.getElementById('tab-btn-users');
       const btnVerification = document.getElementById('tab-btn-verification');
       const btnAudit = document.getElementById('tab-btn-audit');
@@ -170,7 +186,6 @@
       const activeClass = "pb-3 border-b-2 border-emerald-500 font-medium text-emerald-400 text-sm flex items-center gap-2 whitespace-nowrap";
       const inactiveClass = "pb-3 border-b-2 border-transparent font-medium text-slate-400 hover:text-slate-200 text-sm flex items-center gap-2 whitespace-nowrap";
 
-      // Hide all tabs
       usersTab.classList.add('hidden');
       verificationTab.classList.add('hidden');
       auditTab.classList.add('hidden');
@@ -192,26 +207,24 @@
       }
     }
 
-    // Load Metrics & User List
     async function initAdminDashboard() {
-      // Security Guard Check
       const isSteward = await hasStewardAccess();
       if (!isSteward) {
         adminMain.classList.add('hidden');
         accessDenied.classList.remove('hidden');
+        applyTranslations(accessDenied);
         return;
       }
 
-      adminUserBadge.textContent = `Admin: ${auth.currentUser?.email || 'Authenticated'}`;
+      const identityText = auth.currentUser?.email || t('authenticatedLabel', 'Authenticated');
+      adminUserBadge.textContent = `${t('adminBadgePrefix', 'Admin')}: ${identityText}`;
 
-      // Initialize the live verification queue listener
       initAdminVerification('admin-verification-container');
 
       try {
-        // Fetch Users
         const usersSnap = await getDocs(collection(db, "users"));
         const testimoniesSnap = await getDocs(collection(db, "testimonies"));
-        
+
         document.getElementById('stat-total-users').textContent = usersSnap.size || 0;
         document.getElementById('stat-total-testimonies').textContent = testimoniesSnap.size || 0;
 
@@ -231,38 +244,41 @@
 
           if (currentTier === 'STEWARD' || currentTier === 'ADMIN') stewardCount++;
 
+          const displayName = userData.displayName || t('anonymousLabel', 'Anonymous');
+          const initial = escapeHTML(displayName[0].toUpperCase());
+
           const row = document.createElement('tr');
           row.className = "hover:bg-slate-900/50 transition";
           row.innerHTML = `
             <td class="px-6 py-4 flex items-center gap-3">
               <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-emerald-400">
-                ${(userData.displayName || 'U')[0].toUpperCase()}
+                ${initial}
               </div>
               <div>
-                <div class="font-medium text-white">${userData.displayName || 'Anonymous'}</div>
-                <div class="text-xs text-slate-500 font-mono">${userId.slice(0, 8)}...</div>
+                <div class="font-medium text-white">${escapeHTML(displayName)}</div>
+                <div class="text-xs text-slate-500 font-mono">${escapeHTML(userId.slice(0, 8))}...</div>
               </div>
             </td>
-            <td class="px-6 py-4 text-slate-400">${userData.email || 'N/A'}</td>
+            <td class="px-6 py-4 text-slate-400">${escapeHTML(userData.email || t('notAvailableLabel', 'N/A'))}</td>
             <td class="px-6 py-4">
               <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${
                 currentTier === 'ADMIN' ? 'bg-purple-500/10 text-purple-400 border border-purple-500/30' :
                 currentTier === 'STEWARD' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/30' :
                 'bg-slate-800 text-slate-400'
               }">
-                ${currentTier}
+                ${escapeHTML(currentTier)}
               </span>
             </td>
             <td class="px-6 py-4">
-              <select data-uid="${userId}" class="tier-select bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-300 focus:border-emerald-500">
-                <option value="CITIZEN" ${currentTier === 'CITIZEN' ? 'selected' : ''}>Citizen</option>
-                <option value="STEWARD" ${currentTier === 'STEWARD' ? 'selected' : ''}>Steward</option>
-                <option value="ADMIN" ${currentTier === 'ADMIN' ? 'selected' : ''}>Admin</option>
+              <select data-uid="${escapeHTML(userId)}" class="tier-select bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-300 focus:border-emerald-500">
+                <option value="CITIZEN" ${currentTier === 'CITIZEN' ? 'selected' : ''}>${escapeHTML(t('citizenTierBadge', 'Citizen'))}</option>
+                <option value="STEWARD" ${currentTier === 'STEWARD' ? 'selected' : ''}>${escapeHTML(t('stewardRoleLabel', 'Steward'))}</option>
+                <option value="ADMIN" ${currentTier === 'ADMIN' ? 'selected' : ''}>${escapeHTML(t('adminRoleLabel', 'Admin'))}</option>
               </select>
             </td>
             <td class="px-6 py-4 text-right">
-              <button data-uid="${userId}" class="save-role-btn text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg transition font-medium">
-                Save Role
+              <button type="button" data-uid="${escapeHTML(userId)}" class="save-role-btn text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg transition font-medium">
+                ${escapeHTML(t('saveRoleBtn', 'Save Role'))}
               </button>
             </td>
           `;
@@ -272,19 +288,18 @@
         document.getElementById('stat-pending-reviews').textContent = pendingCount;
         document.getElementById('stat-total-stewards').textContent = stewardCount;
 
-        // Attach event handlers for role updates
         document.querySelectorAll('.save-role-btn').forEach(btn => {
           btn.addEventListener('click', async (e) => {
-            const uid = e.target.getAttribute('data-uid');
+            const uid = e.currentTarget.getAttribute('data-uid');
             const selectEl = document.querySelector(`.tier-select[data-uid="${uid}"]`);
             const newTier = selectEl.value;
 
             try {
               await updateDoc(doc(db, "users", uid), { tier: newTier });
-              showToast(`Updated user tier to ${newTier}`, "success");
+              showToast(t('updatedUserTierToast', 'Updated user tier to {tier}', { tier: newTier }), "success");
             } catch (err) {
               console.error(err);
-              showToast("Failed to update user tier", "error");
+              showToast(t('failedUpdateUserTierToast', 'Failed to update user tier'), "error");
             }
           });
         });
@@ -294,15 +309,14 @@
       }
     }
 
-    // Load Audit Logs
     async function loadAuditLogs() {
       const auditContainer = document.getElementById('audit-logs-container');
       try {
         const q = query(collection(db, "audit_logs"), orderBy("timestamp", "desc"), limit(20));
         const snap = await getDocs(q);
-        
+
         if (snap.empty) {
-          auditContainer.innerHTML = `<p class="text-slate-500">No security audit events recorded yet.</p>`;
+          auditContainer.innerHTML = `<p class="text-slate-500">${escapeHTML(t('noAuditEventsText', 'No security audit events recorded yet.'))}</p>`;
           return;
         }
 
@@ -310,27 +324,39 @@
         snap.forEach(d => {
           const log = d.data();
           const item = document.createElement('div');
-          item.className = "p-3 bg-slate-900 border border-slate-800 rounded-lg flex justify-between items-center";
+          item.className = "p-3 bg-slate-900 border border-slate-800 rounded-lg flex justify-between items-center gap-3";
+          const targetId = log.targetUserId || log.targetId || t('notAvailableLabel', 'N/A');
+          const timeStr = log.timestamp?.toDate
+            ? log.timestamp.toDate().toLocaleString()
+            : t('recentLabel', 'Recent');
           item.innerHTML = `
             <div>
-              <span class="text-emerald-400 font-bold">[${log.action || 'EVENT'}]</span> 
-              <span class="text-slate-300 ml-2">Target ID: ${log.targetUserId || log.targetId || 'N/A'}</span>
+              <span class="text-emerald-400 font-bold">[${escapeHTML(log.action || t('eventLabel', 'EVENT'))}]</span>
+              <span class="text-slate-300 ml-2">${escapeHTML(t('targetIdPrefix', 'Target ID'))}: ${escapeHTML(targetId)}</span>
             </div>
-            <span class="text-slate-500 text-[10px]">${log.timestamp?.toDate ? log.timestamp.toDate().toLocaleString() : 'Recent'}</span>
+            <span class="text-slate-500 text-[10px]">${escapeHTML(timeStr)}</span>
           `;
           auditContainer.appendChild(item);
         });
       } catch (e) {
-        auditContainer.innerHTML = `<p class="text-rose-400">Unable to load audit logs.</p>`;
+        auditContainer.innerHTML = `<p class="text-rose-400">${escapeHTML(t('unableLoadAuditLogsText', 'Unable to load audit logs.'))}</p>`;
       }
     }
 
-    // ========== NEW: Proper event listeners (no more inline onclick) ==========
     document.getElementById('tab-btn-users')?.addEventListener('click', () => switchAdminTab('users'));
     document.getElementById('tab-btn-verification')?.addEventListener('click', () => switchAdminTab('verification'));
     document.getElementById('tab-btn-audit')?.addEventListener('click', () => switchAdminTab('audit'));
 
-    document.addEventListener('DOMContentLoaded', initAdminDashboard);
+    document.addEventListener('DOMContentLoaded', () => {
+      initLanguage();
+      initAdminDashboard();
+    });
+
+    window.addEventListener('languageChanged', () => {
+      applyTranslations();
+      initAdminDashboard();
+    });
+
     document.getElementById('refresh-users-btn')?.addEventListener('click', initAdminDashboard);
   </script>
 </body>
