@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Reports • VocalWitness</title>
-  <meta name="description" content="View and manage your sealed reports and testimonies on VocalWitness">
+  <title data-i18n="myReportsPageTitle">My Reports • VocalWitness</title>
+  <meta name="description" content="View and manage your sealed reports and testimonies on VocalWitness" data-i18n-content="myReportsMetaDesc">
   <meta name="theme-color" content="#10b981">
 
   <link rel="stylesheet" href="style.css">
@@ -30,20 +30,20 @@
     <!-- ========== HEADER ========== -->
     <header class="mb-10 flex items-center justify-between">
       <a href="index.html" class="flex items-center gap-3 group">
-        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-2xl shadow-lg shadow-emerald-500/20">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-2xl shadow-lg shadow-emerald-500/20" aria-hidden="true">
           🔊
         </div>
         <div>
-          <h1 class="text-xl font-bold text-white group-hover:text-emerald-300 transition">VocalWitness</h1>
-          <p class="text-xs text-zinc-400">Truth • Evidence • Zero-Knowledge</p>
+          <span class="text-xl font-bold text-white group-hover:text-emerald-300 transition block" data-i18n="vocalWitnessBrand">VocalWitness</span>
+          <p class="text-xs text-zinc-400" data-i18n="transparencyTagline">Truth • Evidence • Zero-Knowledge</p>
         </div>
       </a>
 
       <div class="flex items-center gap-3">
-        <span id="user-tier-badge" class="hidden rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
+        <span id="user-tier-badge" class="hidden rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400" data-i18n="citizenTierBadge">
           Citizen
         </span>
-        <a href="index.html" class="text-sm font-medium text-emerald-400 hover:text-emerald-300 transition">
+        <a href="index.html" class="text-sm font-medium text-emerald-400 hover:text-emerald-300 transition" data-i18n="backToPublicSquare">
           ← Public Square
         </a>
       </div>
@@ -51,8 +51,8 @@
 
     <!-- ========== PAGE TITLE ========== -->
     <div class="mb-8">
-      <h2 class="text-2xl font-bold text-white">My Reports</h2>
-      <p class="mt-1 text-sm text-zinc-400">
+      <h1 class="text-2xl font-bold text-white" data-i18n="myReportsTitle">My Reports</h1>
+      <p class="mt-1 text-sm text-zinc-400" data-i18n="myReportsSubtitle">
         Your sealed records and testimonies
       </p>
     </div>
@@ -60,46 +60,52 @@
     <!-- ========== CALL TO ACTION → WITNESS VOICE ========== -->
     <section class="glass mb-10 rounded-3xl p-8 text-center">
       <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-        ⚖️ Higher Integrity Channel
+        <span aria-hidden="true">⚖️</span>
+        <span data-i18n="higherIntegrityChannelBadge">Higher Integrity Channel</span>
       </div>
-      <h3 class="text-xl font-bold text-white mb-2">Record New High-Integrity Testimony</h3>
+      <h2 class="text-xl font-bold text-white mb-2" data-i18n="recordHighIntegrityTitle">Record New High-Integrity Testimony</h2>
       <p class="text-zinc-400 mb-6 max-w-md mx-auto">
-        Use <strong>Witness Voice</strong> for structured, voice-first, cryptographically sealed reports.
+        <span data-i18n="useWitnessVoicePrefix">Use</span>
+        <strong data-i18n="witnessVoiceName">Witness Voice</strong>
+        <span data-i18n="useWitnessVoiceSuffix">for structured, voice-first, cryptographically sealed reports.</span>
       </p>
-<a href="witness-voice.html" 
-   class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 !text-white font-medium transition" 
-   style="color: #ffffff !important;">
-  <span>🎙️</span> Go to Witness Voice
-</a>
+      <a href="witness-voice.html"
+         class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 !text-white font-medium transition"
+         style="color: #ffffff !important;">
+        <span aria-hidden="true">🎙️</span>
+        <span data-i18n="goToWitnessVoiceBtn">Go to Witness Voice</span>
+      </a>
     </section>
 
     <!-- ========== YOUR RECORDS ========== -->
     <section>
       <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h3 class="text-lg font-bold text-white">Your Records</h3>
-        
+        <h2 class="text-lg font-bold text-white" data-i18n="yourRecordsHeading">Your Records</h2>
+
         <div class="flex items-center gap-2">
           <select id="filterStatus"
+                  aria-label="Filter reports"
+                  data-i18n-aria="filterReportsAria"
                   class="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 focus:border-emerald-500 focus:outline-none">
-            <option value="all">All</option>
-            <option value="witness-voice">Witness Voice</option>
-            <option value="citizen-talk">Citizen Talk</option>
-            <option value="verified">Verified / Sealed</option>
-            <option value="draft">Drafts</option>
+            <option value="all" data-i18n="filterAllOption">All</option>
+            <option value="witness-voice" data-i18n="filterWitnessVoiceOption">Witness Voice</option>
+            <option value="citizen-talk" data-i18n="filterCitizenTalkOption">Citizen Talk</option>
+            <option value="verified" data-i18n="filterVerifiedSealedOption">Verified / Sealed</option>
+            <option value="draft" data-i18n="filterDraftsOption">Drafts</option>
           </select>
         </div>
       </div>
 
       <!-- Empty State -->
       <div id="empty-state" class="rounded-3xl border border-dashed border-zinc-700 bg-zinc-900/40 py-16 text-center">
-        <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-800 text-3xl">
+        <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-zinc-800 text-3xl" aria-hidden="true">
           📜
         </div>
-        <h4 class="text-lg font-medium text-white">No reports yet</h4>
-        <p class="mt-2 text-sm text-zinc-400 max-w-xs mx-auto">
+        <h3 class="text-lg font-medium text-white" data-i18n="noReportsYetTitle">No reports yet</h3>
+        <p class="mt-2 text-sm text-zinc-400 max-w-xs mx-auto" data-i18n="noReportsYetDesc">
           Your sealed records will appear here once you publish them.
         </p>
-        <a href="/witness-voice" class="mt-6 inline-block text-sm font-medium text-emerald-400 hover:text-emerald-300">
+        <a href="/witness-voice" class="mt-6 inline-block text-sm font-medium text-emerald-400 hover:text-emerald-300" data-i18n="createFirstWitnessVoiceLink">
           Create your first Witness Voice report →
         </a>
       </div>
@@ -112,11 +118,15 @@
 
     <!-- ========== FOOTER NOTE ========== -->
     <footer class="mt-16 border-t border-zinc-800 pt-8 text-center text-xs text-zinc-500">
-      <p>All published reports are timestamped and cryptographically sealed.</p>
-      <p class="mt-1">Once published, the original content cannot be edited or deleted.</p>
+      <p data-i18n="myReportsFooterSealed">All published reports are timestamped and cryptographically sealed.</p>
+      <p class="mt-1" data-i18n="myReportsFooterImmutable">Once published, the original content cannot be edited or deleted.</p>
     </footer>
   </div>
 
-<script type="module" src="js/my-testimonies.js"></script>
+  <script type="module">
+    import { initLanguage } from './js/i18n.js';
+    initLanguage();
+  </script>
+  <script type="module" src="js/my-testimonies.js"></script>
 </body>
 </html>
