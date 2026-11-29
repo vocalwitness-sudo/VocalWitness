@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#10b981">
-    
+
     <link rel="manifest" href="/manifest.json">
     <link rel="icon" href="/logo.png" type="image/png">
     <title data-i18n="forensicLedgerPageTitle">Forensic Ledger • VocalWitness</title>
 
     <link rel="stylesheet" href="style.css">
-   
+
     <style>
         body {
             font-family: 'Inter', system-ui, sans-serif;
@@ -57,11 +57,12 @@
                 <button type="button"
                         data-action="back"
                         class="px-5 py-2.5 bg-zinc-800 hover:bg-zinc-700 rounded-2xl flex items-center gap-2 text-sm font-medium transition text-zinc-200 hover:text-white"
+                        data-i18n-aria="backButtonAria"
                         aria-label="Go back">
                     <span data-i18n="backButton">← Back</span>
                 </button>
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-2xl flex items-center justify-center text-3xl shadow-inner">📜</div>
+                    <div class="w-11 h-11 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-2xl flex items-center justify-center text-3xl shadow-inner" aria-hidden="true">📜</div>
                     <div>
                         <h1 class="text-3xl font-bold tracking-tighter text-emerald-400" data-i18n="forensicLedgerTitle">Forensic Ledger</h1>
                         <p class="text-xs text-emerald-500 -mt-1" data-i18n="forensicLedgerSubtitle">Application-Level Immutable • Transparent • Verifiable</p>
@@ -73,13 +74,12 @@
         <!-- INTEGRITY BANNER -->
         <div class="glass rounded-3xl p-5 mb-6 border border-emerald-500/30">
             <div class="flex items-start gap-3">
-                <div class="text-2xl mt-0.5">🛡️</div>
+                <div class="text-2xl mt-0.5" aria-hidden="true">🛡️</div>
                 <div class="text-sm leading-relaxed text-zinc-300">
-                    <p class="font-medium text-emerald-400 mb-1">Why this is called Forensic</p>
+                    <p class="font-medium text-emerald-400 mb-1" data-i18n="forensicWhyTitle">Why this is called Forensic</p>
                     <p class="text-zinc-400">
-                        Every entry carries cryptographic integrity (SHA-256), hash-chaining, and application-level immutability enforced by security rules. 
-                        Independent parties can verify the record. 
-                        <span class="text-zinc-500">This is not yet a full public blockchain — that strengthening is planned.</span>
+                        <span data-i18n="forensicWhyDesc">Every entry carries cryptographic integrity (SHA-256), hash-chaining, and application-level immutability enforced by security rules. Independent parties can verify the record.</span>
+                        <span class="text-zinc-500" data-i18n="forensicWhyBlockchainNote">This is not yet a full public blockchain — that strengthening is planned.</span>
                     </p>
                 </div>
             </div>
@@ -88,15 +88,15 @@
         <!-- LIVE CHAIN HEALTH -->
         <div id="chainHealth" class="glass rounded-3xl p-4 mb-6 flex flex-wrap items-center gap-4 text-sm text-zinc-300">
             <div>
-                <span class="text-zinc-500">Sealed entries:</span>
+                <span class="text-zinc-500" data-i18n="ledgerSealedEntriesLabel">Sealed entries:</span>
                 <span id="entryCount" class="font-medium text-emerald-400">—</span>
             </div>
             <div class="min-w-0">
-                <span class="text-zinc-500">Latest hash:</span>
+                <span class="text-zinc-500" data-i18n="ledgerLatestHashLabel">Latest hash:</span>
                 <span id="latestHashPreview" class="hash-mono text-emerald-400/80 text-xs">—</span>
             </div>
             <div class="ml-auto">
-                <span id="chainStatus" class="text-emerald-400">● Checking…</span>
+                <span id="chainStatus" class="text-emerald-400" data-i18n="ledgerCheckingStatus">● Checking…</span>
             </div>
         </div>
 
@@ -107,11 +107,13 @@
                 <button type="button"
                         id="refreshLedgerBtn"
                         class="px-4 py-2 text-sm bg-zinc-800 hover:bg-zinc-700 rounded-2xl flex items-center gap-2 transition cursor-pointer"
+                        data-i18n-aria="refreshLedgerAria"
                         aria-label="Refresh ledger">
-                    🔄 <span data-i18n="refreshButton">Refresh</span>
+                    <span aria-hidden="true">🔄</span>
+                    <span data-i18n="refreshButton">Refresh</span>
                 </button>
             </div>
-           
+
             <div id="ledgerContainer" class="space-y-4 min-h-[300px]">
                 <!-- Dynamic entries -->
             </div>
@@ -120,14 +122,14 @@
         <!-- FOOTER NOTES -->
         <div class="text-center text-xs text-zinc-500 space-y-2">
             <p>
-                All entries are cryptographically hashed, timestamped, and protected by 
-                <span class="text-emerald-500 font-medium">application-level immutability</span> 
-                (Firestore rules + client-side SHA-256 + hash-chaining).
+                <span data-i18n="ledgerFooterIntegrityPart1">All entries are cryptographically hashed, timestamped, and protected by</span>
+                <span class="text-emerald-500 font-medium" data-i18n="ledgerFooterImmutability">application-level immutability</span>
+                <span data-i18n="ledgerFooterIntegrityPart2">(Firestore rules + client-side SHA-256 + hash-chaining).</span>
             </p>
-            <p class="text-emerald-500/90">
+            <p class="text-emerald-500/90" data-i18n="ledgerFooterZkNote">
                 Zero-knowledge proofs appear on Witness Voice / higher-trust entries.
             </p>
-            <p class="text-zinc-600 text-[11px] pt-1">
+            <p class="text-zinc-600 text-[11px] pt-1" data-i18n="ledgerFooterFutureNote">
                 Future strengthening: exportable ledger roots → IPFS + light public-chain anchoring. Not yet active.
             </p>
         </div>
@@ -135,7 +137,7 @@
 
     <footer class="max-w-2xl mx-auto mt-16 pt-8 border-t border-zinc-800 text-center text-xs text-zinc-500">
         <p data-i18n="forensicLedgerFooter">© 2026 VocalWitness • Forensic Ledger</p>
-        <p class="mt-1 text-zinc-600">Built for permanent, verifiable public record</p>
+        <p class="mt-1 text-zinc-600" data-i18n="forensicLedgerTagline">Built for permanent, verifiable public record</p>
     </footer>
 
     <script type="module">
@@ -144,7 +146,7 @@
             collection, query, orderBy, limit, onSnapshot, where
         } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
         import { showToast } from './js/utils.js';
-        import { initLanguage } from './js/i18n.js';
+        import { initLanguage, applyTranslations, t } from './js/i18n.js';
 
         const ledgerContainer   = document.getElementById('ledgerContainer');
         const entryCountEl      = document.getElementById('entryCount');
@@ -154,7 +156,6 @@
         let unsubscribe = null;
         let isLoading   = false;
 
-        // ---------- helpers ----------
         function escapeHtml(str) {
             if (typeof str !== 'string') return '';
             return str
@@ -168,23 +169,25 @@
         function formatDate(raw) {
             try {
                 const d = raw?.toDate ? raw.toDate() : new Date(raw || Date.now());
-                return isNaN(d.getTime()) ? 'Unknown time' : d.toLocaleString();
+                return isNaN(d.getTime())
+                    ? t('unknownTimeLabel', 'Unknown time')
+                    : d.toLocaleString();
             } catch {
-                return 'Unknown time';
+                return t('unknownTimeLabel', 'Unknown time');
             }
         }
 
         function shortHash(h, len = 16) {
-            if (!h || typeof h !== 'string') return 'N/A';
+            if (!h || typeof h !== 'string') return t('notAvailableLabel', 'N/A');
             return h.length > len ? h.substring(0, len) + '…' : h;
         }
 
         async function copyHash(text) {
             try {
                 await navigator.clipboard.writeText(text);
-                showToast('Full hash copied', 'success');
+                showToast(t('hashCopiedToast', 'Full hash copied'), 'success');
             } catch {
-                showToast('Could not copy', 'error');
+                showToast(t('copyFailedToast', 'Could not copy'), 'error');
             }
         }
 
@@ -192,66 +195,67 @@
             const data     = docSnap.data() || {};
             const id       = docSnap.id;
             const content  = data.content || '';
-            const preview  = content.length > 180 ? content.substring(0, 180) + '…' : (content || 'Media Testimony');
+            const defaultMediaLabel = t('mediaTestimonyLabel', 'Media Testimony');
+            const preview  = content.length > 180 ? content.substring(0, 180) + '…' : (content || defaultMediaLabel);
             const hash     = data.hash || data.contentHash || '';
             const prevHash = data.prevHash || data.previousHash || '';
             const hasZk    = !!(data.zkProof || data.zkVerified || data.witnessVoice || data.trueWitness);
-            const author   = data.author || data.displayName || 'Anonymous Witness';
+            const author   = data.author || data.displayName || t('anonymousWitnessLabel', 'Anonymous Witness');
 
             const el = document.createElement('div');
-            // Added cursor-pointer so users know the entire card is clickable
             el.className = 'ledger-entry glass rounded-3xl p-5 border border-emerald-500/20 cursor-pointer';
             el.dataset.id = id;
 
             el.innerHTML = `
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-8 h-8 bg-emerald-500/10 rounded-2xl flex items-center justify-center text-lg shrink-0">🔒</div>
+                        <div class="w-8 h-8 bg-emerald-500/10 rounded-2xl flex items-center justify-center text-lg shrink-0" aria-hidden="true">🔒</div>
                         <div class="min-w-0">
                             <p class="font-medium truncate">${escapeHtml(author)}</p>
-                            <p class="text-xs text-emerald-500">${formatDate(data.timestamp)}</p>
+                            <p class="text-xs text-emerald-500">${escapeHtml(formatDate(data.timestamp))}</p>
                         </div>
                     </div>
                     <div class="text-right shrink-0 space-y-1">
                         <span class="text-[10px] uppercase tracking-widest text-emerald-400 bg-emerald-900/50 px-3 py-1 rounded-full block">
-                            FORENSIC
+                            ${escapeHtml(t('forensicBadgeLabel', 'FORENSIC'))}
                         </span>
-                        ${hasZk ? '<span class="text-[10px] text-teal-400 block">ZK Proof</span>' : ''}
+                        ${hasZk ? `<span class="text-[10px] text-teal-400 block">${escapeHtml(t('zkProofBadgeLabel', 'ZK Proof'))}</span>` : ''}
                     </div>
                 </div>
 
                 <p class="mt-4 text-zinc-100 leading-relaxed">${escapeHtml(preview)}</p>
 
-                ${data.imageUrl ? `<img src="${escapeHtml(data.imageUrl)}" class="mt-4 rounded-2xl w-full max-h-64 object-cover" alt="Evidence" loading="lazy">` : ''}
+                ${data.imageUrl ? `<img src="${escapeHtml(data.imageUrl)}" class="mt-4 rounded-2xl w-full max-h-64 object-cover" alt="${escapeHtml(t('evidenceImageAlt', 'Evidence'))}" loading="lazy">` : ''}
                 ${data.audioUrl ? `<audio controls class="w-full mt-4" preload="none"><source src="${escapeHtml(data.audioUrl)}" type="audio/webm"></audio>` : ''}
 
                 <div class="mt-5 pt-4 border-t border-zinc-700 space-y-2 text-xs text-zinc-400">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
-                            <span>Hash:</span>
-                            <span class="hash-mono text-emerald-400/90 ml-1">${shortHash(hash, 18)}</span>
+                            <span>${escapeHtml(t('ledgerHashLabel', 'Hash'))}:</span>
+                            <span class="hash-mono text-emerald-400/90 ml-1">${escapeHtml(shortHash(hash, 18))}</span>
                         </div>
                         ${hash ? `
                         <button type="button" class="copy-btn text-emerald-400 hover:text-emerald-300 shrink-0"
                                 data-action="copy-hash" data-hash="${escapeHtml(hash)}"
-                                title="Copy full cryptographic hash" aria-label="Copy full hash">
+                                title="${escapeHtml(t('copyFullHashTitle', 'Copy full cryptographic hash'))}"
+                                aria-label="${escapeHtml(t('copyFullHashAria', 'Copy full hash'))}">
                             📋
                         </button>` : ''}
                     </div>
 
                     ${prevHash ? `
                     <div class="text-[11px]">
-                        <span class="text-zinc-500">Prev hash:</span>
-                        <span class="hash-mono text-zinc-500">${shortHash(prevHash, 14)}</span>
+                        <span class="text-zinc-500">${escapeHtml(t('ledgerPrevHashLabel', 'Prev hash'))}:</span>
+                        <span class="hash-mono text-zinc-500">${escapeHtml(shortHash(prevHash, 14))}</span>
                     </div>` : ''}
 
                     <div class="flex items-center justify-between pt-1">
-                        <span class="text-[11px] text-zinc-500">ID: ${escapeHtml(id.substring(0, 12))}…</span>
+                        <span class="text-[11px] text-zinc-500">${escapeHtml(t('ledgerIdLabel', 'ID'))}: ${escapeHtml(id.substring(0, 12))}…</span>
                         <button type="button"
                                 data-action="view-proof"
                                 data-id="${escapeHtml(id)}"
                                 class="text-emerald-400 hover:text-emerald-300 transition font-medium">
-                            View Full Proof →
+                            ${escapeHtml(t('viewFullProofLink', 'View Full Proof →'))}
                         </button>
                     </div>
                 </div>
@@ -259,17 +263,15 @@
             return el;
         }
 
-        // ---------- main loader ----------
         async function loadForensicLedger() {
             if (isLoading) return;
             isLoading = true;
 
             ledgerContainer.innerHTML = `
                 <div class="text-center py-12 text-zinc-400">
-                    Loading forensic ledger…
+                    ${escapeHtml(t('loadingForensicLedgerText', 'Loading forensic ledger…'))}
                 </div>
             `;
-            if (typeof initLanguage === 'function') initLanguage();
 
             if (unsubscribe) {
                 try { unsubscribe(); } catch (_) {}
@@ -291,13 +293,13 @@
 
                     if (snapshot.empty) {
                         latestHashEl.textContent = '—';
-                        chainStatusEl.textContent = '● No entries yet';
+                        chainStatusEl.textContent = t('ledgerNoEntriesStatus', '● No entries yet');
                         chainStatusEl.className = 'text-zinc-500';
                         ledgerContainer.innerHTML = `
                             <div class="text-center py-16 text-zinc-400">
-                                <div class="text-4xl mb-3">📜</div>
-                                <p>No forensic entries yet.</p>
-                                <p class="text-sm text-zinc-500 mt-1">Be the first to publish with Forensic Shield.</p>
+                                <div class="text-4xl mb-3" aria-hidden="true">📜</div>
+                                <p>${escapeHtml(t('noForensicEntriesTitle', 'No forensic entries yet.'))}</p>
+                                <p class="text-sm text-zinc-500 mt-1">${escapeHtml(t('noForensicEntriesDesc', 'Be the first to publish with Forensic Shield.'))}</p>
                             </div>
                         `;
                         isLoading = false;
@@ -314,19 +316,17 @@
                     });
 
                     latestHashEl.textContent = shortHash(firstHash, 18);
-                    chainStatusEl.textContent = '● Chain healthy';
+                    chainStatusEl.textContent = t('ledgerChainHealthyStatus', '● Chain healthy');
                     chainStatusEl.className = 'text-emerald-400';
                     isLoading = false;
-
-                    if (typeof initLanguage === 'function') initLanguage();
                 }, (err) => {
                     console.error('Ledger error:', err);
                     ledgerContainer.innerHTML = `
                         <p class="text-red-400 text-center py-12">
-                            Failed to load forensic ledger. Please try again.
+                            ${escapeHtml(t('ledgerLoadFailedText', 'Failed to load forensic ledger. Please try again.'))}
                         </p>
                     `;
-                    chainStatusEl.textContent = '● Error';
+                    chainStatusEl.textContent = t('ledgerErrorStatus', '● Error');
                     chainStatusEl.className = 'text-red-400';
                     isLoading = false;
                 });
@@ -335,20 +335,22 @@
                 console.error(err);
                 ledgerContainer.innerHTML = `
                     <p class="text-red-400 text-center py-12">
-                        Failed to load forensic ledger. Please try again.
+                        ${escapeHtml(t('ledgerLoadFailedText', 'Failed to load forensic ledger. Please try again.'))}
                     </p>
                 `;
                 isLoading = false;
             }
         }
 
-        // ---------- events ----------
         document.addEventListener('DOMContentLoaded', () => {
-            console.log('📜 Forensic Ledger – name-aligned version loaded');
             if (typeof initLanguage === 'function') initLanguage();
             loadForensicLedger();
 
-            // Back
+            window.addEventListener('languageChanged', () => {
+                applyTranslations();
+                loadForensicLedger();
+            });
+
             document.addEventListener('click', (e) => {
                 if (e.target.closest('[data-action="back"]')) {
                     e.preventDefault();
@@ -357,15 +359,12 @@
                 }
             });
 
-            // Refresh
             document.getElementById('refreshLedgerBtn')?.addEventListener('click', () => {
                 loadForensicLedger();
-                showToast('Forensic ledger refreshed', 'success');
+                showToast(t('ledgerRefreshedToast', 'Forensic ledger refreshed'), 'success');
             });
 
-            // Dynamic actions (copy hash, view proof, and card clicks)
             ledgerContainer?.addEventListener('click', (e) => {
-                // If user clicks the copy button specifically, handle copy and stop propagation
                 const copyBtn = e.target.closest('[data-action="copy-hash"]');
                 if (copyBtn) {
                     e.stopPropagation();
@@ -374,7 +373,6 @@
                     return;
                 }
 
-                // Check if user clicked anywhere else on the ledger card entry
                 const entryCard = e.target.closest('.ledger-entry');
                 if (entryCard) {
                     const id = entryCard.dataset.id;
