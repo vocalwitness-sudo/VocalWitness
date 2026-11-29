@@ -13,14 +13,14 @@
     <header class="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-50">
         <div class="max-w-6xl mx-auto px-4 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-y-2">
             <div class="flex items-center space-x-2 sm:space-x-3">
-                <span class="text-xl sm:text-2xl">🛡️</span>
+                <span class="text-xl sm:text-2xl" aria-hidden="true">🛡️</span>
                 <h1 class="text-base sm:text-xl font-bold tracking-tight text-white" data-i18n="moderationTitle">Steward Moderation Center</h1>
             </div>
             <div class="flex items-center space-x-3 sm:space-x-4 text-xs sm:text-sm">
-                <a href="./governance.html" class="text-slate-400 hover:text-white transition px-2 py-1">How governed</a>
-                <a href="./dao.html" class="flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 transition font-medium px-2.5 py-1 rounded-lg hover:bg-emerald-500/10" data-i18n="daoGovernanceMenu">
-                    <span>🏛️</span>
-                    <span>DAO</span>
+                <a href="./governance.html" class="text-slate-400 hover:text-white transition px-2 py-1" data-i18n="howGovernedLink">How governed</a>
+                <a href="./dao.html" class="flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 transition font-medium px-2.5 py-1 rounded-lg hover:bg-emerald-500/10">
+                    <span aria-hidden="true">🏛️</span>
+                    <span data-i18n="daoGovernanceMenu">DAO</span>
                 </a>
                 <a href="./index.html" class="text-slate-400 hover:text-white transition px-2 py-1" data-i18n="backToApp">← Back to App</a>
             </div>
@@ -36,15 +36,15 @@
                 <h2 class="text-2xl font-bold text-white" data-i18n="pendingReviewQueue">Pending Review Queue</h2>
                 <p class="text-slate-400 text-sm" data-i18n="pendingReviewDesc">Review testimonies flagged by AI Toxicity scans, Synthetic Media detection, or Citizen reports.</p>
             </div>
-            <button id="refreshQueueBtn" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-lg border border-slate-700 text-sm font-medium transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            <button type="button" id="refreshQueueBtn" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-lg border border-slate-700 text-sm font-medium transition">
+                <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
                 <span data-i18n="refreshQueue">Refresh Queue</span>
             </button>
         </div>
 
         <!-- Access Guard Warning (Hidden by default) -->
         <div id="unauthorizedWarning" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-xl p-6 text-center max-w-xl mx-auto my-12">
-            <div class="text-4xl mb-3">🔒</div>
+            <div class="text-4xl mb-3" aria-hidden="true">🔒</div>
             <h3 class="text-lg font-semibold text-amber-400 mb-1" data-i18n="stewardAccessRequired">Steward Access Required</h3>
             <p class="text-slate-400 text-sm" data-i18n="stewardAccessDesc">You do not have the required Steward tier privileges to view or perform actions in the moderation queue.</p>
         </div>
@@ -60,7 +60,7 @@
 
         <!-- Empty State (Hidden by default) -->
         <div id="emptyQueue" class="hidden text-center py-16 bg-slate-950/40 border border-slate-800/80 rounded-2xl">
-            <div class="text-4xl mb-3">🎉</div>
+            <div class="text-4xl mb-3" aria-hidden="true">🎉</div>
             <h3 class="text-lg font-semibold text-slate-300" data-i18n="allClear">All clear!</h3>
             <p class="text-slate-500 text-sm" data-i18n="noPending">There are no pending testimonies requiring review right now.</p>
         </div>
@@ -78,7 +78,7 @@
         import { hasStewardAccess } from './js/tier.js';
         import { createModerationAppeal } from './js/dao.js';
         import { showToast } from './js/utils.js';
-        import { initLanguage } from './js/i18n.js';
+        import { initLanguage, applyTranslations, t } from './js/i18n.js';
 
         const queueContainer = document.getElementById('queueContainer');
         const queueLoading = document.getElementById('queueLoading');
@@ -96,11 +96,10 @@
                 .replace(/'/g, '&#039;');
         }
 
-        // Community Appeal function with double-click prevention
         window.openAppeal = async (postId) => {
-            const reason = prompt("Why should this moderation decision be reviewed by the community?\n\n(Minimum 10 characters)");
+            const reason = prompt(t('appealReasonPrompt', 'Why should this moderation decision be reviewed by the community?\n\n(Minimum 10 characters)'));
             if (!reason || reason.trim().length < 10) {
-                showToast("Please provide a clear reason (at least 10 characters)", "error");
+                showToast(t('appealReasonMinToast', 'Please provide a clear reason (at least 10 characters)'), 'error');
                 return;
             }
 
@@ -110,9 +109,9 @@
             try {
                 const proposalId = await createModerationAppeal(postId, reason.trim(), 'flagged');
                 if (proposalId) {
-                    showToast("Appeal submitted to DAO. Community can vote FOR/AGAINST.", "success");
-                    if (confirm("Open DAO to view the appeal?")) {
-                        window.location.href = "./dao.html";
+                    showToast(t('appealSubmittedToast', 'Appeal submitted to DAO. Community can vote FOR/AGAINST.'), 'success');
+                    if (confirm(t('openDaoConfirm', 'Open DAO to view the appeal?'))) {
+                        window.location.href = './dao.html';
                     }
                 }
             } finally {
@@ -133,10 +132,10 @@
                 if (!isSteward) {
                     queueLoading.classList.add('hidden');
                     unauthorizedWarning.classList.remove('hidden');
+                    applyTranslations(unauthorizedWarning);
                     return;
                 }
 
-                // Retrieve queued items using governance queue engine (with fallback to moderation queue)
                 let items = await fetchModerationQueue();
                 if (!items || items.length === 0) {
                     items = await fetchReviewQueue();
@@ -146,19 +145,19 @@
 
                 if (!items || items.length === 0) {
                     emptyQueue.classList.remove('hidden');
+                    applyTranslations(emptyQueue);
                     return;
                 }
 
                 items.forEach(item => {
                     const card = document.createElement('div');
                     card.id = `post-${item.id}`;
-                    card.className = "bg-slate-950/60 border border-slate-800 rounded-xl p-4 sm:p-6 shadow-sm hover:border-slate-700 transition";
+                    card.className = 'bg-slate-950/60 border border-slate-800 rounded-xl p-4 sm:p-6 shadow-sm hover:border-slate-700 transition';
 
-                    // Map auto-flagged reasons and format user-facing report codes (like suspected_synthetic)
                     let reasonsBadge = (item.autoFlaggedReasons || item.reportReasons || [])
                         .map(r => {
                             if (r === 'suspected_synthetic') {
-                                return `<span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded text-xs">🤖 Suspected Synthetic Media</span>`;
+                                return `<span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded text-xs">🤖 ${escapeHTML(t('suspectedSyntheticBadge', 'Suspected Synthetic Media'))}</span>`;
                             }
                             return `<span class="bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2 py-0.5 rounded text-xs">${escapeHTML(r)}</span>`;
                         })
@@ -166,16 +165,16 @@
 
                     if ((item.isSynthetic || item.syntheticLikelihood > 50 || item.reportReason === 'suspected_synthetic') && !reasonsBadge.includes('Suspected Synthetic')) {
                         const score = Math.round((item.syntheticScore || (item.syntheticLikelihood ? item.syntheticLikelihood / 100 : 0.85)) * 100);
-                        reasonsBadge += ` <span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded text-xs">🤖 Suspected Synthetic / Deepfake (${score}%)</span>`;
+                        reasonsBadge += ` <span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded text-xs">🤖 ${escapeHTML(t('suspectedDeepfakeBadge', 'Suspected Synthetic / Deepfake'))} (${score}%)</span>`;
                     }
 
-                    const safeAuthor = escapeHTML(item.author || 'Anonymous Witness');
-                    const safeTier = escapeHTML(item.authorTier || 'Citizen');
-                    const safeContent = escapeHTML(item.content || item.text || 'No text content available.');
+                    const safeAuthor = escapeHTML(item.author || t('anonymousWitnessLabel', 'Anonymous Witness'));
+                    const safeTier = escapeHTML(item.authorTier || t('citizenTierBadge', 'Citizen'));
+                    const safeContent = escapeHTML(item.content || item.text || t('noTextContentLabel', 'No text content available.'));
 
                     let mediaHTML = '';
                     if (item.imageUrl) {
-                        mediaHTML += `<img src="${escapeHTML(item.imageUrl)}" class="w-full max-h-60 object-cover rounded-lg mb-4 border border-slate-800" alt="Testimony attachment" loading="lazy">`;
+                        mediaHTML += `<img src="${escapeHTML(item.imageUrl)}" class="w-full max-h-60 object-cover rounded-lg mb-4 border border-slate-800" alt="${escapeHTML(t('testimonyAttachmentAlt', 'Testimony attachment'))}" loading="lazy">`;
                     }
                     if (item.audioUrl) {
                         let audioSrc = item.audioUrl;
@@ -187,12 +186,11 @@
                                 <audio controls preload="metadata" class="w-full">
                                     <source src="${escapeHTML(audioSrc)}" type="audio/webm">
                                     <source src="${escapeHTML(audioSrc)}" type="audio/ogg">
-                                    Your browser does not support audio playback.
+                                    ${escapeHTML(t('audioNotSupportedText', 'Your browser does not support audio playback.'))}
                                 </audio>
                             </div>`;
                     }
 
-                    // Count steward votes recorded for quorum
                     const votes = item.stewardVotes || [];
                     const removeCount = votes.filter(v => v.action === 'remove_content' || v.action === 'purge' || v.action === 'ban_author').length;
                     const labelCount = votes.filter(v => v.action === 'label_synthetic').length;
@@ -205,10 +203,14 @@
                                     <span class="font-semibold text-slate-200">${safeAuthor}</span>
                                     <span class="bg-slate-800 text-slate-400 text-xs px-2 py-0.5 rounded-full uppercase tracking-wider">${safeTier}</span>
                                 </div>
-                                <p class="text-xs text-slate-500">Post ID: ${escapeHTML(item.id)} • Flag Count: <span class="font-mono text-amber-400">${item.flagCount || 1}</span> • Toxicity Score: <span class="font-mono text-rose-400">${((item.toxicityScore || 0) * 100).toFixed(0)}%</span></p>
+                                <p class="text-xs text-slate-500">
+                                    ${escapeHTML(t('postIdLabel', 'Post ID'))}: ${escapeHTML(item.id)} •
+                                    ${escapeHTML(t('flagCountLabel', 'Flag Count'))}: <span class="font-mono text-amber-400">${item.flagCount || 1}</span> •
+                                    ${escapeHTML(t('toxicityScoreLabel', 'Toxicity Score'))}: <span class="font-mono text-rose-400">${((item.toxicityScore || 0) * 100).toFixed(0)}%</span>
+                                </p>
                             </div>
                             <div class="flex flex-wrap gap-1">
-                                ${reasonsBadge || '<span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded text-xs" data-i18n="flaggedForReview">Flagged for Review</span>'}
+                                ${reasonsBadge || `<span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded text-xs" data-i18n="flaggedForReview">${escapeHTML(t('flaggedForReview', 'Flagged for Review'))}</span>`}
                             </div>
                         </div>
 
@@ -216,35 +218,34 @@
 
                         ${mediaHTML}
 
-                        <!-- Steward Voting & Quorum Progress Bar -->
                         <div class="mb-4 p-3 bg-slate-900/50 border border-slate-800 rounded-lg text-xs flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-slate-400 font-medium">Steward Consensus Votes (3 Required for Quorum):</span>
+                            <span class="text-slate-400 font-medium">${escapeHTML(t('stewardConsensusLabel', 'Steward Consensus Votes (3 Required for Quorum)'))}:</span>
                             <div class="flex items-center gap-3">
-                                <span class="text-rose-400">Purge: <strong>${removeCount}</strong></span>
-                                <span class="text-amber-400">Synthetic Label: <strong>${labelCount}</strong></span>
-                                <span class="text-emerald-400">Approve: <strong>${approveCount}</strong></span>
+                                <span class="text-rose-400">${escapeHTML(t('purgeLabel', 'Purge'))}: <strong>${removeCount}</strong></span>
+                                <span class="text-amber-400">${escapeHTML(t('syntheticLabelShort', 'Synthetic Label'))}: <strong>${labelCount}</strong></span>
+                                <span class="text-emerald-400">${escapeHTML(t('approveLabelShort', 'Approve'))}: <strong>${approveCount}</strong></span>
                             </div>
                         </div>
 
                         <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-3 pt-3 border-t border-slate-800/60">
-                            <button data-action="label_synthetic" data-id="${item.id}"
+                            <button type="button" data-action="label_synthetic" data-id="${escapeHTML(item.id)}"
                                     class="action-btn border border-amber-500/30 text-amber-400 hover:bg-amber-500/10 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
-                                🤖 <span data-i18n="labelSynthetic">Label Synthetic</span>
+                                <span aria-hidden="true">🤖</span> <span data-i18n="labelSynthetic">Label Synthetic</span>
                             </button>
 
-                            <button data-action="purge" data-id="${item.id}"
+                            <button type="button" data-action="purge" data-id="${escapeHTML(item.id)}"
                                     class="action-btn border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
-                                🗑️ <span data-i18n="purgePost">Purge Post</span>
+                                <span aria-hidden="true">🗑️</span> <span data-i18n="purgePost">Purge Post</span>
                             </button>
 
-                            <button data-action="approve" data-id="${item.id}"
+                            <button type="button" data-action="approve" data-id="${escapeHTML(item.id)}"
                                     class="action-btn bg-emerald-600 hover:bg-emerald-500 text-white px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition shadow-sm">
-                                ✅ <span data-i18n="approvePublish">Approve & Publish</span>
+                                <span aria-hidden="true">✅</span> <span data-i18n="approvePublish">Approve &amp; Publish</span>
                             </button>
 
-                            <button type="button" data-id="${item.id}"
+                            <button type="button" data-id="${escapeHTML(item.id)}"
                                     class="appeal-dao-btn border border-slate-700 text-slate-300 hover:bg-slate-800 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
-                                ⚖️ Appeal to DAO
+                                <span aria-hidden="true">⚖️</span> <span data-i18n="appealToDaoBtn">Appeal to DAO</span>
                             </button>
                         </div>
                     `;
@@ -252,12 +253,10 @@
                     queueContainer.appendChild(card);
                 });
 
-                // Attach appeal button listeners using class selector
                 queueContainer.querySelectorAll('.appeal-dao-btn').forEach(btn => {
                     btn.addEventListener('click', () => openAppeal(btn.dataset.id));
                 });
 
-                // Attach steward vote and action handlers
                 queueContainer.querySelectorAll('.action-btn').forEach(btn => {
                     btn.addEventListener('click', async (e) => {
                         const button = e.currentTarget;
@@ -274,14 +273,15 @@
 
                             await submitStewardVote(postId, voteAction);
                             await stewardReviewAction(postId, action);
-                            
+
                             const card = document.getElementById(`post-${postId}`);
                             if (card) card.remove();
                             if (queueContainer.querySelectorAll('[id^="post-"]').length === 0) {
                                 emptyQueue.classList.remove('hidden');
+                                applyTranslations(emptyQueue);
                             }
                         } catch (err) {
-                            console.error("Steward action error:", err);
+                            console.error('Steward action error:', err);
                             button.disabled = false;
                             button.classList.remove('opacity-50', 'cursor-not-allowed');
                         }
@@ -289,7 +289,7 @@
                 });
 
             } catch (err) {
-                console.error("Failed to load moderation dashboard:", err);
+                console.error('Failed to load moderation dashboard:', err);
                 queueLoading.classList.add('hidden');
             }
         }
@@ -305,7 +305,10 @@
             refreshQueueBtn.addEventListener('click', renderModerationDashboard);
         }
 
-        window.addEventListener('languageChanged', renderModerationDashboard);
+        window.addEventListener('languageChanged', () => {
+            applyTranslations();
+            renderModerationDashboard();
+        });
     </script>
 </body>
 </html>
