@@ -608,16 +608,631 @@
     </div>
   </div>
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="daoPageTitle">DAO Governance • VocalWitness</title>
+  <link rel="icon" href="/logo.png" type="image/png">
+  <link rel="stylesheet" href="./style.css?v=3.1">
+  <style>
+    :root {
+      --dao-bg: #0a0f1c;
+      --dao-card: rgba(17, 24, 39, 0.95);
+      --dao-border: rgba(16, 185, 129, 0.25);
+      --dao-emerald: #10b981;
+      --dao-rose: #f43f5e;
+      --dao-zinc-300: #d4d4d8;
+      --dao-zinc-400: #a1a1aa;
+      --dao-zinc-500: #71717a;
+      --dao-zinc-700: #3f3f46;
+      --dao-zinc-800: #27272a;
+      --dao-zinc-900: #18181b;
+      --dao-zinc-950: #09090b;
+    }
+
+    body.dao-page {
+      background: var(--dao-bg);
+      color: #fff;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      margin: 0;
+      padding-bottom: 6rem;
+    }
+
+    .dao-wrap {
+      max-width: 56rem;
+      margin: 0 auto;
+      padding: 0 1rem;
+    }
+
+    .dao-glass {
+      background: var(--dao-card);
+      border: 1px solid var(--dao-border);
+      border-radius: 1.5rem;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .dao-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      margin: 1rem 1rem 0;
+      padding: 1rem;
+    }
+
+    .dao-header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 56rem;
+      margin: 0 auto;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .dao-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .dao-brand-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 1rem;
+      background: var(--dao-emerald);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+    }
+
+    .dao-brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .dao-brand p {
+      margin: 0.15rem 0 0;
+      font-size: 0.75rem;
+      color: var(--dao-zinc-400);
+    }
+
+    .dao-back {
+      display: inline-block;
+      padding: 0.6rem 1.25rem;
+      border-radius: 1rem;
+      background: var(--dao-zinc-800);
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.875rem;
+      transition: background 0.15s;
+    }
+    .dao-back:hover { background: #3f3f46; }
+
+    .dao-main { padding-top: 2rem; }
+
+    .dao-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      background: rgba(16, 185, 129, 0.1);
+      color: #34d399;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+
+    .dao-main h2 {
+      margin: 0;
+      font-size: 1.875rem;
+      font-weight: 700;
+      color: #34d399;
+    }
+
+    .dao-intro {
+      margin: 0.5rem 0 0;
+      max-width: 42rem;
+      font-size: 0.875rem;
+      line-height: 1.6;
+      color: var(--dao-zinc-400);
+    }
+
+    .dao-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin: 2rem 0 1.5rem;
+    }
+
+    .dao-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .dao-stat {
+      padding: 0.5rem 1rem;
+      border-radius: 1rem;
+      border: 1px solid var(--dao-zinc-700);
+      background: rgba(24, 24, 27, 0.6);
+      font-size: 0.875rem;
+    }
+    .dao-stat span:first-child { color: var(--dao-zinc-400); }
+    .dao-stat .val-emerald { margin-left: 0.5rem; font-weight: 600; color: #34d399; }
+    .dao-stat .val-cyan { margin-left: 0.5rem; font-weight: 600; color: #22d3ee; }
+
+    .dao-btn {
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      border-radius: 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: background 0.15s, transform 0.1s, border-color 0.15s;
+    }
+    .dao-btn:active { transform: scale(0.98); }
+    .dao-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .dao-btn-primary {
+      background: #059669;
+      color: #000;
+      padding: 0.75rem 1.5rem;
+    }
+    .dao-btn-primary:hover:not(:disabled) { background: #10b981; }
+
+    .dao-btn-muted {
+      background: var(--dao-zinc-800);
+      color: #fff;
+      padding: 0.65rem 1rem;
+    }
+    .dao-btn-muted:hover:not(:disabled) { background: #3f3f46; }
+
+    .dao-btn-danger {
+      background: rgba(244, 63, 94, 0.85);
+      color: #fff;
+      padding: 0.65rem 1rem;
+    }
+    .dao-btn-danger:hover:not(:disabled) { background: #f43f5e; }
+
+    .dao-btn-ghost {
+      background: transparent;
+      color: var(--dao-zinc-400);
+      padding: 0.5rem;
+    }
+    .dao-btn-ghost:hover { color: #fff; }
+
+    .dao-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .filter-btn {
+      padding: 0.4rem 1rem;
+      border-radius: 999px;
+      border: 1px solid var(--dao-zinc-700);
+      background: var(--dao-zinc-800);
+      color: var(--dao-zinc-300);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .filter-btn.active {
+      border-color: rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.1);
+      color: #34d399;
+    }
+    .filter-btn:hover:not(.active) {
+      border-color: rgba(16, 185, 129, 0.5);
+    }
+
+    #proposalsContainer {
+      min-height: 18rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .dao-empty {
+      border: 1px dashed var(--dao-zinc-700);
+      border-radius: 1.5rem;
+      background: rgba(24, 24, 27, 0.4);
+      padding: 4rem 1.5rem;
+      text-align: center;
+    }
+    .dao-empty .icon { font-size: 3rem; margin-bottom: 1rem; }
+    .dao-empty h3 { margin: 0; font-size: 1.125rem; color: #fff; }
+    .dao-empty p { margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--dao-zinc-400); }
+
+    .dao-loading {
+      padding: 4rem 1rem;
+      text-align: center;
+      color: var(--dao-zinc-500);
+    }
+
+    .proposal-card { padding: 1.5rem; }
+
+    .proposal-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 0.15rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.625rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .pill-active {
+      border: 1px solid rgba(14, 165, 233, 0.4);
+      background: rgba(14, 165, 233, 0.1);
+      color: #38bdf8;
+    }
+    .pill-passing {
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.1);
+      color: #34d399;
+    }
+    .pill-closed {
+      border: 1px solid #52525b;
+      background: var(--dao-zinc-800);
+      color: var(--dao-zinc-400);
+    }
+    .pill-cat {
+      border: 1px solid var(--dao-zinc-700);
+      background: var(--dao-zinc-800);
+      color: var(--dao-zinc-400);
+    }
+
+    .proposal-card h3 {
+      margin: 0.25rem 0 0;
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .proposal-by {
+      margin: 0.35rem 0 0;
+      font-size: 0.75rem;
+      color: var(--dao-zinc-500);
+    }
+
+    .proposal-desc {
+      margin: 1.25rem 0;
+      font-size: 0.875rem;
+      line-height: 1.6;
+      color: #d4d4d8;
+    }
+
+    .vote-bars { margin-bottom: 1rem; }
+    .vote-bars-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--dao-zinc-400);
+      margin-bottom: 0.25rem;
+    }
+    .vote-track {
+      display: flex;
+      height: 0.5rem;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--dao-zinc-800);
+    }
+    .vote-for { background: #10b981; transition: width 0.3s; }
+    .vote-against { background: #f43f5e; transition: width 0.3s; }
+    .vote-meta {
+      margin: 0.35rem 0 0;
+      font-size: 0.6875rem;
+      color: var(--dao-zinc-500);
+    }
+
+    .proposal-actions {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .proposal-actions .dao-btn { flex: 1; min-width: 7rem; }
+
+    .discussion-section {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--dao-zinc-800);
+    }
+
+    .discussion-toggle {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      background: none;
+      border: none;
+      color: var(--dao-zinc-400);
+      font-size: 0.875rem;
+      cursor: pointer;
+      font-family: inherit;
+      padding: 0;
+    }
+    .discussion-toggle:hover { color: #fff; }
+
+    .discussion-panel { margin-top: 1rem; }
+
+    .comments-list {
+      max-height: 16rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .comment-item {
+      border-radius: 1rem;
+      border: 1px solid var(--dao-zinc-800);
+      background: rgba(24, 24, 27, 0.6);
+      padding: 0.75rem;
+    }
+    .comment-item .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.35rem;
+    }
+    .comment-item .author {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #34d399;
+    }
+    .comment-item .time {
+      font-size: 0.625rem;
+      color: var(--dao-zinc-500);
+    }
+    .comment-item .body {
+      margin: 0;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: #d4d4d8;
+    }
+
+    .comment-form {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .comment-form input {
+      flex: 1;
+      border-radius: 0.75rem;
+      border: 1px solid var(--dao-zinc-700);
+      background: var(--dao-zinc-900);
+      color: #fff;
+      padding: 0.65rem 1rem;
+      font-size: 0.875rem;
+      font-family: inherit;
+      outline: none;
+    }
+    .comment-form input:focus { border-color: var(--dao-emerald); }
+
+    /* Modals */
+    .dao-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(8px);
+      padding: 1rem;
+    }
+    .dao-modal.open { display: flex; }
+
+    .dao-modal-box {
+      width: 100%;
+      max-width: 28rem;
+      border-radius: 1.5rem;
+      border: 1px solid var(--dao-zinc-800);
+      background: var(--dao-zinc-900);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .dao-modal-box h3 {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+    .dao-modal-box .sub {
+      margin: 0.35rem 0 0;
+      font-size: 0.875rem;
+      color: var(--dao-zinc-400);
+    }
+
+    .dao-field label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--dao-zinc-400);
+      margin-bottom: 0.4rem;
+    }
+    .dao-field input,
+    .dao-field select,
+    .dao-field textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 0.75rem;
+      border: 1px solid var(--dao-zinc-700);
+      background: var(--dao-zinc-950);
+      color: #fff;
+      padding: 0.75rem;
+      font-size: 0.875rem;
+      font-family: inherit;
+      outline: none;
+    }
+    .dao-field input:focus,
+    .dao-field select:focus,
+    .dao-field textarea:focus { border-color: var(--dao-emerald); }
+    .dao-field textarea { resize: none; min-height: 6rem; }
+
+    .strength-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .strength-btn {
+      flex: 1;
+      padding: 0.5rem;
+      border-radius: 0.75rem;
+      border: none;
+      background: var(--dao-zinc-800);
+      color: #fff;
+      font-size: 0.875rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .strength-btn.active {
+      background: #059669;
+      color: #fff;
+    }
+
+    .strength-hint {
+      margin: 0.5rem 0 0;
+      font-size: 0.6875rem;
+      color: var(--dao-zinc-500);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.75rem;
+    }
+    .modal-actions .dao-btn { flex: 1; }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      padding-top: 0.25rem;
+    }
+  </style>
+</head>
+<body class="dao-page">
+
+  <header class="dao-header dao-glass">
+    <div class="dao-header-inner">
+      <div class="dao-brand">
+        <div class="dao-brand-icon" aria-hidden="true">🏛️</div>
+        <div>
+          <h1 data-i18n="daoGovernanceTitle">DAO Governance</h1>
+          <p data-i18n="daoGovernanceSubtitle">Quadratic voting • Reputation-weighted</p>
+        </div>
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <a href="index.html" class="dao-back" data-i18n="backToSquare">← Back to Square</a>
+        <a href="governance.html" class="dao-back" style="background:#14532d" data-i18n="howGovernedLink">How governed</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="dao-main dao-wrap">
+    <div class="dao-badge" data-i18n="communityLedDecisionsBadge">Community-Led Decisions</div>
+    <h2 data-i18n="activeProposalsTitle">Active Proposals</h2>
+    <p class="dao-intro">
+      <span data-i18n="daoIntroText">Co-own decisions: policy, appeals, features, and process. Treasury votes are rare and high-bar. Feed likes and personal tips are not votes.</span>
+      <a href="governance.html" style="color:#34d399" data-i18n="howSquareGovernedLink">How the Square is governed →</a>
+    </p>
+
+    <div class="dao-toolbar">
+      <div class="dao-stats">
+        <div class="dao-stat">
+          <span data-i18n="yourVotingBudgetLabel">Your Voting Budget</span>
+          <span id="userBudget" class="val-emerald">—</span>
+        </div>
+        <div class="dao-stat">
+          <span data-i18n="reputationLabel">Reputation</span>
+          <span id="userReputation" class="val-cyan">—</span>
+        </div>
+      </div>
+      <button type="button" id="openCreateBtn" class="dao-btn dao-btn-primary" data-i18n="newProposalBtn">+ New Proposal</button>
+    </div>
+
+    <div class="dao-filters" role="tablist" aria-label="Proposal filters" data-i18n-aria="proposalFiltersAria">
+      <button type="button" class="filter-btn active" data-filter="all" data-i18n="filterAllOption">All</button>
+      <button type="button" class="filter-btn" data-filter="active" data-i18n="filterActiveOption">Active</button>
+      <button type="button" class="filter-btn" data-filter="passed" data-i18n="filterPassedOption">Passed</button>
+      <button type="button" class="filter-btn" data-filter="closed" data-i18n="filterClosedOption">Closed</button>
+    </div>
+
+    <div id="proposalsContainer">
+      <div class="dao-loading" data-i18n="loadingProposalsText">Loading proposals…</div>
+    </div>
+  </main>
+
+  <!-- Create Proposal Modal -->
+  <div id="createModal" class="dao-modal" role="dialog" aria-modal="true" aria-labelledby="createModalTitle">
+    <div class="dao-modal-box">
+      <div>
+        <h3 id="createModalTitle" data-i18n="createDaoProposalTitle">Create DAO Proposal</h3>
+        <p class="sub" data-i18n="createDaoProposalSubtitle">Clear proposals get better participation</p>
+      </div>
+
+      <div class="dao-field">
+        <label for="proposalTitle" data-i18n="proposalTitleLabel">Title *</label>
+        <input id="proposalTitle" type="text" maxlength="120"
+               data-i18n-placeholder="proposalTitlePlaceholder"
+               placeholder="Clear and specific title" autocomplete="off">
+      </div>
+
+      <div class="dao-field">
+        <label for="proposalCategory" data-i18n="proposalCategoryLabel">Category</label>
+        <select id="proposalCategory">
+          <option value="policy" data-i18n="categoryPolicyOption">Policy</option>
+          <option value="moderation_appeal" data-i18n="categoryModerationAppealOption">Moderation appeal</option>
+          <option value="feature" data-i18n="categoryFeatureOption">Feature</option>
+          <option value="governance" data-i18n="categoryGovernanceOption">Process (who decides)</option>
+          <option value="treasury" data-i18n="categoryTreasuryOption">Treasury (rare — shared funds only)</option>
+        </select>
+      </div>
+
+      <div class="dao-field">
+        <label for="proposalDesc" data-i18n="proposalDescLabel">Description *</label>
+        <textarea id="proposalDesc" maxlength="800"
+                  data-i18n-placeholder="proposalDescPlaceholder"
+                  placeholder="Explain the proposal and why it matters…"></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="cancelCreateBtn" class="dao-btn dao-btn-muted" data-i18n="cancelButton">Cancel</button>
+        <button type="button" id="submitCreateBtn" class="dao-btn dao-btn-primary" data-i18n="createProposalSubmitBtn">Create Proposal</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Vote Modal -->
   <div id="voteModal" class="dao-modal" role="dialog" aria-modal="true" aria-labelledby="voteModalTitle">
     <div class="dao-modal-box">
       <div>
-        <h3 id="voteModalTitle">Cast Quadratic Vote</h3>
+        <h3 id="voteModalTitle" data-i18n="castQuadraticVoteTitle">Cast Quadratic Vote</h3>
         <p id="voteProposalTitle" class="sub"></p>
       </div>
 
       <div>
-        <label class="dao-field" style="margin-bottom:0.5rem">Vote Strength (1–5)</label>
+        <label class="dao-field" style="margin-bottom:0.5rem" data-i18n="voteStrengthLabel">Vote Strength (1–5)</label>
         <div class="strength-row" id="strengthButtons">
           <button type="button" data-s="1" class="strength-btn active">1</button>
           <button type="button" data-s="2" class="strength-btn">2</button>
@@ -626,23 +1241,24 @@
           <button type="button" data-s="5" class="strength-btn">5</button>
         </div>
         <p class="strength-hint">
-          Cost = strength² • Remaining budget: <span id="voteBudgetDisplay">—</span>
+          <span data-i18n="voteCostHintPrefix">Cost = strength² • Remaining budget:</span>
+          <span id="voteBudgetDisplay">—</span>
         </p>
       </div>
 
       <div class="modal-actions">
-        <button type="button" id="voteForBtn" class="dao-btn dao-btn-primary">Vote FOR</button>
-        <button type="button" id="voteAgainstBtn" class="dao-btn dao-btn-danger">Vote AGAINST</button>
+        <button type="button" id="voteForBtn" class="dao-btn dao-btn-primary" data-i18n="voteForBtn">Vote FOR</button>
+        <button type="button" id="voteAgainstBtn" class="dao-btn dao-btn-danger" data-i18n="voteAgainstBtn">Vote AGAINST</button>
       </div>
 
-      <button type="button" id="cancelVoteBtn" class="dao-btn dao-btn-ghost" style="width:100%">Cancel</button>
+      <button type="button" id="cancelVoteBtn" class="dao-btn dao-btn-ghost" style="width:100%" data-i18n="cancelButton">Cancel</button>
     </div>
   </div>
 
   <script type="module">
     import {
       fetchProposals,
-      getProposalDisplayStatus, 
+      getProposalDisplayStatus,
       fetchActiveProposals,
       createDAOProposal,
       castQuadraticVote,
@@ -655,6 +1271,7 @@
     } from './js/dao.js';
     import { showToast } from './js/utils.js';
     import { hasStewardAccess } from './js/tier.js';
+    import { initLanguage, applyTranslations, t } from './js/i18n.js';
 
     let selectedStrength = 1;
     let currentProposalId = null;
@@ -671,7 +1288,6 @@
         .replace(/'/g, '&#039;');
     }
 
-    // ---------- User power ----------
     async function refreshUserPower() {
       try {
         const power = await getUserGovernancePower();
@@ -687,18 +1303,17 @@
       }
     }
 
-    // ---------- Proposals ----------
     async function loadProposals() {
       const container = document.getElementById('proposalsContainer');
-      container.innerHTML = `<div class="dao-loading">Loading proposals…</div>`;
+      container.innerHTML = `<div class="dao-loading">${escapeHTML(t('loadingProposalsText', 'Loading proposals…'))}</div>`;
 
       const proposals = await fetchProposals(40);
       if (!proposals || proposals.length === 0) {
         container.innerHTML = `
           <div class="dao-empty">
-            <div class="icon">🏛️</div>
-            <h3>No active proposals yet</h3>
-            <p>Be the first to create one and shape the platform.</p>
+            <div class="icon" aria-hidden="true">🏛️</div>
+            <h3>${escapeHTML(t('noActiveProposalsTitle', 'No active proposals yet'))}</h3>
+            <p>${escapeHTML(t('noActiveProposalsDesc', 'Be the first to create one and shape the platform.'))}</p>
           </div>`;
         return;
       }
@@ -717,9 +1332,9 @@
       if (filtered.length === 0) {
         container.innerHTML = `
           <div class="dao-empty">
-            <div class="icon">📭</div>
-            <h3>No proposals in this filter</h3>
-            <p>Try another filter or create a new proposal.</p>
+            <div class="icon" aria-hidden="true">📭</div>
+            <h3>${escapeHTML(t('noProposalsInFilterTitle', 'No proposals in this filter'))}</h3>
+            <p>${escapeHTML(t('noProposalsInFilterDesc', 'Try another filter or create a new proposal.'))}</p>
           </div>`;
         return;
       }
@@ -733,15 +1348,20 @@
 
         let statusPill = '';
         if (isClosed) {
-          statusPill = `<span class="pill pill-closed">Closed</span>`;
+          statusPill = `<span class="pill pill-closed">${escapeHTML(t('filterClosedOption', 'Closed'))}</span>`;
         } else if (passed) {
-          statusPill = `<span class="pill pill-passing">Passing</span>`;
+          statusPill = `<span class="pill pill-passing">${escapeHTML(t('proposalPassingPill', 'Passing'))}</span>`;
         } else {
-          statusPill = `<span class="pill pill-active">Active</span>`;
+          statusPill = `<span class="pill pill-active">${escapeHTML(t('filterActiveOption', 'Active'))}</span>`;
         }
 
         const safeTitle = escapeHTML(p.title);
         const safeTitleAttr = safeTitle.replace(/'/g, '&#039;');
+        const byLabel = escapeHTML(t('byAuthorPrefix', 'by'));
+        const creator = escapeHTML(p.creatorDisplayName || t('anonymousLabel', 'Anonymous'));
+        const dateLabel = p.createdAt?.toDate
+          ? p.createdAt.toDate().toLocaleDateString()
+          : escapeHTML(t('recentlyLabel', 'Recently'));
 
         return `
           <article class="dao-glass proposal-card" data-proposal-id="${escapeHTML(p.id)}">
@@ -751,23 +1371,22 @@
             </div>
             <h3>${safeTitle}</h3>
             <p class="proposal-by">
-              by ${escapeHTML(p.creatorDisplayName || 'Anonymous')} •
-              ${p.createdAt?.toDate ? p.createdAt.toDate().toLocaleDateString() : 'Recently'}
+              ${byLabel} ${creator} • ${escapeHTML(dateLabel)}
             </p>
             <p class="proposal-desc">${escapeHTML(p.description || '')}</p>
 
             <div class="vote-bars">
               <div class="vote-bars-labels">
-                <span>FOR ${p.totalVotesFor || 0}</span>
-                <span>AGAINST ${p.totalVotesAgainst || 0}</span>
+                <span>${escapeHTML(t('forLabel', 'FOR'))} ${p.totalVotesFor || 0}</span>
+                <span>${escapeHTML(t('againstLabel', 'AGAINST'))} ${p.totalVotesAgainst || 0}</span>
               </div>
-              <div class="vote-track" role="img" aria-label="Vote distribution">
+              <div class="vote-track" role="img" aria-label="${escapeHTML(t('voteDistributionAria', 'Vote distribution'))}">
                 <div class="vote-for" style="width:${forPct}%"></div>
                 <div class="vote-against" style="width:${againstPct}%"></div>
               </div>
               <p class="vote-meta">
-                Quorum: ${p.quorum || 12} • Total power: ${total}
-                ${passed ? ' • <span style="color:#34d399">Threshold reached</span>' : ''}
+                ${escapeHTML(t('quorumLabel', 'Quorum'))}: ${p.quorum || 12} • ${escapeHTML(t('totalPowerLabel', 'Total power'))}: ${total}
+                ${passed ? ` • <span style="color:#34d399">${escapeHTML(t('thresholdReachedText', 'Threshold reached'))}</span>` : ''}
               </p>
             </div>
 
@@ -777,37 +1396,37 @@
                         class="dao-btn dao-btn-muted cast-vote-btn"
                         data-id="${escapeHTML(p.id)}"
                         data-title="${safeTitleAttr}">
-                  Cast Vote
+                  ${escapeHTML(t('castVoteBtn', 'Cast Vote'))}
                 </button>` : ''}
               ${isSteward && !isClosed ? `
                 <button type="button"
                         class="dao-btn dao-btn-muted close-proposal-btn"
                         data-id="${escapeHTML(p.id)}"
                         style="flex:0;min-width:auto;color:var(--dao-zinc-400)">
-                  Close
+                  ${escapeHTML(t('closeProposalBtn', 'Close'))}
                 </button>` : ''}
             </div>
 
             <div class="discussion-section">
               <button type="button" class="discussion-toggle" data-id="${escapeHTML(p.id)}" aria-expanded="false">
-                <span>Discussion (<span class="comment-count" id="comment-count-${escapeHTML(p.id)}">${p.commentCount || 0}</span>)</span>
+                <span>${escapeHTML(t('discussionLabel', 'Discussion'))} (<span class="comment-count" id="comment-count-${escapeHTML(p.id)}">${p.commentCount || 0}</span>)</span>
                 <span class="discussion-arrow" id="discussion-arrow-${escapeHTML(p.id)}">▼</span>
               </button>
               <div id="discussion-${escapeHTML(p.id)}" class="discussion-panel" hidden>
                 <div id="comments-list-${escapeHTML(p.id)}" class="comments-list">
-                  <p style="text-align:center;font-size:0.75rem;color:var(--dao-zinc-500);padding:1rem 0">Loading comments…</p>
+                  <p style="text-align:center;font-size:0.75rem;color:var(--dao-zinc-500);padding:1rem 0">${escapeHTML(t('loadingCommentsText', 'Loading comments…'))}</p>
                 </div>
                 <div class="comment-form">
                   <input id="comment-input-${escapeHTML(p.id)}"
                          type="text"
                          maxlength="400"
-                         placeholder="Add a comment…"
+                         placeholder="${escapeHTML(t('addCommentPlaceholder', 'Add a comment…'))}"
                          autocomplete="off">
                   <button type="button"
                           class="dao-btn dao-btn-primary post-comment-btn"
                           data-id="${escapeHTML(p.id)}"
                           style="padding:0.65rem 1rem;flex:0">
-                    Post
+                    ${escapeHTML(t('postButton', 'Post'))}
                   </button>
                 </div>
               </div>
@@ -815,7 +1434,6 @@
           </article>`;
       }).join('');
 
-      // Wire dynamic buttons (no inline onclick)
       container.querySelectorAll('.cast-vote-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           openVoteModal(btn.dataset.id, btn.dataset.title);
@@ -845,7 +1463,6 @@
       });
     }
 
-    // ---------- Discussion / Comments ----------
     function toggleDiscussion(proposalId) {
       const panel = document.getElementById(`discussion-${proposalId}`);
       const arrow = document.getElementById(`discussion-arrow-${proposalId}`);
@@ -873,7 +1490,7 @@
 
       subscribeToProposalComments(proposalId, (comments) => {
         if (!comments || comments.length === 0) {
-          list.innerHTML = `<p style="text-align:center;font-size:0.75rem;color:var(--dao-zinc-500);padding:1rem 0">No comments yet. Start the discussion.</p>`;
+          list.innerHTML = `<p style="text-align:center;font-size:0.75rem;color:var(--dao-zinc-500);padding:1rem 0">${escapeHTML(t('noCommentsYetText', 'No comments yet. Start the discussion.'))}</p>`;
           if (countEl) countEl.textContent = '0';
           return;
         }
@@ -883,11 +1500,11 @@
         list.innerHTML = comments.map(c => {
           const time = c.createdAt?.toDate
             ? c.createdAt.toDate().toLocaleString()
-            : 'Just now';
+            : t('justNowLabel', 'Just now');
           return `
             <div class="comment-item">
               <div class="head">
-                <span class="author">${escapeHTML(c.authorName || 'Anonymous')}</span>
+                <span class="author">${escapeHTML(c.authorName || t('anonymousLabel', 'Anonymous'))}</span>
                 <span class="time">${escapeHTML(time)}</span>
               </div>
               <p class="body">${escapeHTML(c.content)}</p>
@@ -902,7 +1519,7 @@
       const input = document.getElementById(`comment-input-${proposalId}`);
       const content = input?.value.trim();
       if (!content) {
-        showToast('Write something first', 'error');
+        showToast(t('writeSomethingFirstToast', 'Write something first'), 'error');
         return;
       }
 
@@ -917,7 +1534,6 @@
       }
     }
 
-    // ---------- Filters ----------
     document.querySelectorAll('.filter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
@@ -927,7 +1543,6 @@
       });
     });
 
-    // ---------- Create proposal ----------
     const createModal = document.getElementById('createModal');
 
     document.getElementById('openCreateBtn').addEventListener('click', () => {
@@ -949,7 +1564,7 @@
       const submitBtn = document.getElementById('submitCreateBtn');
 
       if (!title || !desc) {
-        showToast('Title and description required', 'error');
+        showToast(t('titleAndDescRequiredToast', 'Title and description required'), 'error');
         return;
       }
 
@@ -968,7 +1583,6 @@
       }
     });
 
-    // ---------- Vote ----------
     const voteModal = document.getElementById('voteModal');
 
     function openVoteModal(id, title) {
@@ -1025,14 +1639,12 @@
     document.getElementById('voteForBtn').addEventListener('click', () => submitVote('for'));
     document.getElementById('voteAgainstBtn').addEventListener('click', () => submitVote('against'));
 
-    // ---------- Close proposal ----------
     async function handleClose(id) {
-      if (!confirm('Close this proposal permanently?')) return;
+      if (!confirm(t('confirmCloseProposalText', 'Close this proposal permanently?'))) return;
       const ok = await closeProposal(id);
       if (ok) await loadProposals();
     }
 
-    // ---------- Escape key closes modals ----------
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         createModal.classList.remove('open');
@@ -1040,7 +1652,12 @@
       }
     });
 
-    // ---------- Init ----------
+    window.addEventListener('languageChanged', () => {
+      applyTranslations();
+      loadProposals();
+    });
+
+    initLanguage();
     refreshUserPower();
     loadProposals();
   </script>
