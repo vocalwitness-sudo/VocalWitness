@@ -1,16 +1,16 @@
 // js/feed.js - Public Square Feed with Search, Filtering & Dynamic Interactivity
-import { 
-    collection, 
-    query, 
+import {
+    collection,
+    query,
     where,
-    orderBy,    
-    onSnapshot, 
-    limit, 
-    doc, 
+    orderBy,
+    onSnapshot,
+    limit,
+    doc,
     getDoc,
-    updateDoc, 
-    increment, 
-    deleteDoc, 
+    updateDoc,
+    increment,
+    deleteDoc,
     serverTimestamp,
     runTransaction
 } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
@@ -19,21 +19,21 @@ import { getFunctions, httpsCallable } from
 import { renderDownloadPackButton } from './evidence-ui.js';
 import { buildFullPackFromTestimony, downloadEvidencePack } from './evidence-pack.js';
 import { db, auth } from './firebase-config.js?v=2';
-import { showToast } from './utils.js';
+import { showToast, escapeHTML } from './utils.js';
 import { renderTierCircle, renderFieldNoteBadge } from './ui-components.js';
 import { hasStewardAccess, canCorroborate } from './tier.js';
 import { toggleReaction, syncReactionButtonState } from './reactions.js';
 import { applyPostDoorDecorations } from './door-ui.js';
 import { state } from './app-state.js';
 import { openCommentModal } from './comments.js';
-import { 
-    submitCorroboration, 
+import {
+    submitCorroboration,
     getCorroborationScoreFromDoc,
-    renderCorroborationUI  
+    renderCorroborationUI
 } from './corroboration.js';
 import { translateTestimony } from './ai-services.js';
-import { escapeHTML } from './utils.js';
 import { renderEmptySquare } from './empty-square.js';
+import { applyTranslations, t } from './i18n.js';
 
 let activeFeedListener = null;
 let allPostsCache = [];
@@ -47,7 +47,10 @@ function showNewPostsBanner(count) {
   const banner = document.createElement('div');
   banner.id = 'new-posts-banner';
   banner.className = 'fixed top-20 left-1/2 z-[90] -translate-x-1/2 cursor-pointer rounded-full border border-emerald-500/40 bg-emerald-500 px-5 py-2.5 text-sm font-bold text-black shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-400 active:scale-95';
-  banner.innerHTML = `↑ ${count} new report${count > 1 ? 's' : ''} — tap to view`;
+  const label = count > 1
+    ? t('newReportsBannerPlural', '↑ {count} new reports — tap to view', { count })
+    : t('newReportsBannerSingular', '↑ {count} new report — tap to view', { count });
+  banner.textContent = label;
   banner.onclick = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     banner.remove();
@@ -69,10 +72,10 @@ function timeAgo(date) {
   const d = date.toDate ? date.toDate() : new Date(date);
   const seconds = Math.floor((Date.now() - d.getTime()) / 1000);
 
-  if (seconds < 60) return 'just now';
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  if (seconds < 2592000) return `${Math.floor(seconds / 86400)}d ago`;
+  if (seconds < 60) return t('justNowLabel', 'just now');
+  if (seconds < 3600) return t('minutesAgoLabel', '{m}m ago', { m: Math.floor(seconds / 60) });
+  if (seconds < 86400) return t('hoursAgoLabel', '{h}h ago', { h: Math.floor(seconds / 3600) });
+  if (seconds < 2592000) return t('daysAgoLabel', '{d}d ago', { d: Math.floor(seconds / 86400) });
   return d.toLocaleDateString();
 }
 
@@ -86,53 +89,54 @@ function openShareMenu(shareUrl, title, text) {
     menu.innerHTML = `
         <div class="w-full max-w-sm rounded-2xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl">
             <div class="mb-4 flex items-center justify-between">
-                <h3 class="text-base font-semibold text-white">Share this report</h3>
+                <h3 class="text-base font-semibold text-white">${escapeHTML(t('shareReportModalTitle', 'Share this report'))}</h3>
                 <button type="button" data-share-close
+                        aria-label="${escapeHTML(t('closeModalAria', 'Close modal'))}"
                         class="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white transition">
                     ✕
                 </button>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
-                <button data-share="copy"
+                <button type="button" data-share="copy"
                         class="flex flex-col items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/80 px-3 py-4 text-sm text-zinc-200 hover:border-emerald-500/50 hover:bg-zinc-800 transition">
-                    <span class="text-xl">🔗</span>
-                    <span>Copy link</span>
+                    <span class="text-xl" aria-hidden="true">🔗</span>
+                    <span>${escapeHTML(t('copyLinkBtn', 'Copy link'))}</span>
                 </button>
 
-                <button data-share="whatsapp"
+                <button type="button" data-share="whatsapp"
                         class="flex flex-col items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/80 px-3 py-4 text-sm text-zinc-200 hover:border-emerald-500/50 hover:bg-zinc-800 transition">
-                    <span class="text-xl">💬</span>
-                    <span>WhatsApp</span>
+                    <span class="text-xl" aria-hidden="true">💬</span>
+                    <span>${escapeHTML(t('shareWhatsAppLabel', 'WhatsApp'))}</span>
                 </button>
 
-                <button data-share="twitter"
+                <button type="button" data-share="twitter"
                         class="flex flex-col items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/80 px-3 py-4 text-sm text-zinc-200 hover:border-emerald-500/50 hover:bg-zinc-800 transition">
-                    <span class="text-xl">𝕏</span>
-                    <span>Twitter / X</span>
+                    <span class="text-xl" aria-hidden="true">𝕏</span>
+                    <span>${escapeHTML(t('shareTwitterLabel', 'Twitter / X'))}</span>
                 </button>
 
-                <button data-share="facebook"
+                <button type="button" data-share="facebook"
                         class="flex flex-col items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/80 px-3 py-4 text-sm text-zinc-200 hover:border-emerald-500/50 hover:bg-zinc-800 transition">
-                    <span class="text-xl">📘</span>
-                    <span>Facebook</span>
+                    <span class="text-xl" aria-hidden="true">📘</span>
+                    <span>${escapeHTML(t('shareFacebookLabel', 'Facebook'))}</span>
                 </button>
 
-                <button data-share="telegram"
+                <button type="button" data-share="telegram"
                         class="flex flex-col items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/80 px-3 py-4 text-sm text-zinc-200 hover:border-emerald-500/50 hover:bg-zinc-800 transition">
-                    <span class="text-xl">✈️</span>
-                    <span>Telegram</span>
+                    <span class="text-xl" aria-hidden="true">✈️</span>
+                    <span>${escapeHTML(t('shareTelegramLabel', 'Telegram'))}</span>
                 </button>
 
-                <button data-share="linkedin"
+                <button type="button" data-share="linkedin"
                         class="flex flex-col items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/80 px-3 py-4 text-sm text-zinc-200 hover:border-emerald-500/50 hover:bg-zinc-800 transition">
-                    <span class="text-xl">💼</span>
-                    <span>LinkedIn</span>
+                    <span class="text-xl" aria-hidden="true">💼</span>
+                    <span>${escapeHTML(t('shareLinkedInLabel', 'LinkedIn'))}</span>
                 </button>
             </div>
 
-            <p class="mt-4 truncate rounded-lg bg-zinc-950 px-3 py-2 text-xs text-zinc-500" title="${shareUrl}">
-                ${shareUrl}
+            <p class="mt-4 truncate rounded-lg bg-zinc-950 px-3 py-2 text-xs text-zinc-500" title="${escapeHTML(shareUrl)}">
+                ${escapeHTML(shareUrl)}
             </p>
         </div>
     `;
@@ -156,8 +160,7 @@ function openShareMenu(shareUrl, title, text) {
             }
 
             const encodedUrl = encodeURIComponent(shareUrl);
-            const shareUrl = `https://vocalwitness.com/report/${id}`;
-            const encodedTitle = encodeURIComponent(title);
+            const encodedTitle = encodeURIComponent(title || text || '');
 
             const urls = {
                 whatsapp: `https://wa.me/?text=${encodedTitle}%20${encodedUrl}`,
@@ -189,10 +192,10 @@ async function copyToClipboard(text) {
             document.execCommand('copy');
             document.body.removeChild(temp);
         }
-        showToast('Link copied to clipboard', 'success');
+        showToast(t('linkCopiedToast', 'Link copied to clipboard'), 'success');
     } catch (err) {
         console.warn('Clipboard failed:', err);
-        showToast('Could not copy link', 'error');
+        showToast(t('copyLinkFailedToast', 'Could not copy link'), 'error');
     }
 }
 
@@ -201,7 +204,7 @@ async function copyToClipboard(text) {
  */
 function getEditedLabel(data) {
   if (!data.editedAt) return '';
-  return `<span class="text-[11px] text-zinc-500 ml-1.5">· Edited ${timeAgo(data.editedAt)}</span>`;
+  return `<span class="text-[11px] text-zinc-500 ml-1.5">${escapeHTML(t('editedAgoPrefix', '· Edited'))} ${escapeHTML(timeAgo(data.editedAt))}</span>`;
 }
 
 /**
@@ -240,8 +243,20 @@ export async function initFeed(dbInstance = db, channelType = 'citizen-talk') {
     feedContainer.innerHTML = `
     <div class="text-center py-16 text-zinc-500" id="feed-loading">
         <div class="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent"></div>
-        <p class="text-sm">Loading reports from the Square...</p>
+        <p class="text-sm">${escapeHTML(t('loadingReportsFromSquare', 'Loading reports from the Square...'))}</p>
     </div>`;
+
+    if (!window.__vwFeedLangBound) {
+        window.__vwFeedLangBound = true;
+        window.addEventListener('languageChanged', () => {
+            applyTranslations();
+            const container =
+                document.getElementById('testimonies-feed') ||
+                document.getElementById('feed-container');
+            if (container) applySearchAndFilter(container);
+        });
+    }
+
     window.addEventListener('feed-set-sort', (e) => {
         const sort = e.detail?.sort;
         if (!sort) return;
@@ -273,11 +288,11 @@ export async function initFeed(dbInstance = db, channelType = 'citizen-talk') {
                 if (expanded) {
                     textEl.textContent = preview;
                     textEl.setAttribute('data-expanded', 'false');
-                    btn.textContent = 'Read more';
+                    btn.textContent = t('readMoreBtn', 'Read more');
                 } else {
                     textEl.textContent = full;
                     textEl.setAttribute('data-expanded', 'true');
-                    btn.textContent = 'Show less';
+                    btn.textContent = t('showLessBtn', 'Show less');
                 }
                 return;
             }
@@ -295,7 +310,7 @@ export async function initFeed(dbInstance = db, channelType = 'citizen-talk') {
                 } else if (action === 'react') {
                     const reactionType = btn.getAttribute('data-reaction') || 'respect';
                     if (typeof toggleReaction === 'function') {
-                        await toggleReaction(id, reactionType, btn); // pass btn for optimistic UI
+                        await toggleReaction(id, reactionType, btn);
                     } else {
                         console.warn('toggleReaction is not defined');
                     }
@@ -308,13 +323,13 @@ export async function initFeed(dbInstance = db, channelType = 'citizen-talk') {
                         window.__testimoniesCache?.[id] ||
                         { id };
                     try {
-                        showToast('Generating cryptographic Evidence Pack…', 'info');
+                        showToast(t('generatingEvidencePackToast', 'Generating cryptographic Evidence Pack…'), 'info');
                         const fullPack = await buildFullPackFromTestimony(post);
                         downloadEvidencePack(fullPack, id);
-                        showToast('✅ Evidence Pack downloaded', 'success');
+                        showToast(t('evidencePackDownloadedToast', '✅ Evidence Pack downloaded'), 'success');
                     } catch (err) {
                         console.error('[feed] Evidence Pack failed', err);
-                        showToast('Could not generate Evidence Pack', 'error');
+                        showToast(t('evidencePackFailedToast', 'Could not generate Evidence Pack'), 'error');
                     }
                 } else if (action === 'report') {
                     if (typeof window.openReportModal === 'function') {
@@ -322,27 +337,27 @@ export async function initFeed(dbInstance = db, channelType = 'citizen-talk') {
                     } else if (typeof reportContent === 'function') {
                         try {
                             await reportContent(id, 'other');
-                            showToast('Report submitted to Stewards.', 'success');
+                            showToast(t('reportSubmittedStewardsToast', 'Report submitted to Stewards.'), 'success');
                         } catch (err) {
                             console.error('Report action failed:', err);
-                            showToast('Failed to submit report.', 'error');
+                            showToast(t('reportSubmitFailedToast', 'Failed to submit report.'), 'error');
                         }
                     } else {
                         console.warn('reportContent / openReportModal not available yet');
-                        showToast('Report feature is temporarily unavailable. Please try again later.', 'info');
+                        showToast(t('reportUnavailableToast', 'Report feature is temporarily unavailable. Please try again later.'), 'info');
                     }
                 } else if (action === 'share') {
                     try {
                         const post = (typeof allPostsCache !== 'undefined' ? allPostsCache : []).find(p => p.id === id);
                         const shareUrl = `${window.location.origin}/p/${encodeURIComponent(id)}`;
-                        const title = post?.headline || post?.title || 'VocalWitness Testimony';
+                        const title = post?.headline || post?.title || t('defaultTestimonyShareTitle', 'VocalWitness Testimony');
                         const text = post?.content
                             ? (post.content.length > 120 ? post.content.slice(0, 117) + '…' : post.content)
-                            : 'Witness report shared via VocalWitness';
+                            : t('defaultTestimonyShareText', 'Witness report shared via VocalWitness');
 
                         if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
                             navigator.share({ title, text, url: shareUrl })
-                                .then(() => showToast('Shared successfully', 'success'))
+                                .then(() => showToast(t('sharedSuccessToast', 'Shared successfully'), 'success'))
                                 .catch(err => {
                                     if (err?.name !== 'AbortError') {
                                         console.warn('Native share failed:', err);
@@ -355,7 +370,7 @@ export async function initFeed(dbInstance = db, channelType = 'citizen-talk') {
                     } catch (err) {
                         if (err?.name !== 'AbortError') {
                             console.error('Share failed:', err);
-                            showToast('Failed to share testimony link', 'error');
+                            showToast(t('shareLinkFailedToast', 'Failed to share testimony link'), 'error');
                         }
                     }
                 } else if (action === 'pin') {
@@ -383,7 +398,7 @@ export async function initFeed(dbInstance = db, channelType = 'citizen-talk') {
             } catch (err) {
                 console.error(`Action "${action}" failed:`, err);
                 if (action !== 'share' && action !== 'corroborate') {
-                    showToast('Something went wrong. Please try again.', 'error');
+                    showToast(t('somethingWentWrongToast', 'Something went wrong. Please try again.'), 'error');
                 }
             } finally {
                 if (lockButton && (action !== 'corroborate' || !btn.classList.contains('cursor-default'))) {
@@ -470,11 +485,11 @@ export async function initFeed(dbInstance = db, channelType = 'citizen-talk') {
         console.error('Feed error:', error);
         feedContainer.innerHTML = `
             <div class="text-center py-8 text-red-400 bg-red-950/20 rounded-2xl border border-red-900/40">
-                Failed to load feed items. Please refresh or try again later.
+                ${escapeHTML(t('failedLoadFeedItemsText', 'Failed to load feed items. Please refresh or try again later.'))}
             </div>`;
     });
 }
-    
+
 function ensureSearchAndFilterUI(container) {
     let existingWrapper = document.getElementById('feed-controls-wrapper');
     if (existingWrapper) existingWrapper.remove();
@@ -485,14 +500,15 @@ function ensureSearchAndFilterUI(container) {
 
     wrapper.innerHTML = `
         <div class="relative w-full sm:w-72">
-            <input type="text" id="feedSearchInput" placeholder="🔍 Search testimonies..." 
+            <input type="text" id="feedSearchInput"
+                   placeholder="${escapeHTML(t('searchTestimoniesPlaceholder', '🔍 Search testimonies...'))}"
                    class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl px-4 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500 transition">
         </div>
         <div class="flex gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0" id="filterBtnGroup">
-            <button data-filter="all" data-active="true" class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition">All</button>
-            <button data-filter="verified" data-active="false" class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">🛡️ Circle</button>
-            <button data-filter="media" data-active="false" class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">📷 Media</button>
-            <button data-filter="corroborated" data-active="false" class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">👁️ Corroborated</button>
+            <button type="button" data-filter="all" data-active="true" class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition">${escapeHTML(t('filterAllOption', 'All'))}</button>
+            <button type="button" data-filter="verified" data-active="false" class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition"><span aria-hidden="true">🛡️</span> ${escapeHTML(t('filterCircleBtn', 'Circle'))}</button>
+            <button type="button" data-filter="media" data-active="false" class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition"><span aria-hidden="true">📷</span> ${escapeHTML(t('filterMediaBtn', 'Media'))}</button>
+            <button type="button" data-filter="corroborated" data-active="false" class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition"><span aria-hidden="true">👁️</span> ${escapeHTML(t('filterCorroboratedBtn', 'Corroborated'))}</button>
         </div>
     `;
 
@@ -556,14 +572,14 @@ function scorePost(post) {
     if (tier && tier !== 'citizen' && tier !== 'unverified') s += 20;
     if (isGenesis) s -= 30;
 
-    const t =
+    const timeVal =
         (post.createdAt && typeof post.createdAt.toMillis === 'function'
             ? post.createdAt.toMillis()
             : post.createdAt?.seconds
                 ? post.createdAt.seconds * 1000
                 : 0) || 0;
-    if (t) {
-        const ageHours = (Date.now() - t) / 3.6e6;
+    if (timeVal) {
+        const ageHours = (Date.now() - timeVal) / 3.6e6;
         s += Math.max(0, 25 - Math.min(ageHours, 25));
     }
 
@@ -609,13 +625,13 @@ function applySearchAndFilter(container) {
         if (!matchesSearch) return false;
 
         if (filterType === 'verified') {
-            const t = String(post.authorTier || '').toLowerCase();
+            const tierVal = String(post.authorTier || '').toLowerCase();
             return (
                 post.authorPhoneVerified === true ||
-                t === 'citizen_circle' ||
-                t === 'citizen-circle' ||
-                t === 'witness_circle' ||
-                t === 'witness-circle' ||
+                tierVal === 'citizen_circle' ||
+                tierVal === 'citizen-circle' ||
+                tierVal === 'witness_circle' ||
+                tierVal === 'witness-circle' ||
                 post.zkVerified === true
             );
         }
@@ -640,23 +656,33 @@ window.applySearchAndFilter = applySearchAndFilter;
 
 const SQUARE_PROMPTS = [
     {
+        labelKey: 'promptPowerOutageLabel',
         label: 'Power outage',
+        textKey: 'promptPowerOutageText',
         text: 'Power outage in [area] started around [time]. Light not restored as of [time].',
     },
     {
+        labelKey: 'promptWaterBoreholeLabel',
         label: 'Water / borehole',
+        textKey: 'promptWaterBoreholeText',
         text: 'Water scarcity in [area]. Borehole/tap has been dry for [days]. Residents queuing at [place].',
     },
     {
+        labelKey: 'promptTrafficBreakdownLabel',
         label: 'Traffic / breakdown',
+        textKey: 'promptTrafficBreakdownText',
         text: 'Heavy traffic on [road] near [landmark] due to [reason]. Drivers advised to use alternative routes.',
     },
     {
+        labelKey: 'promptCheckpointRoadLabel',
         label: 'Checkpoint / road',
+        textKey: 'promptCheckpointRoadText',
         text: 'Police/checkpoint at [junction] is active this evening. Drivers being stopped for routine checks.',
     },
     {
+        labelKey: 'promptMarketShortageLabel',
         label: 'Market / shortage',
+        textKey: 'promptMarketShortageText',
         text: 'At [market], [item] is scarce / price is about [amount]. Observed [time/date].',
     },
 ];
@@ -675,7 +701,7 @@ function fillComposerFromPrompt(text) {
         input.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
     if (typeof showToast === 'function') {
-        showToast('Edit the [brackets], then Publish Report', 'info');
+        showToast(t('editBracketsThenPublishToast', 'Edit the [brackets], then Publish Report'), 'info');
     }
 }
 
@@ -684,7 +710,7 @@ function renderPromptButtonsHTML() {
         (p, i) => `
       <button type="button" data-square-prompt="${i}"
         class="rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:border-emerald-500/50 hover:text-white transition">
-        ${p.label}
+        ${escapeHTML(t(p.labelKey, p.label))}
       </button>`
     ).join('');
 }
@@ -694,7 +720,7 @@ function wirePromptButtons(root) {
     root.querySelectorAll('[data-square-prompt]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const p = SQUARE_PROMPTS[Number(btn.getAttribute('data-square-prompt'))];
-            if (p) fillComposerFromPrompt(p.text);
+            if (p) fillComposerFromPrompt(t(p.textKey, p.text));
         });
     });
 }
@@ -704,15 +730,14 @@ function buildPromptStripEl() {
     wrap.id = 'square-prompt-strip';
     wrap.className = 'mb-4 rounded-2xl border border-emerald-500/25 bg-zinc-900/60 p-4';
     wrap.innerHTML = `
-    <p class="text-sm font-semibold text-white mb-1">Be the next sealed report</p>
-    <p class="text-xs text-zinc-400 mb-3">One-tap prompts — edit facts, then seal &amp; publish.</p>
+    <p class="text-sm font-semibold text-white mb-1">${escapeHTML(t('beNextSealedReportTitle', 'Be the next sealed report'))}</p>
+    <p class="text-xs text-zinc-400 mb-3">${escapeHTML(t('oneTapPromptsSubtitle', 'One-tap prompts — edit facts, then seal & publish.'))}</p>
     <div class="flex flex-wrap gap-2">
       ${renderPromptButtonsHTML()}
     </div>`;
     wirePromptButtons(wrap);
     return wrap;
 }
-
 function renderFilteredPosts(posts, container) {
     const feedContainer =
         container ||
@@ -735,14 +760,14 @@ function renderFilteredPosts(posts, container) {
         if (isFiltered) {
             feedContainer.innerHTML = `
                 <div class="rounded-3xl border border-dashed border-zinc-700 bg-zinc-900/40 px-6 py-14 text-center">
-                    <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-800 text-2xl">🔍</div>
-                    <h4 class="text-lg font-semibold text-white">No matching reports found</h4>
+                    <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-800 text-2xl" aria-hidden="true">🔍</div>
+                    <h4 class="text-lg font-semibold text-white">${escapeHTML(t('noMatchingReportsTitle', 'No matching reports found'))}</h4>
                     <p class="mx-auto mt-2 max-w-sm text-sm text-zinc-400">
-                        Try different keywords or clear your filters to see more reports.
+                        ${escapeHTML(t('noMatchingReportsDesc', 'Try different keywords or clear your filters to see more reports.'))}
                     </p>
                     <button type="button" id="clear-feed-filters-btn"
                             class="mt-6 inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800 px-5 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-zinc-700">
-                        Clear search &amp; filters
+                        ${escapeHTML(t('clearSearchAndFiltersBtn', 'Clear search & filters'))}
                     </button>
                 </div>`;
             const clearBtn = document.getElementById('clear-feed-filters-btn');
@@ -771,11 +796,10 @@ function renderFilteredPosts(posts, container) {
 
             feedContainer.innerHTML = `
                 <div id="empty-feed-state" class="rounded-3xl border border-dashed border-emerald-500/30 bg-zinc-900/50 px-6 py-16 text-center">
-                    <div class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/10 text-3xl">🗣️</div>
-                    <h4 class="text-xl font-bold text-white">The Square is ready for sealed reports</h4>
+                    <div class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/10 text-3xl" aria-hidden="true">🗣️</div>
+                    <h4 class="text-xl font-bold text-white">${escapeHTML(t('squareReadyForReportsTitle', 'The Square is ready for sealed reports'))}</h4>
                     <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-zinc-400">
-                        Genesis markers hold the ledger open. Be among the first citizens to publish a real sealed report.
-                        Media and seal cannot be quietly changed after publish.
+                        ${escapeHTML(t('squareReadyForReportsDesc', 'Genesis markers hold the ledger open. Be among the first citizens to publish a real sealed report. Media and seal cannot be quietly changed after publish.'))}
                     </p>
                     <div class="mt-6 flex flex-wrap justify-center gap-2">
                       ${renderPromptButtonsHTML()}
@@ -783,18 +807,18 @@ function renderFilteredPosts(posts, container) {
                     <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
                         <button type="button" id="empty-speak-citizen-btn"
                                 class="inline-flex items-center gap-2 rounded-2xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-black shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400 active:scale-[0.98]">
-                            Speak as a Citizen
+                            ${escapeHTML(t('speakAsCitizenBtn', 'Speak as a Citizen'))}
                         </button>
                         ${
                           isZk
                             ? `<button type="button" id="empty-witness-voice-btn"
                                 class="inline-flex items-center gap-2 rounded-2xl border border-amber-500/50 bg-amber-950/40 px-6 py-3.5 text-sm font-semibold text-amber-300 transition hover:bg-amber-900/40">
-                                🔬 Publish Witness Voice
+                                <span aria-hidden="true">🔬</span> ${escapeHTML(t('publishWitnessVoiceBtn', 'Publish Witness Voice'))}
                               </button>`
                             : ''
                         }
                     </div>
-                    <p class="mt-5 text-xs text-zinc-500">Live voice carries stronger weight as evidence</p>
+                    <p class="mt-5 text-xs text-zinc-500">${escapeHTML(t('liveVoiceStrongerWeightNote', 'Live voice carries stronger weight as evidence'))}</p>
                 </div>`;
 
             wirePromptButtons(feedContainer);
@@ -817,16 +841,15 @@ function renderFilteredPosts(posts, container) {
 }
 
 function renderSinglePostDOM(id, data, container) {
-    // 1. Move dataSaverOn to the very top to avoid TDZ / reference errors
     const dataSaverOn = localStorage.getItem('vw_data_saver') === 'true';
 
     const currentUser = auth.currentUser || state.currentUser;
     const isOwner = currentUser && currentUser.uid === data.authorId;
 
     const postEl = document.createElement('div');
-postEl.className = 'post-card group relative mb-5 rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-5 transition-all duration-200 hover:border-emerald-500/30 hover:bg-zinc-900/80 sm:p-6';
-postEl.setAttribute('data-post-id', id);
-postEl.setAttribute('data-testid', 'feed-card');
+    postEl.className = 'post-card group relative mb-5 rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-5 transition-all duration-200 hover:border-emerald-500/30 hover:bg-zinc-900/80 sm:p-6';
+    postEl.setAttribute('data-post-id', id);
+    postEl.setAttribute('data-testid', 'feed-card');
 
     const preferredTitle = (data.headline && data.headline.trim() !== '')
         ? data.headline
@@ -835,10 +858,10 @@ postEl.setAttribute('data-testid', 'feed-card');
         ? preferredTitle
         : (data.content
             ? (data.content.length > 80 ? data.content.slice(0, 80) + '...' : data.content)
-            : 'Untitled Witness Report');
+            : t('untitledWitnessReportLabel', 'Untitled Witness Report'));
 
     const pinnedBadge = data.isPinned
-        ? `<span class="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px] px-2.5 py-0.5 rounded-full font-medium flex items-center gap-1">📌 Pinned</span>`
+        ? `<span class="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px] px-2.5 py-0.5 rounded-full font-medium flex items-center gap-1"><span aria-hidden="true">📌</span> ${escapeHTML(t('pinnedBadgeLabel', 'Pinned'))}</span>`
         : '';
 
     let trustBadgesHTML = '';
@@ -855,17 +878,19 @@ postEl.setAttribute('data-testid', 'feed-card');
     if (isSealed) {
         trustBadgesHTML += `
         <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 text-[10px] px-2 py-0.5 rounded flex items-center gap-1"
-              title="Cryptographically sealed. Proves bits did not change after publish — not real-world truth.">
-          🛡️ Sealed
+              title="${escapeHTML(t('sealedBadgeTooltip', 'Cryptographically sealed. Proves bits did not change after publish — not real-world truth.'))}">
+          <span aria-hidden="true">🛡️</span> ${escapeHTML(t('sealedBadgeLabel', 'Sealed'))}
         </span>`;
     }
 
     if (data.audioUrl || data.videoUrl || data.imageUrl) {
-        const kind = data.audioUrl ? 'Voice' : data.videoUrl ? 'Video' : 'Photo';
+        const kindKey = data.audioUrl ? 'mediaKindVoice' : data.videoUrl ? 'mediaKindVideo' : 'mediaKindPhoto';
+        const kindFallback = data.audioUrl ? 'Voice' : data.videoUrl ? 'Video' : 'Photo';
+        const kindLabel = t(kindKey, kindFallback);
         trustBadgesHTML += `
         <span class="bg-sky-500/10 text-sky-300 border border-sky-500/25 text-[10px] px-2 py-0.5 rounded flex items-center gap-1"
-              title="Includes ${kind.toLowerCase()} evidence">
-          📷 ${kind}
+              title="${escapeHTML(t('includesMediaEvidenceTooltip', 'Includes {kind} evidence', { kind: kindLabel.toLowerCase() }))}">
+          <span aria-hidden="true">📷</span> ${escapeHTML(kindLabel)}
         </span>`;
     }
 
@@ -873,8 +898,8 @@ postEl.setAttribute('data-testid', 'feed-card');
     if (corrCountBadge >= 1) {
         trustBadgesHTML += `
         <span class="bg-amber-500/10 text-amber-300 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded flex items-center gap-1"
-              title="Others marked I witnessed this">
-          👁️ Corroborated${corrCountBadge > 1 ? ` · ${corrCountBadge}` : ''}
+              title="${escapeHTML(t('corroboratedBadgeTooltip', 'Others marked I witnessed this'))}">
+          <span aria-hidden="true">👁️</span> ${escapeHTML(t('corroboratedBadgeLabel', 'Corroborated'))}${corrCountBadge > 1 ? ` · ${corrCountBadge}` : ''}
         </span>`;
     }
 
@@ -891,20 +916,20 @@ postEl.setAttribute('data-testid', 'feed-card');
     if (isWitness) {
       trustBadgesHTML += `
         <span class="bg-violet-500/10 text-violet-300 border border-violet-500/30 text-[10px] px-2 py-0.5 rounded flex items-center gap-1"
-              title="Witness Circle — higher trust path">
-          🔐 Witness Circle
+              title="${escapeHTML(t('witnessCircleTooltip', 'Witness Circle — higher trust path'))}">
+          <span aria-hidden="true">🔐</span> ${escapeHTML(t('visibilityWitnessCircleLabel', 'Witness Circle'))}
         </span>`;
     } else if (phoneOk) {
       trustBadgesHTML += `
         <span class="bg-sky-500/10 text-sky-300 border border-sky-500/25 text-[10px] px-2 py-0.5 rounded flex items-center gap-1"
-              title="Phone-verified Citizen Circle">
-          📱 Citizen Circle
+              title="${escapeHTML(t('citizenCircleTooltip', 'Phone-verified Citizen Circle'))}">
+          <span aria-hidden="true">📱</span> ${escapeHTML(t('visibilityCitizenCircleLabel', 'Citizen Circle'))}
         </span>`;
     } else {
       trustBadgesHTML += `
         <span class="bg-zinc-800 text-zinc-400 border border-zinc-700 text-[10px] px-2 py-0.5 rounded flex items-center gap-1"
-              title="Standard Citizen account">
-          👤 Citizen
+              title="${escapeHTML(t('citizenAccountTooltip', 'Standard Citizen account'))}">
+          <span aria-hidden="true">👤</span> ${escapeHTML(t('citizenTierBadge', 'Citizen'))}
         </span>`;
     }
 
@@ -914,12 +939,12 @@ postEl.setAttribute('data-testid', 'feed-card');
         } else {
             const role = data.fieldNoteRole ? String(data.fieldNoteRole).trim() : '';
             const org = data.fieldNoteOrg ? String(data.fieldNoteOrg).trim() : '';
-            const title = [role, org].filter(Boolean).join(' · ') || 'Field Note';
+            const title = [role, org].filter(Boolean).join(' · ') || t('fieldNoteLabel', 'Field Note');
             trustBadgesHTML += `
                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold
                              bg-sky-500/10 text-sky-400 border border-sky-500/30"
                       title="${escapeHTML(title)}">
-                    📋 Field Note
+                    <span aria-hidden="true">📋</span> ${escapeHTML(t('fieldNoteLabel', 'Field Note'))}
                 </span>`;
         }
     }
@@ -934,7 +959,7 @@ postEl.setAttribute('data-testid', 'feed-card');
     if (isSynthetic) {
         trustBadgesHTML += `
         <span class="bg-amber-500/10 text-amber-300 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded flex items-center gap-1"
-            title="Synthetic / AI-assisted advisory">🤖 Advisory</span>`;
+            title="${escapeHTML(t('syntheticAdvisoryTooltip', 'Synthetic / AI-assisted advisory'))}"><span aria-hidden="true">🤖</span> ${escapeHTML(t('advisoryBadgeLabel', 'Advisory'))}</span>`;
     }
 
     const trustContainer = trustBadgesHTML
@@ -961,13 +986,14 @@ postEl.setAttribute('data-testid', 'feed-card');
                        src="${escapeHTML(data.videoUrl)}"></video>
             </div>`;
     } else if (data.imageUrl) {
+        const unavailableText = escapeHTML(t('mediaUnavailableText', 'Media unavailable'));
         mediaHTML = `
             <div class="mt-5 rounded-2xl overflow-hidden border border-zinc-700 bg-black">
               <img src="${escapeHTML(data.imageUrl)}"
                    class="w-full max-h-96 object-cover"
-                   alt="Evidence"
+                   alt="${escapeHTML(t('evidenceImageAlt', 'Evidence'))}"
                    loading="lazy"
-                   onerror="this.parentElement.innerHTML='<div class=\\'p-6 text-center text-zinc-500 text-sm\\'>Media unavailable</div>'">
+                   onerror="this.parentElement.innerHTML='<div class=\\'p-6 text-center text-zinc-500 text-sm\\'>${unavailableText}</div>'">
             </div>`;
     } else if (data.audioUrl) {
         let safeAudioUrl = data.audioUrl;
@@ -979,49 +1005,52 @@ postEl.setAttribute('data-testid', 'feed-card');
                 <audio controls preload="metadata" class="w-full" crossorigin="anonymous">
                     <source src="${escapeHTML(safeAudioUrl)}" type="audio/webm">
                     <source src="${escapeHTML(safeAudioUrl)}" type="audio/ogg">
-                    Your browser does not support the audio element.
+                    ${escapeHTML(t('audioNotSupportedText', 'Your browser does not support the audio element.'))}
                 </audio>
             </div>`;
     }
 
-    let formattedDate = "Just now";
+    let formattedDate = t('justNowCapitalized', 'Just now');
     if (data.createdAt?.toDate) formattedDate = data.createdAt.toDate().toLocaleString();
     else if (data.createdAt) formattedDate = new Date(data.createdAt).toLocaleString();
 
     const authorDisplayName = escapeHTML(
-        data.author ||
-        (data.authorId ? `Citizen` : 'Citizen')
+        data.author || t('citizenTierBadge', 'Citizen')
     );
 
     let ownerControlsHTML = '';
     if (isOwner) {
         ownerControlsHTML = `
-            <button data-action="edit" data-id="${id}" title="Edit Report"
+            <button type="button" data-action="edit" data-id="${escapeHTML(id)}" title="${escapeHTML(t('editReportTitle', 'Edit Report'))}"
                     class="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-emerald-400 transition text-xs">
               ✏️
             </button>
-            <button data-action="hide" data-id="${id}" title="Hide from Square"
+            <button type="button" data-action="hide" data-id="${escapeHTML(id)}" title="${escapeHTML(t('hideFromSquareTitle', 'Hide from Square'))}"
                     class="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-amber-400 transition text-xs">
               👁️‍🗨️
             </button>
-            <button data-action="permanent-hide" data-id="${id}" title="Permanently Hide"
+            <button type="button" data-action="permanent-hide" data-id="${escapeHTML(id)}" title="${escapeHTML(t('permanentlyHideTitle', 'Permanently Hide'))}"
                     class="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-red-400 transition text-xs">
               🔒
             </button>
         `;
     } else if (typeof isStewardUserCache !== 'undefined' && isStewardUserCache) {
         ownerControlsHTML = `
-            <button data-action="hide" data-id="${id}" title="Hide (Steward)"
+            <button type="button" data-action="hide" data-id="${escapeHTML(id)}" title="${escapeHTML(t('hideStewardTitle', 'Hide (Steward)'))}"
                     class="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-amber-400 transition text-xs">
               👁️‍🗨️
             </button>
         `;
     }
-    
+
     const corrCount = data.corroborationCount || 0;
     const corrScoreHTML = corrCount > 0
         ? `<span class="corr-score text-[11px] text-emerald-400/90 font-medium tracking-tight">
-               Witnessed by ${corrCount} Citizen${corrCount === 1 ? '' : 's'}
+               ${escapeHTML(
+                 corrCount === 1
+                   ? t('witnessedByCitizenSingular', 'Witnessed by {count} Citizen', { count: corrCount })
+                   : t('witnessedByCitizenPlural', 'Witnessed by {count} Citizens', { count: corrCount })
+               )}
            </span>`
         : '';
 
@@ -1029,28 +1058,28 @@ postEl.setAttribute('data-testid', 'feed-card');
       <!-- Header -->
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          ${typeof renderTierCircle === 'function'  
-            ? renderTierCircle(data.authorTier || 'citizen', data.reputation || 0)  
-            : '<div class="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 text-lg">👤</div>'}
-          
+          ${typeof renderTierCircle === 'function'
+            ? renderTierCircle(data.authorTier || 'citizen', data.reputation || 0)
+            : '<div class="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 text-lg" aria-hidden="true">👤</div>'}
+
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <p class="font-semibold text-zinc-100 truncate">${authorDisplayName}</p>
               ${pinnedBadge}
             </div>
             <p class="text-xs text-zinc-500 mt-0.5">
-              ${formattedDate}${typeof getEditedLabel === 'function' ? getEditedLabel(data) : ''}
+              ${escapeHTML(formattedDate)}${typeof getEditedLabel === 'function' ? getEditedLabel(data) : ''}
             </p>
           </div>
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
-          <button data-action="pin" data-id="${id}" title="Pin Post"  
+          <button type="button" data-action="pin" data-id="${escapeHTML(id)}" title="${escapeHTML(t('pinPostTitle', 'Pin Post'))}"
                   class="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-amber-400 transition">
             📌
           </button>
           ${ownerControlsHTML}
-          <button data-action="menu" data-id="${id}"  
+          <button type="button" data-action="menu" data-id="${escapeHTML(id)}" aria-label="${escapeHTML(t('postOptionsAria', 'Post options'))}"
                   class="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-white transition text-lg leading-none">
             ⋯
           </button>
@@ -1077,12 +1106,12 @@ postEl.setAttribute('data-testid', 'feed-card');
           const preview = needsMore
               ? rawBody.slice(0, LIMIT).replace(/\s+\S*$/, '') + '…'
               : rawBody;
-          
+
           if (!rawBody) return '';
 
           return `
           <div class="mt-2">
-            <p id="post-text-${id}"
+            <p id="post-text-${escapeHTML(id)}"
                class="text-sm text-zinc-300 leading-relaxed whitespace-pre-line"
                data-full="${escapeHTML(rawBody).replace(/"/g, '&quot;')}"
                data-preview="${escapeHTML(preview).replace(/"/g, '&quot;')}"
@@ -1092,9 +1121,9 @@ postEl.setAttribute('data-testid', 'feed-card');
             ${needsMore ? `
               <button type="button"
                       data-action="toggle-more"
-                      data-id="${id}"
+                      data-id="${escapeHTML(id)}"
                       class="mt-1.5 text-xs font-medium text-emerald-400 hover:text-emerald-300 transition">
-                Read more
+                ${escapeHTML(t('readMoreBtn', 'Read more'))}
               </button>
             ` : ''}
           </div>`;
@@ -1104,9 +1133,9 @@ postEl.setAttribute('data-testid', 'feed-card');
       ${mediaHTML}
 
       <!-- Translation Box -->
-      <div id="translate-box-${id}" class="mt-4 hidden rounded-xl border border-zinc-800 bg-zinc-950 p-3">
+      <div id="translate-box-${escapeHTML(id)}" class="mt-4 hidden rounded-xl border border-zinc-800 bg-zinc-950 p-3">
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <select id="lang-select-${id}" 
+          <select id="lang-select-${escapeHTML(id)}"
                   class="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs text-zinc-200 focus:border-emerald-500 focus:outline-none sm:w-auto">
             <option value="English">English</option>
             <option value="Pidgin">Nigerian Pidgin</option>
@@ -1119,54 +1148,54 @@ postEl.setAttribute('data-testid', 'feed-card');
             <option value="Portuguese">Portuguese</option>
             <option value="Arabic">Arabic</option>
           </select>
-          <button data-action="execute-translate" data-id="${id}"
+          <button type="button" data-action="execute-translate" data-id="${escapeHTML(id)}"
                   class="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-emerald-500">
-            Translate Text
+            ${escapeHTML(t('translateTextBtn', 'Translate Text'))}
           </button>
         </div>
       </div>
 
-      <div id="translated-result-${id}" 
+      <div id="translated-result-${escapeHTML(id)}"
            class="mt-3 hidden rounded-xl border border-emerald-500/20 bg-emerald-950/30 p-3 text-xs leading-relaxed text-emerald-300">
       </div>
 
       <!-- Action Bar -->
       <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-4">
         <div class="flex flex-wrap items-center gap-2">
-          <button data-action="react" data-id="${id}" data-reaction="respect"
+          <button type="button" data-action="react" data-id="${escapeHTML(id)}" data-reaction="respect"
                   class="flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-800">
-            👍 <span>${reactions.respect || 0}</span>
+            <span aria-hidden="true">👍</span> <span>${reactions.respect || 0}</span>
           </button>
 
-          <button data-action="react" data-id="${id}" data-reaction="truth"
+          <button type="button" data-action="react" data-id="${escapeHTML(id)}" data-reaction="truth"
                   class="flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-800">
-            💡 <span>${reactions.truth || 0}</span>
+            <span aria-hidden="true">💡</span> <span>${reactions.truth || 0}</span>
           </button>
 
-          <button data-action="comment" data-id="${id}"
+          <button type="button" data-action="comment" data-id="${escapeHTML(id)}"
                   class="comment-trigger-btn flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-800">
-            💬 <span>${data.commentsCount || 0}</span>
+            <span aria-hidden="true">💬</span> <span>${data.commentsCount || 0}</span>
           </button>
 
-          <button data-action="toggle-translate" data-id="${id}"
+          <button type="button" data-action="toggle-translate" data-id="${escapeHTML(id)}"
                   class="flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-800">
-            🌐 Translate
+            <span aria-hidden="true">🌐</span> ${escapeHTML(t('translateBtnLabel', 'Translate'))}
           </button>
 
           ${(() => {
               if (isOwner) {
                   return `
-                    <button disabled
+                    <button type="button" disabled
                             class="corroborate-btn flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-500 cursor-not-allowed"
-                            title="You cannot corroborate your own report — only other witnesses can strengthen it">
-                      👁️ Your report
+                            title="${escapeHTML(t('ownReportCorroborateTooltip', 'You cannot corroborate your own report — only other witnesses can strengthen it'))}">
+                      <span aria-hidden="true">👁️</span> ${escapeHTML(t('yourReportLabel', 'Your report'))}
                     </button>`;
               }
               return `
-                <button data-action="corroborate" data-id="${id}"
+                <button type="button" data-action="corroborate" data-id="${escapeHTML(id)}"
                         class="corroborate-btn flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-600/15 px-3 py-1.5 text-xs font-medium text-emerald-400 transition hover:bg-emerald-600/25"
-                        title="I saw this too">
-                  👁️ I witnessed this
+                        title="${escapeHTML(t('iSawThisTooTooltip', 'I saw this too'))}">
+                  <span aria-hidden="true">👁️</span> ${escapeHTML(t('iWitnessedThisBtn', 'I witnessed this'))}
                 </button>`;
           })()}
 
@@ -1175,11 +1204,11 @@ postEl.setAttribute('data-testid', 'feed-card');
 
         <div class="flex items-center gap-4 text-xs">
           ${hasPack && typeof renderDownloadPackButton === 'function' ? renderDownloadPackButton(id) : ''}
-          <button data-action="report" data-id="${id}" class="text-red-400/80 transition hover:text-red-400">
-            Report
+          <button type="button" data-action="report" data-id="${escapeHTML(id)}" class="text-red-400/80 transition hover:text-red-400">
+            ${escapeHTML(t('reportActionBtn', 'Report'))}
           </button>
-          <button data-action="share" data-id="${id}" class="text-emerald-400 transition hover:text-emerald-300">
-            Share
+          <button type="button" data-action="share" data-id="${escapeHTML(id)}" class="text-emerald-400 transition hover:text-emerald-300">
+            ${escapeHTML(t('shareBtn', 'Share'))}
           </button>
         </div>
       </div>
@@ -1187,7 +1216,6 @@ postEl.setAttribute('data-testid', 'feed-card');
       <div class="reply-input-area mt-3"></div>
     `;
 
-    // Call this AFTER the HTML is set
     if (typeof syncReactionButtonState === 'function') {
       syncReactionButtonState(id, postEl);
     }
@@ -1195,25 +1223,25 @@ postEl.setAttribute('data-testid', 'feed-card');
     if (typeof applyPostDoorDecorations === 'function') {
       applyPostDoorDecorations(postEl, data, currentUser);
     }
-    
+
     container.appendChild(postEl);
 }
+
 /* ====================== AUTHOR ACTIONS (rules-safe) ====================== */
-// Text edit: 30-minute window only. Soft-hide only. Never touch hashes / media / seal fields.
 
 function createdAtMs(post) {
   if (!post?.createdAt) return 0;
   if (typeof post.createdAt.toMillis === 'function') return post.createdAt.toMillis();
   if (post.createdAt.seconds) return post.createdAt.seconds * 1000;
-  const t = new Date(post.createdAt).getTime();
-  return Number.isFinite(t) ? t : 0;
+  const parsed = new Date(post.createdAt).getTime();
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 /** Soft-hide own post (author_hidden). permanent=true still only soft-hides — no hard delete. */
 export async function handleHidePost(id, permanent = false) {
   const user = auth.currentUser;
   if (!user) {
-    showToast('Sign in to manage your report.', 'error');
+    showToast(t('signInManageReportToast', 'Sign in to manage your report.'), 'error');
     return;
   }
   if (!id) return;
@@ -1222,12 +1250,12 @@ export async function handleHidePost(id, permanent = false) {
     const ref = doc(db, 'testimonies', id);
     const snap = await getDoc(ref);
     if (!snap.exists()) {
-      showToast('Report not found.', 'error');
+      showToast(t('reportNotFoundToast', 'Report not found.'), 'error');
       return;
     }
     const data = snap.data();
     if (data.authorId !== user.uid) {
-      showToast('You can only hide your own reports.', 'error');
+      showToast(t('onlyHideOwnReportsToast', 'You can only hide your own reports.'), 'error');
       return;
     }
 
@@ -1242,13 +1270,13 @@ export async function handleHidePost(id, permanent = false) {
 
     showToast(
       permanent
-        ? 'Report hidden from feeds. Sealed record is preserved.'
-        : 'Report hidden from feeds. You can ask a steward if you need it restored.',
+        ? t('reportHiddenPermanentToast', 'Report hidden from feeds. Sealed record is preserved.')
+        : t('reportHiddenStewardToast', 'Report hidden from feeds. You can ask a steward if you need it restored.'),
       'success'
     );
   } catch (err) {
     console.error('[feed] handleHidePost failed', err);
-    showToast(err?.message || 'Could not hide report.', 'error');
+    showToast(err?.message || t('couldNotHideReportToast', 'Could not hide report.'), 'error');
   }
 }
 
@@ -1256,7 +1284,7 @@ export async function handleHidePost(id, permanent = false) {
 export async function handleEditPost(id) {
   const user = auth.currentUser;
   if (!user) {
-    showToast('Sign in to edit.', 'error');
+    showToast(t('signInToEditToast', 'Sign in to edit.'), 'error');
     return;
   }
   if (!id) return;
@@ -1265,37 +1293,37 @@ export async function handleEditPost(id) {
     const ref = doc(db, 'testimonies', id);
     const snap = await getDoc(ref);
     if (!snap.exists()) {
-      showToast('Report not found.', 'error');
+      showToast(t('reportNotFoundToast', 'Report not found.'), 'error');
       return;
     }
     const data = snap.data();
     if (data.authorId !== user.uid) {
-      showToast('You can only edit your own reports.', 'error');
+      showToast(t('onlyEditOwnReportsToast', 'You can only edit your own reports.'), 'error');
       return;
     }
 
     const age = Date.now() - createdAtMs(data);
     const WINDOW_MS = 30 * 60 * 1000;
     if (age > WINDOW_MS) {
-      showToast('Text can only be edited within 30 minutes of publish.', 'warning');
+      showToast(t('editWindowExpiredToast', 'Text can only be edited within 30 minutes of publish.'), 'warning');
       return;
     }
 
     const current = data.content || '';
-    const next = window.prompt('Edit report text (media and seal cannot change):', current);
+    const next = window.prompt(t('editReportTextPrompt', 'Edit report text (media and seal cannot change):'), current);
     if (next == null) return;
 
     const trimmed = String(next).trim();
     if (!trimmed) {
-      showToast('Text cannot be empty.', 'error');
+      showToast(t('textCannotBeEmptyToast', 'Text cannot be empty.'), 'error');
       return;
     }
     if (trimmed.length > 3000) {
-      showToast('Text is too long (max 3000).', 'error');
+      showToast(t('textTooLongToast', 'Text is too long (max 3000).'), 'error');
       return;
     }
     if (trimmed === current) {
-      showToast('No changes.', 'info');
+      showToast(t('noChangesToast', 'No changes.'), 'info');
       return;
     }
 
@@ -1304,16 +1332,16 @@ export async function handleEditPost(id) {
       updatedAt: serverTimestamp(),
     });
 
-    showToast('Text updated. Media and seal unchanged.', 'success');
+    showToast(t('textUpdatedSealUnchangedToast', 'Text updated. Media and seal unchanged.'), 'success');
   } catch (err) {
     console.error('[feed] handleEditPost failed', err);
-    showToast(err?.message || 'Could not edit report.', 'error');
+    showToast(err?.message || t('couldNotEditReportToast', 'Could not edit report.'), 'error');
   }
 }
 
 /** Pin is steward/admin only for now — safe no-op with clear message. */
 export async function handlePinPost(id) {
-  showToast('Pinning is limited to stewards for now.', 'info');
+  showToast(t('pinStewardOnlyToast', 'Pinning is limited to stewards for now.'), 'info');
 }
 
 /** Optional menu stub — avoids console noise. */
