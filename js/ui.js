@@ -4,6 +4,7 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
 import { auth } from './firebase-config.js';
 import { refreshTierAndUI } from './tier.js';
+import { initLanguage, setLanguage, applyTranslations } from './i18n.js';
 
 /**
  * Button active/select indicator (scoped to chip/tab groups only)
@@ -39,23 +40,34 @@ function initLanguageSync() {
   const desktopSelect = document.getElementById('languageSelect');
   const mobileSelect = document.getElementById('languageSelectMobile');
 
-  const savedLang = localStorage.getItem('vw_lang') || 'en';
+  const activeLang = initLanguage() || localStorage.getItem('vw_lang') || 'en';
+  localStorage.setItem('vw_lang', activeLang);
 
-  if (desktopSelect) desktopSelect.value = savedLang;
-  if (mobileSelect) mobileSelect.value = savedLang;
+  if (desktopSelect) desktopSelect.value = activeLang;
+  if (mobileSelect) mobileSelect.value = activeLang;
 
-  function handleLangChange(newLang) {
-    localStorage.setItem('vw_lang', newLang);
-    if (desktopSelect) desktopSelect.value = newLang;
-    if (mobileSelect) mobileSelect.value = newLang;
+  async function handleLangChange(newLang) {
+    const langCode = newLang || 'en';
+    localStorage.setItem('vw_lang', langCode);
+
+    if (desktopSelect && desktopSelect.value !== langCode) {
+      desktopSelect.value = langCode;
+    }
+    if (mobileSelect && mobileSelect.value !== langCode) {
+      mobileSelect.value = langCode;
+    }
 
     if (typeof window.changeLanguage === 'function') {
-      window.changeLanguage(newLang);
+      await window.changeLanguage(langCode);
+    } else if (typeof setLanguage === 'function') {
+      await setLanguage(langCode);
     } else {
-      window.dispatchEvent(
-        new CustomEvent('vw:languageChange', { detail: { lang: newLang } })
-      );
+      applyTranslations();
     }
+
+    window.dispatchEvent(
+      new CustomEvent('vw:languageChange', { detail: { lang: langCode } })
+    );
   }
 
   if (desktopSelect) {
@@ -64,6 +76,16 @@ function initLanguageSync() {
   if (mobileSelect) {
     mobileSelect.addEventListener('change', (e) => handleLangChange(e.target.value));
   }
+
+  window.addEventListener('languageChanged', (e) => {
+    const langCode = e?.detail?.lang || localStorage.getItem('vw_lang') || 'en';
+    if (desktopSelect && desktopSelect.value !== langCode) {
+      desktopSelect.value = langCode;
+    }
+    if (mobileSelect && mobileSelect.value !== langCode) {
+      mobileSelect.value = langCode;
+    }
+  });
 }
 
 /**
