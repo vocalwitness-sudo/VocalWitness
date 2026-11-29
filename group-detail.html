@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Group • VocalWitness</title>
+  <title data-i18n="groupDetailPageTitle">Group • VocalWitness</title>
   <link rel="stylesheet" href="./style.css">
   <link rel="icon" href="./logo.png" type="image/png">
   <style>
@@ -25,65 +25,83 @@
     <!-- Header -->
     <div class="glass mb-6 flex items-center justify-between rounded-3xl p-4">
       <div class="flex items-center gap-3">
-        <a href="groups.html" class="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/15 text-lg transition hover:bg-emerald-500/25">←</a>
+        <a href="groups.html"
+           data-i18n-aria="backButtonAria"
+           aria-label="Go back"
+           class="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/15 text-lg transition hover:bg-emerald-500/25">←</a>
         <div>
-          <h1 id="groupName" class="text-xl font-bold text-emerald-400">Loading…</h1>
+          <h1 id="groupName" class="text-xl font-bold text-emerald-400" data-i18n="loadingGroupName">Loading…</h1>
           <p class="text-xs text-zinc-400 flex items-center gap-2">
-            <span id="memberCount">0 members</span>
-            <span id="groupVisibilityBadge" class="rounded-full border px-2.5 py-0.5 text-xs border-emerald-500/40 bg-emerald-500/10 text-emerald-400">Public</span>
+            <span id="memberCount" data-i18n="zeroMembersLabel">0 members</span>
+            <span id="groupVisibilityBadge" class="rounded-full border px-2.5 py-0.5 text-xs border-emerald-500/40 bg-emerald-500/10 text-emerald-400" data-i18n="visibilityPublicLabel">Public</span>
           </p>
         </div>
       </div>
-      <button id="joinLeaveBtn" class="rounded-2xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-black hover:bg-emerald-400">
+      <button type="button" id="joinLeaveBtn" data-i18n="joinGroupBtn" class="rounded-2xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-black hover:bg-emerald-400">
         Join Group
       </button>
     </div>
 
     <!-- Description -->
     <div class="glass mb-6 rounded-3xl p-5">
-      <p id="groupDescription" class="text-sm text-zinc-300 leading-relaxed">Loading description…</p>
-      <p class="mt-3 text-xs text-zinc-500">Created: <span id="groupCreatedAt">—</span></p>
+      <p id="groupDescription" class="text-sm text-zinc-300 leading-relaxed" data-i18n="loadingDescriptionText">Loading description…</p>
+      <p class="mt-3 text-xs text-zinc-500">
+        <span data-i18n="createdLabel">Created</span>: <span id="groupCreatedAt">—</span>
+      </p>
     </div>
 
     <!-- Tabs -->
     <div class="mb-6 flex gap-1 overflow-x-auto border-b border-zinc-800 pb-1">
-      <button class="tab-btn active shrink-0 px-4 py-3 text-sm font-medium text-emerald-400" data-tab="feed">Discussion</button>
-      <button class="tab-btn shrink-0 px-4 py-3 text-sm font-medium text-zinc-400" data-tab="locker">🗄️ Locker</button>
-      <button class="tab-btn shrink-0 px-4 py-3 text-sm font-medium text-zinc-400" data-tab="attestation">📜 Attestation</button>
-      <button class="tab-btn shrink-0 px-4 py-3 text-sm font-medium text-zinc-400" data-tab="timeline">⏱️ Timeline</button>
-      <button class="tab-btn shrink-0 px-4 py-3 text-sm font-medium text-zinc-400" data-tab="members">
-        Members <span id="pendingBadge" class="hidden ml-1 h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-[10px] text-black">0</span>
+      <button type="button" class="tab-btn active shrink-0 px-4 py-3 text-sm font-medium text-emerald-400" data-tab="feed" data-i18n="groupTabDiscussion">Discussion</button>
+      <button type="button" class="tab-btn shrink-0 px-4 py-3 text-sm font-medium text-zinc-400" data-tab="locker">
+        <span aria-hidden="true">🗄️</span>
+        <span data-i18n="groupTabLocker">Locker</span>
       </button>
-      <button class="tab-btn shrink-0 px-4 py-3 text-sm font-medium text-zinc-400" data-tab="about">About</button>
+      <button type="button" class="tab-btn shrink-0 px-4 py-3 text-sm font-medium text-zinc-400" data-tab="attestation">
+        <span aria-hidden="true">📜</span>
+        <span data-i18n="groupTabAttestation">Attestation</span>
+      </button>
+      <button type="button" class="tab-btn shrink-0 px-4 py-3 text-sm font-medium text-zinc-400" data-tab="timeline">
+        <span aria-hidden="true">⏱️</span>
+        <span data-i18n="groupTabTimeline">Timeline</span>
+      </button>
+      <button type="button" class="tab-btn shrink-0 px-4 py-3 text-sm font-medium text-zinc-400" data-tab="members">
+        <span data-i18n="groupTabMembers">Members</span>
+        <span id="pendingBadge" class="hidden ml-1 h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-[10px] text-black">0</span>
+      </button>
+      <button type="button" class="tab-btn shrink-0 px-4 py-3 text-sm font-medium text-zinc-400" data-tab="about" data-i18n="groupTabAbout">About</button>
     </div>
 
     <button id="exportEvidencePackageBtn" type="button"
         class="w-full rounded-2xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 py-3 text-sm font-semibold text-emerald-400 transition flex items-center justify-center gap-2">
-      <span>📦</span> Export Cryptographic Evidence Package (JSON)
+      <span aria-hidden="true">📦</span>
+      <span data-i18n="exportEvidencePackageBtn">Export Cryptographic Evidence Package (JSON)</span>
     </button>
 
     <!-- ===================== TAB: FEED ===================== -->
-<div id="tab-feed" class="space-y-5">
-  <!-- Composer -->
-  <div class="glass rounded-3xl p-4">
-    <textarea id="groupPostInput" rows="3" placeholder="Share something with the group…"
-              class="w-full resize-none rounded-2xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm focus:border-emerald-500 focus:outline-none"></textarea>
-    <div class="mt-3 flex justify-end">
-      <button id="postToGroupBtn" class="rounded-2xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-black hover:bg-emerald-500">
-        Post
-      </button>
-    </div>
-  </div>
+    <div id="tab-feed" class="space-y-5 mt-5">
+      <!-- Composer -->
+      <div class="glass rounded-3xl p-4">
+        <textarea id="groupPostInput" rows="3"
+                  data-i18n-placeholder="groupPostPlaceholder"
+                  placeholder="Share something with the group…"
+                  class="w-full resize-none rounded-2xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm focus:border-emerald-500 focus:outline-none"></textarea>
+        <div class="mt-3 flex justify-end">
+          <button type="button" id="postToGroupBtn" data-i18n="postButton" class="rounded-2xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-black hover:bg-emerald-500">
+            Post
+          </button>
+        </div>
+      </div>
 
-  <!-- Feed -->
-  <div id="groupFeed" class="space-y-5"></div>
-</div>
+      <!-- Feed -->
+      <div id="groupFeed" class="space-y-5"></div>
+    </div>
 
     <!-- ===================== TAB: EVIDENCE LOCKER ===================== -->
-    <div id="tab-locker" class="hidden space-y-5">
+    <div id="tab-locker" class="hidden space-y-5 mt-5">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-semibold">Evidence Locker</h3>
-        <button id="openEvidenceModalBtn" class="rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-500">
+        <h2 class="text-lg font-semibold" data-i18n="groupFeatureEvidenceLocker">Evidence Locker</h2>
+        <button type="button" id="openEvidenceModalBtn" data-i18n="depositEvidenceBtn" class="rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-medium text-black hover:bg-emerald-500">
           + Deposit Evidence
         </button>
       </div>
@@ -91,10 +109,10 @@
     </div>
 
     <!-- ===================== TAB: ATTESTATION WALL ===================== -->
-    <div id="tab-attestation" class="hidden space-y-5">
+    <div id="tab-attestation" class="hidden space-y-5 mt-5">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-semibold">Attestation Wall</h3>
-        <button id="openAttestationModalBtn" class="rounded-2xl bg-amber-600 px-4 py-2 text-sm font-medium text-black hover:bg-amber-500">
+        <h2 class="text-lg font-semibold" data-i18n="groupFeatureAttestationWall">Attestation Wall</h2>
+        <button type="button" id="openAttestationModalBtn" data-i18n="signAttestationBtn" class="rounded-2xl bg-amber-600 px-4 py-2 text-sm font-medium text-black hover:bg-amber-500">
           + Sign Attestation
         </button>
       </div>
@@ -102,10 +120,10 @@
     </div>
 
     <!-- ===================== TAB: FORENSIC TIMELINE ===================== -->
-    <div id="tab-timeline" class="hidden space-y-5">
+    <div id="tab-timeline" class="hidden space-y-5 mt-5">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-semibold">Forensic Timeline</h3>
-        <button id="openTimelineModalBtn" class="rounded-2xl bg-cyan-600 px-4 py-2 text-sm font-medium text-black hover:bg-cyan-500">
+        <h2 class="text-lg font-semibold" data-i18n="groupFeatureForensicTimeline">Forensic Timeline</h2>
+        <button type="button" id="openTimelineModalBtn" data-i18n="addTimelineNodeBtn" class="rounded-2xl bg-cyan-600 px-4 py-2 text-sm font-medium text-black hover:bg-cyan-500">
           + Add Timeline Node
         </button>
       </div>
@@ -113,31 +131,32 @@
     </div>
 
     <!-- ===================== TAB: MEMBERS ===================== -->
-    <div id="tab-members" class="hidden space-y-6">
-      
+    <div id="tab-members" class="hidden space-y-6 mt-5">
+
       <!-- MEMBERS HEADER & ACTIONS -->
       <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <h3 class="text-lg font-semibold">Members</h3>
+        <h2 class="text-lg font-semibold" data-i18n="groupTabMembers">Members</h2>
         <div class="flex gap-2">
-          <button id="addCitizenBtn" class="rounded-2xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-black hover:bg-emerald-500 flex items-center gap-2 shadow-sm">
-  + Add a Citizen
-</button>
-          <button id="shareInviteBtn" class="rounded-2xl bg-zinc-800 border border-zinc-700 px-4 py-2.5 text-sm font-medium text-emerald-400 hover:bg-zinc-700 flex items-center gap-2">
+          <button type="button" id="addCitizenBtn" data-i18n="addCitizenBtn" class="rounded-2xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-black hover:bg-emerald-500 flex items-center gap-2 shadow-sm">
+            + Add a Citizen
+          </button>
+          <button type="button" id="shareInviteBtn" data-i18n="shareInviteLinkBtn" class="rounded-2xl bg-zinc-800 border border-zinc-700 px-4 py-2.5 text-sm font-medium text-emerald-400 hover:bg-zinc-700 flex items-center gap-2">
             Share Invite Link
           </button>
         </div>
       </div>
-      
-      <!-- 🛡️ ADMIN MEMBER MANAGEMENT PANEL (Injected for Admins) -->
+
+      <!-- ADMIN MEMBER MANAGEMENT PANEL (Injected for Admins) -->
       <div id="admin-members-panel" class="glass hidden rounded-3xl border border-zinc-800 p-5 shadow-2xl space-y-6">
         <div class="flex items-center justify-between border-b border-zinc-800 pb-4">
           <div>
             <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <span>🛡️</span> Admin & Member Moderation
+              <span aria-hidden="true">🛡️</span>
+              <span data-i18n="adminMemberModerationTitle">Admin &amp; Member Moderation</span>
             </h3>
-            <p class="text-xs text-zinc-400 mt-0.5">Approve join requests, manage active members, or expel violators.</p>
+            <p class="text-xs text-zinc-400 mt-0.5" data-i18n="adminMemberModerationDesc">Approve join requests, manage active members, or expel violators.</p>
           </div>
-          <span class="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold text-amber-300">
+          <span data-i18n="adminViewBadge" class="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold text-amber-300">
             Admin View
           </span>
         </div>
@@ -145,10 +164,11 @@
         <!-- PENDING REQUESTS QUEUE -->
         <div class="space-y-3">
           <h4 class="text-xs font-semibold text-amber-400 uppercase tracking-wider">
-            ⏳ Pending Approval Queue (<span id="pending-count">0</span>)
+            <span aria-hidden="true">⏳</span>
+            <span data-i18n="pendingApprovalQueueLabel">Pending Approval Queue</span> (<span id="pending-count">0</span>)
           </h4>
           <div id="pending-members-list" class="space-y-2">
-            <div class="p-3 text-center text-xs text-zinc-500 rounded-xl bg-zinc-900/60 border border-zinc-800">
+            <div data-i18n="noPendingRequestsText" class="p-3 text-center text-xs text-zinc-500 rounded-xl bg-zinc-900/60 border border-zinc-800">
               No pending requests.
             </div>
           </div>
@@ -157,7 +177,8 @@
         <!-- ACTIVE MEMBERS LIST -->
         <div class="space-y-3 pt-3 border-t border-zinc-800">
           <h4 class="text-xs font-semibold text-emerald-400 uppercase tracking-wider">
-            👥 Active Members (<span id="active-count">0</span>)
+            <span aria-hidden="true">👥</span>
+            <span data-i18n="activeMembersLabel">Active Members</span> (<span id="active-count">0</span>)
           </h4>
           <div id="active-members-list" class="space-y-2"></div>
         </div>
@@ -165,7 +186,8 @@
         <!-- EXPELLED / BANNED LIST -->
         <div class="space-y-3 pt-3 border-t border-zinc-800">
           <h4 class="text-xs font-semibold text-red-400 uppercase tracking-wider">
-            🚫 Expelled & Banned Users (<span id="banned-count">0</span>)
+            <span aria-hidden="true">🚫</span>
+            <span data-i18n="expelledBannedUsersLabel">Expelled &amp; Banned Users</span> (<span id="banned-count">0</span>)
           </h4>
           <div id="banned-members-list" class="space-y-2"></div>
         </div>
@@ -173,41 +195,41 @@
 
       <!-- Standard Member Directory -->
       <div>
-        <h3 class="text-lg font-semibold mb-3">All Members</h3>
+        <h3 class="text-lg font-semibold mb-3" data-i18n="allMembersHeading">All Members</h3>
         <div id="membersList" class="space-y-3"></div>
       </div>
     </div>
 
     <!-- ===================== TAB: ABOUT + INVITE ===================== -->
-    <div id="tab-about" class="hidden space-y-5">
+    <div id="tab-about" class="hidden space-y-5 mt-5">
       <div class="glass rounded-3xl p-5">
-        <h3 class="mb-3 text-lg font-semibold">About this group</h3>
-        <p id="groupDescription" class="text-sm text-zinc-300"></p>
+        <h2 class="mb-3 text-lg font-semibold" data-i18n="aboutThisGroupHeading">About this group</h2>
+        <p id="aboutGroupDescription" class="text-sm text-zinc-300"></p>
       </div>
 
       <!-- Invite System -->
       <div class="glass rounded-3xl p-5">
         <div class="mb-4 flex items-center justify-between">
-          <h3 class="text-lg font-semibold">Invite Link & Code</h3>
+          <h3 class="text-lg font-semibold" data-i18n="inviteLinkAndCodeHeading">Invite Link &amp; Code</h3>
           <span id="inviteStatusBadge" class="text-xs text-emerald-400">—</span>
         </div>
 
         <div class="space-y-4">
           <div>
-            <label class="mb-1 block text-xs text-zinc-400">Invite Link</label>
+            <label for="inviteLinkInput" class="mb-1 block text-xs text-zinc-400" data-i18n="inviteLinkLabel">Invite Link</label>
             <div class="flex gap-2">
               <input id="inviteLinkInput" type="text" readonly
                      class="flex-1 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-sm">
-              <button id="copyInviteBtn" class="rounded-2xl bg-zinc-800 px-4 py-2.5 text-sm hover:bg-zinc-700">Copy</button>
+              <button type="button" id="copyInviteBtn" data-i18n="copyBtn" class="rounded-2xl bg-zinc-800 px-4 py-2.5 text-sm hover:bg-zinc-700">Copy</button>
             </div>
           </div>
 
           <div>
-            <label class="mb-1 block text-xs text-zinc-400">Invite Code</label>
+            <label for="inviteCodeInput" class="mb-1 block text-xs text-zinc-400" data-i18n="inviteCodeLabel">Invite Code</label>
             <div class="flex gap-2">
               <input id="inviteCodeInput" type="text" readonly
                      class="flex-1 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-sm font-mono">
-              <button id="copyCodeBtn" class="rounded-2xl bg-zinc-800 px-4 py-2.5 text-sm hover:bg-zinc-700">Copy</button>
+              <button type="button" id="copyCodeBtn" data-i18n="copyBtn" class="rounded-2xl bg-zinc-800 px-4 py-2.5 text-sm hover:bg-zinc-700">Copy</button>
             </div>
           </div>
 
@@ -215,135 +237,163 @@
           <div id="inviteSettings" class="hidden space-y-3 border-t border-zinc-800 pt-4">
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="mb-1 block text-xs text-zinc-400">Expires in (days)</label>
+                <label for="inviteExpiry" class="mb-1 block text-xs text-zinc-400" data-i18n="inviteExpiresInDaysLabel">Expires in (days)</label>
                 <select id="inviteExpiry" class="w-full rounded-2xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm">
-                  <option value="1">1 day</option>
-                  <option value="3">3 days</option>
-                  <option value="7" selected>7 days</option>
-                  <option value="30">30 days</option>
-                  <option value="0">Never</option>
+                  <option value="1" data-i18n="expiryOneDayOption">1 day</option>
+                  <option value="3" data-i18n="expiryThreeDaysOption">3 days</option>
+                  <option value="7" selected data-i18n="expirySevenDaysOption">7 days</option>
+                  <option value="30" data-i18n="expiryThirtyDaysOption">30 days</option>
+                  <option value="0" data-i18n="expiryNeverOption">Never</option>
                 </select>
               </div>
               <div>
-                <label class="mb-1 block text-xs text-zinc-400">Join mode</label>
+                <label for="inviteApproval" class="mb-1 block text-xs text-zinc-400" data-i18n="inviteJoinModeLabel">Join mode</label>
                 <select id="inviteApproval" class="w-full rounded-2xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm">
-                  <option value="approval">Require Approval</option>
-                  <option value="auto">Auto-join</option>
+                  <option value="approval" data-i18n="joinModeApprovalOption">Require Approval</option>
+                  <option value="auto" data-i18n="joinModeAutoOption">Auto-join</option>
                 </select>
               </div>
             </div>
-            <button id="regenerateInviteBtn" class="w-full rounded-2xl bg-emerald-600 py-3.5 text-sm font-bold text-black hover:bg-emerald-500">
-  Generate Strong Invite Link
-</button>
+            <button type="button" id="regenerateInviteBtn" data-i18n="generateStrongInviteBtn" class="w-full rounded-2xl bg-emerald-600 py-3.5 text-sm font-bold text-black hover:bg-emerald-500">
+              Generate Strong Invite Link
+            </button>
           </div>
         </div>
       </div>
     </div>
-  <!-- ===== ATTESTATION MODAL ===== -->
-  <div id="attestationModal" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="attestationModalTitle">
-    <div class="w-full max-w-md rounded-2xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl">
-      <div class="mb-4 flex items-center justify-between gap-3">
-        <h3 id="attestationModalTitle" class="text-lg font-bold text-white">📜 Sign Attestation</h3>
-        <button type="button" id="closeAttestationModalBtn" class="rounded-xl p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white" aria-label="Close">✕</button>
+
+    <!-- ===== ATTESTATION MODAL ===== -->
+    <div id="attestationModal" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="attestationModalTitle">
+      <div class="w-full max-w-md rounded-2xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <h3 id="attestationModalTitle" class="text-lg font-bold text-white">
+            <span aria-hidden="true">📜</span>
+            <span data-i18n="signAttestationModalTitle">Sign Attestation</span>
+          </h3>
+          <button type="button" id="closeAttestationModalBtn" data-i18n-aria="closeModalAria" class="rounded-xl p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white" aria-label="Close">✕</button>
+        </div>
+        <p class="mb-3 text-xs text-zinc-500" data-i18n="attestationPublicNote">This becomes part of the group’s public attestation wall. Keep it factual.</p>
+        <textarea id="attestationStatementInput" rows="5" maxlength="1000"
+          data-i18n-placeholder="attestationStatementPlaceholder"
+          placeholder="I attest that…"
+          class="mb-2 w-full resize-none rounded-xl border border-zinc-700 bg-zinc-800 p-3 text-sm text-white placeholder-zinc-500 focus:border-amber-500 focus:outline-none"></textarea>
+        <div class="mb-4 flex justify-between text-[11px] text-zinc-500">
+          <span data-i18n="max1000CharsLabel">Max 1000 characters</span>
+          <span id="attestationCharCount">0 / 1000</span>
+        </div>
+        <button type="button" id="confirmAttestationBtn" data-i18n="signAndPublishBtn"
+          class="w-full rounded-xl bg-amber-500 py-3 text-sm font-bold text-black hover:bg-amber-400 active:scale-[0.98] transition">
+          Sign &amp; Publish
+        </button>
       </div>
-      <p class="mb-3 text-xs text-zinc-500">This becomes part of the group’s public attestation wall. Keep it factual.</p>
-      <textarea id="attestationStatementInput" rows="5" maxlength="1000"
-        placeholder="I attest that…"
-        class="mb-2 w-full resize-none rounded-xl border border-zinc-700 bg-zinc-800 p-3 text-sm text-white placeholder-zinc-500 focus:border-amber-500 focus:outline-none"></textarea>
-      <div class="mb-4 flex justify-between text-[11px] text-zinc-500">
-        <span>Max 1000 characters</span>
-        <span id="attestationCharCount">0 / 1000</span>
-      </div>
-      <button type="button" id="confirmAttestationBtn"
-        class="w-full rounded-xl bg-amber-500 py-3 text-sm font-bold text-black hover:bg-amber-400 active:scale-[0.98] transition">
-        Sign &amp; Publish
-      </button>
     </div>
+
+    <!-- ===== TIMELINE NODE MODAL ===== -->
+    <div id="timelineModal" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="timelineModalTitle">
+      <div class="w-full max-w-md rounded-2xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <h3 id="timelineModalTitle" class="text-lg font-bold text-white">
+            <span aria-hidden="true">⏱️</span>
+            <span data-i18n="addTimelineNodeBtn">Add Timeline Node</span>
+          </h3>
+          <button type="button" id="closeTimelineModalBtn" data-i18n-aria="closeModalAria" class="rounded-xl p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white" aria-label="Close">✕</button>
+        </div>
+        <label for="timelineDescriptionInput" class="mb-1 block text-xs text-zinc-400" data-i18n="whatHappenedLabel">What happened?</label>
+        <textarea id="timelineDescriptionInput" rows="4" maxlength="500"
+          data-i18n-placeholder="timelineDescriptionPlaceholder"
+          placeholder="Describe the event…"
+          class="mb-3 w-full resize-none rounded-xl border border-zinc-700 bg-zinc-800 p-3 text-sm text-white placeholder-zinc-500 focus:border-cyan-500 focus:outline-none"></textarea>
+        <label for="timelineEventTimeInput" class="mb-1 block text-xs text-zinc-400" data-i18n="eventTimeOptionalLabel">Event time (optional — defaults to now)</label>
+        <input type="datetime-local" id="timelineEventTimeInput"
+          class="mb-4 w-full rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-2.5 text-sm text-white focus:border-cyan-500 focus:outline-none" />
+        <button type="button" id="confirmTimelineBtn" data-i18n="addToTimelineBtn"
+          class="w-full rounded-xl bg-cyan-500 py-3 text-sm font-bold text-black hover:bg-cyan-400 active:scale-[0.98] transition">
+          Add to Timeline
+        </button>
+      </div>
+    </div>
+
+    <!-- ===== EVIDENCE DEPOSIT MODAL ===== -->
+    <div id="evidenceModal" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="evidenceModalTitle">
+      <div class="w-full max-w-md rounded-2xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <h3 id="evidenceModalTitle" class="text-lg font-bold text-white">
+            <span aria-hidden="true">🗄️</span>
+            <span data-i18n="depositEvidenceModalTitle">Deposit Evidence</span>
+          </h3>
+          <button type="button" id="closeEvidenceModalBtn" data-i18n-aria="closeModalAria" class="rounded-xl p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white" aria-label="Close">✕</button>
+        </div>
+        <p class="mb-3 text-xs text-zinc-500" data-i18n="evidenceDepositNote">File is hashed on your device (SHA-256), then sealed to the locker. Max 80 MB.</p>
+        <label class="mb-4 flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-zinc-600 bg-zinc-800/60 px-4 py-8 text-center hover:border-emerald-500/50">
+          <span class="mb-1 text-2xl" aria-hidden="true">📎</span>
+          <span class="text-sm text-zinc-300" data-i18n="tapToChooseFileText">Tap to choose file</span>
+          <span id="evidenceFileName" class="mt-2 text-xs text-emerald-400"></span>
+          <input type="file" id="evidenceFileInput" class="hidden"
+            accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip" />
+        </label>
+        <button type="button" id="confirmEvidenceBtn"
+          class="w-full rounded-xl bg-emerald-500 py-3 text-sm font-bold text-black hover:bg-emerald-400 active:scale-[0.98] transition disabled:opacity-50"
+          disabled>
+          <span aria-hidden="true">🛡️</span>
+          <span data-i18n="sealAndDepositBtn">Seal &amp; Deposit</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ===== ADD A CITIZEN MODAL ===== -->
+    <div id="addCitizenModal" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="addCitizenModalTitle">
+      <div class="w-full max-w-md rounded-2xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl">
+        <div class="mb-4 flex items-center justify-between">
+          <h3 id="addCitizenModalTitle" class="text-lg font-bold text-white" data-i18n="addCitizenBtn">+ Add a Citizen</h3>
+          <button type="button" id="closeAddCitizenModalBtn" data-i18n-aria="closeModalAria" class="rounded-xl p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white" aria-label="Close">✕</button>
+        </div>
+
+        <p class="mb-4 text-xs text-zinc-400" data-i18n="searchCitizenOrUidDesc">Search existing citizens or paste their User ID.</p>
+
+        <div class="relative mb-4">
+          <input id="citizenSearchInput" type="text"
+                 data-i18n-placeholder="searchCitizenPlaceholder"
+                 placeholder="Search by name or username…"
+                 class="w-full rounded-2xl border border-zinc-700 bg-zinc-800 px-4 py-3 text-sm focus:border-emerald-500 focus:outline-none" autocomplete="off" />
+          <div id="citizenSearchResults" class="absolute z-10 mt-1 w-full max-h-52 overflow-y-auto rounded-xl border border-zinc-700 bg-zinc-900 shadow-xl hidden"></div>
+        </div>
+
+        <div class="mb-5">
+          <label for="citizenUidInput" class="mb-1 block text-xs text-zinc-400" data-i18n="orPasteUserIdLabel">Or paste User ID</label>
+          <input id="citizenUidInput" type="text"
+                 data-i18n-placeholder="pasteUserIdPlaceholder"
+                 placeholder="e.g. teekQFnXYvfPQpJ1dcdyzCqR1zw2"
+                 class="w-full rounded-2xl border border-zinc-700 bg-zinc-800 px-4 py-3 text-sm font-mono focus:border-emerald-500 focus:outline-none" />
+        </div>
+
+        <div class="flex gap-3">
+          <button type="button" id="inviteCitizenBtn" data-i18n="sendInviteBtn" class="flex-1 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-black hover:bg-emerald-500">
+            Send Invite
+          </button>
+          <button type="button" id="addCitizenDirectBtn" data-i18n="addDirectlyBtn" class="flex-1 rounded-xl bg-zinc-700 py-3 text-sm font-medium text-white hover:bg-zinc-600">
+            Add Directly
+          </button>
+        </div>
+
+        <p class="mt-3 text-[11px] text-zinc-500 text-center" data-i18n="addDirectlyAdminNote">
+          “Add Directly” only works if you are an admin of this group.
+        </p>
+      </div>
+    </div>
+
   </div>
 
-  <!-- ===== TIMELINE NODE MODAL ===== -->
-  <div id="timelineModal" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="timelineModalTitle">
-    <div class="w-full max-w-md rounded-2xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl">
-      <div class="mb-4 flex items-center justify-between gap-3">
-        <h3 id="timelineModalTitle" class="text-lg font-bold text-white">⏱️ Add Timeline Node</h3>
-        <button type="button" id="closeTimelineModalBtn" class="rounded-xl p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white" aria-label="Close">✕</button>
-      </div>
-      <label class="mb-1 block text-xs text-zinc-400">What happened?</label>
-      <textarea id="timelineDescriptionInput" rows="4" maxlength="500"
-        placeholder="Describe the event…"
-        class="mb-3 w-full resize-none rounded-xl border border-zinc-700 bg-zinc-800 p-3 text-sm text-white placeholder-zinc-500 focus:border-cyan-500 focus:outline-none"></textarea>
-      <label class="mb-1 block text-xs text-zinc-400">Event time (optional — defaults to now)</label>
-      <input type="datetime-local" id="timelineEventTimeInput"
-        class="mb-4 w-full rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-2.5 text-sm text-white focus:border-cyan-500 focus:outline-none" />
-      <button type="button" id="confirmTimelineBtn"
-        class="w-full rounded-xl bg-cyan-500 py-3 text-sm font-bold text-black hover:bg-cyan-400 active:scale-[0.98] transition">
-        Add to Timeline
-      </button>
-    </div>
-  </div>
-
-  <!-- ===== EVIDENCE DEPOSIT MODAL ===== -->
-  <div id="evidenceModal" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="evidenceModalTitle">
-    <div class="w-full max-w-md rounded-2xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl">
-      <div class="mb-4 flex items-center justify-between gap-3">
-        <h3 id="evidenceModalTitle" class="text-lg font-bold text-white">🗄️ Deposit Evidence</h3>
-        <button type="button" id="closeEvidenceModalBtn" class="rounded-xl p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white" aria-label="Close">✕</button>
-      </div>
-      <p class="mb-3 text-xs text-zinc-500">File is hashed on your device (SHA-256), then sealed to the locker. Max 80 MB.</p>
-      <label class="mb-4 flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-zinc-600 bg-zinc-800/60 px-4 py-8 text-center hover:border-emerald-500/50">
-        <span class="mb-1 text-2xl">📎</span>
-        <span class="text-sm text-zinc-300">Tap to choose file</span>
-        <span id="evidenceFileName" class="mt-2 text-xs text-emerald-400"></span>
-        <input type="file" id="evidenceFileInput" class="hidden"
-          accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip" />
-      </label>
-      <button type="button" id="confirmEvidenceBtn"
-        class="w-full rounded-xl bg-emerald-500 py-3 text-sm font-bold text-black hover:bg-emerald-400 active:scale-[0.98] transition disabled:opacity-50"
-        disabled>
-        🛡️ Seal &amp; Deposit
-      </button>
-    </div>
-  </div>
-<!-- ===== ADD A CITIZEN MODAL ===== -->
-<div id="addCitizenModal" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
-  <div class="w-full max-w-md rounded-2xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl">
-    <div class="mb-4 flex items-center justify-between">
-      <h3 class="text-lg font-bold text-white">+ Add a Citizen</h3>
-      <button type="button" id="closeAddCitizenModalBtn" class="rounded-xl p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white">✕</button>
-    </div>
-
-    <p class="mb-4 text-xs text-zinc-400">Search existing citizens or paste their User ID.</p>
-
-    <div class="relative mb-4">
-      <input id="citizenSearchInput" type="text" placeholder="Search by name or username…"
-             class="w-full rounded-2xl border border-zinc-700 bg-zinc-800 px-4 py-3 text-sm focus:border-emerald-500 focus:outline-none" autocomplete="off" />
-      <div id="citizenSearchResults" class="absolute z-10 mt-1 w-full max-h-52 overflow-y-auto rounded-xl border border-zinc-700 bg-zinc-900 shadow-xl hidden"></div>
-    </div>
-
-    <div class="mb-5">
-      <label class="mb-1 block text-xs text-zinc-400">Or paste User ID</label>
-      <input id="citizenUidInput" type="text" placeholder="e.g. teekQFnXYvfPQpJ1dcdyzCqR1zw2"
-             class="w-full rounded-2xl border border-zinc-700 bg-zinc-800 px-4 py-3 text-sm font-mono focus:border-emerald-500 focus:outline-none" />
-    </div>
-
-    <div class="flex gap-3">
-      <button id="inviteCitizenBtn" class="flex-1 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-black hover:bg-emerald-500">
-        Send Invite
-      </button>
-      <button id="addCitizenDirectBtn" class="flex-1 rounded-xl bg-zinc-700 py-3 text-sm font-medium text-white hover:bg-zinc-600">
-        Add Directly
-      </button>
-    </div>
-
-    <p class="mt-3 text-[11px] text-zinc-500 text-center">
-      “Add Directly” only works if you are an admin of this group.
-    </p>
-  </div>
-</div>
   <script type="module">
+    import { initLanguage, applyTranslations } from './js/i18n.js';
     import { initGroupDetail } from './js/group-detail.js';
+
     document.addEventListener('DOMContentLoaded', () => {
+      initLanguage();
       initGroupDetail();
+    });
+
+    window.addEventListener('languageChanged', () => {
+      applyTranslations();
     });
   </script>
 </body>
