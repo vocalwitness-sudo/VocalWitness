@@ -14,6 +14,7 @@ import {
   getDocs,
   limit
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+import { applyTranslations, t } from './i18n.js';
 
 const CACHE_TTL_MS = 60_000; // 1 min
 
@@ -24,6 +25,8 @@ let _cache = {
   loadedAt: 0,
   uid: null
 };
+
+let _lastWitnessFilter = 'all';
 
 function currentUid() {
   return auth.currentUser?.uid || null;
@@ -179,7 +182,20 @@ export async function untrustUser(targetUid) {
 }
 
 export function circleEmptyMessage() {
-  return 'Follow voices you trust to build your high-signal feed. Find verified people on the Witness tab.';
+  return t(
+    'circleEmptyMessageText',
+    'Follow voices you trust to build your high-signal feed. Find verified people on the Witness tab.'
+  );
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
 }
 
 /**
@@ -188,17 +204,17 @@ export function circleEmptyMessage() {
 export function circleEmptyHTML() {
   return `
     <div class="rounded-2xl border border-dashed border-zinc-700 bg-zinc-900/40 px-6 py-14 text-center">
-      <p class="text-4xl mb-3">👥</p>
-      <p class="font-medium text-zinc-300">Your circle is empty</p>
-      <p class="mt-2 text-sm text-zinc-500 max-w-sm mx-auto">${circleEmptyMessage()}</p>
+      <p class="text-4xl mb-3" aria-hidden="true">👥</p>
+      <p class="font-medium text-zinc-300">${escapeHtml(t('circleEmptyTitle', 'Your circle is empty'))}</p>
+      <p class="mt-2 text-sm text-zinc-500 max-w-sm mx-auto">${escapeHtml(circleEmptyMessage())}</p>
       <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
         <button type="button" id="circle-empty-witness"
           class="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm font-semibold text-amber-300 hover:bg-amber-500/20 active:scale-95">
-          🛡️ Find verified voices
+          <span aria-hidden="true">🛡️</span> ${escapeHtml(t('findVerifiedVoicesBtn', 'Find verified voices'))}
         </button>
         <button type="button" id="circle-empty-phone"
           class="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-200 hover:bg-zinc-700 active:scale-95">
-          📱 Verify phone
+          <span aria-hidden="true">📱</span> ${escapeHtml(t('verifyPhoneBtn', 'Verify phone'))}
         </button>
       </div>
     </div>`;
@@ -232,16 +248,6 @@ export function renderCircleListEmpty() {
 
 // ====================== WITNESS PEOPLE GRID ======================
 
-function escapeHtml(str) {
-  if (!str) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
-
 function renderWitnessGrid(people) {
   const grid = document.getElementById('verified-witnesses-grid');
   if (!grid) return;
@@ -249,17 +255,17 @@ function renderWitnessGrid(people) {
   if (people.length === 0) {
     grid.innerHTML = `
       <div class="col-span-full py-16 text-center text-zinc-500">
-        <p class="text-4xl mb-3">🛡️</p>
-        <p class="font-medium text-zinc-300">No verified voices found yet.</p>
-        <p class="text-sm mt-1 text-zinc-500">Be the first to complete Higher Trust or phone verification.</p>
+        <p class="text-4xl mb-3" aria-hidden="true">🛡️</p>
+        <p class="font-medium text-zinc-300">${escapeHtml(t('noVerifiedVoicesFoundTitle', 'No verified voices found yet.'))}</p>
+        <p class="text-sm mt-1 text-zinc-500">${escapeHtml(t('noVerifiedVoicesFoundSubtitle', 'Be the first to complete Higher Trust or phone verification.'))}</p>
         <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
           <button type="button" id="people-empty-phone"
             class="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-sm font-semibold text-emerald-300 hover:bg-emerald-500/20 active:scale-95">
-            📱 Verify phone → Citizen Circle
+            <span aria-hidden="true">📱</span> ${escapeHtml(t('verifyPhoneCitizenCircleBtn', 'Verify phone → Citizen Circle'))}
           </button>
           <button type="button" id="people-empty-square"
             class="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-200 hover:bg-zinc-700 active:scale-95">
-            🗣️ Go to the Square
+            <span aria-hidden="true">🗣️</span> ${escapeHtml(t('goToSquareBtn', 'Go to the Square'))}
           </button>
         </div>
       </div>`;
@@ -279,6 +285,14 @@ function renderWitnessGrid(people) {
     return;
   }
 
+  const higherTrustBadge = escapeHtml(t('higherTrustBadgeLabel', 'Higher Trust'));
+  const phoneBadge = escapeHtml(t('phoneBadgeLabel', 'Phone'));
+  const repLabel = escapeHtml(t('repShortLabel', 'Rep'));
+  const followingLabel = escapeHtml(t('followingBtnLabel', 'Following'));
+  const followLabel = escapeHtml(t('followBtnLabel', 'Follow'));
+  const trustedLabel = escapeHtml(t('trustedBtnLabel', 'Trusted'));
+  const trustLabel = escapeHtml(t('trustBtnLabel', 'Trust'));
+
   grid.innerHTML = people
     .map(
       (p) => `
@@ -289,7 +303,7 @@ function renderWitnessGrid(people) {
           ${
             p.photoURL
               ? `<img src="${escapeHtml(p.photoURL)}" alt="" class="h-full w-full object-cover" loading="lazy">`
-              : '🛡️'
+              : '<span aria-hidden="true">🛡️</span>'
           }
         </div>
         <div class="min-w-0 flex-1">
@@ -297,13 +311,13 @@ function renderWitnessGrid(people) {
             <h3 class="font-semibold text-white truncate">${escapeHtml(p.displayName)}</h3>
             ${
               p.zkVerified
-                ? `<span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-400">Higher Trust</span>`
+                ? `<span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-400">${higherTrustBadge}</span>`
                 : p.isPhoneVerified
-                  ? `<span class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-400">Phone</span>`
+                  ? `<span class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-400">${phoneBadge}</span>`
                   : ''
             }
           </div>
-          <p class="mt-1 text-xs text-zinc-400">Rep: ${p.reputation ?? 0}</p>
+          <p class="mt-1 text-xs text-zinc-400">${repLabel}: ${Number(p.reputation ?? 0)}</p>
           ${p.bio ? `<p class="mt-2 text-sm text-zinc-300 line-clamp-2">${escapeHtml(p.bio)}</p>` : ''}
           ${
             p.uid && auth.currentUser && p.uid !== auth.currentUser.uid
@@ -311,12 +325,12 @@ function renderWitnessGrid(people) {
                    <button type="button"
                      class="circle-follow-btn rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-[11px] font-medium text-zinc-300 hover:border-emerald-500/50 hover:text-emerald-400"
                      data-action="follow" data-uid="${escapeHtml(p.uid)}">
-                     ${isInCircle(p.uid) ? 'Following' : 'Follow'}
+                     ${isInCircle(p.uid) ? followingLabel : followLabel}
                    </button>
                    <button type="button"
                      class="circle-trust-btn rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-[11px] font-medium text-zinc-300 hover:border-amber-500/50 hover:text-amber-400"
                      data-action="trust" data-uid="${escapeHtml(p.uid)}">
-                     ${isTrusted(p.uid) ? 'Trusted' : 'Trust'}
+                     ${isTrusted(p.uid) ? trustedLabel : trustLabel}
                    </button>
                  </div>`
               : ''
@@ -340,7 +354,9 @@ function renderWitnessGrid(people) {
       const already = isInCircle(target);
       const ok = already ? await unfollowUser(target) : await followUser(target);
       if (ok) {
-        btn.textContent = isInCircle(target) ? 'Following' : 'Follow';
+        btn.textContent = isInCircle(target)
+          ? t('followingBtnLabel', 'Following')
+          : t('followBtnLabel', 'Follow');
       }
       btn.disabled = false;
     });
@@ -359,7 +375,9 @@ function renderWitnessGrid(people) {
       const already = isTrusted(target);
       const ok = already ? await untrustUser(target) : await trustUser(target);
       if (ok) {
-        btn.textContent = isTrusted(target) ? 'Trusted' : 'Trust';
+        btn.textContent = isTrusted(target)
+          ? t('trustedBtnLabel', 'Trusted')
+          : t('trustBtnLabel', 'Trust');
       }
       btn.disabled = false;
     });
@@ -371,6 +389,7 @@ function renderWitnessGrid(people) {
  * @param {'all'|'zk'|'phone'} filter
  */
 export async function loadVerifiedWitnesses(filter = 'all') {
+  _lastWitnessFilter = filter;
   const grid = document.getElementById('verified-witnesses-grid');
   if (!grid) {
     console.warn('[Witness] #verified-witnesses-grid not found');
@@ -379,8 +398,8 @@ export async function loadVerifiedWitnesses(filter = 'all') {
 
   grid.innerHTML = `
     <div class="col-span-full py-16 text-center text-zinc-500">
-      <div class="animate-pulse text-4xl mb-3">🛡️</div>
-      <p>Loading verified voices…</p>
+      <div class="animate-pulse text-4xl mb-3" aria-hidden="true">🛡️</div>
+      <p>${escapeHtml(t('loadingVerifiedVoicesText', 'Loading verified voices…'))}</p>
     </div>`;
 
   try {
@@ -389,6 +408,7 @@ export async function loadVerifiedWitnesses(filter = 'all') {
 
   try {
     let people = [];
+    const anonName = t('anonymousWitnessLabel', 'Anonymous Witness');
 
     if (filter === 'all' || filter === 'zk') {
       const zkQ = query(
@@ -401,7 +421,7 @@ export async function loadVerifiedWitnesses(filter = 'all') {
         const d = docSnap.data();
         people.push({
           uid: d.uid || docSnap.id,
-          displayName: d.displayName || d.name || 'Anonymous Witness',
+          displayName: d.displayName || d.name || anonName,
           photoURL: d.photoURL || null,
           reputation: d.reputation || 0,
           zkVerified: true,
@@ -424,7 +444,7 @@ export async function loadVerifiedWitnesses(filter = 'all') {
         if (people.some((p) => p.uid === id)) return;
         people.push({
           uid: id,
-          displayName: d.displayName || d.name || 'Anonymous Witness',
+          displayName: d.displayName || d.name || anonName,
           photoURL: d.photoURL || null,
           reputation: d.reputation || 0,
           zkVerified: !!d.zkVerified,
@@ -440,11 +460,25 @@ export async function loadVerifiedWitnesses(filter = 'all') {
     console.error('[Witness] Failed to load people:', err);
     grid.innerHTML = `
       <div class="col-span-full py-16 text-center text-zinc-500">
-        <p class="text-4xl mb-3">🛡️</p>
-        <p>Could not load verified voices right now.</p>
-        <p class="text-xs mt-2 text-zinc-600">Check console / Firestore indexes or rules.</p>
+        <p class="text-4xl mb-3" aria-hidden="true">🛡️</p>
+        <p>${escapeHtml(t('couldNotLoadVerifiedVoicesText', 'Could not load verified voices right now.'))}</p>
+        <p class="text-xs mt-2 text-zinc-600">${escapeHtml(t('checkIndexesOrRulesHint', 'Check console / Firestore indexes or rules.'))}</p>
       </div>`;
   }
+}
+
+if (typeof window !== 'undefined' && !window.__vwCircleLangWired) {
+  window.__vwCircleLangWired = true;
+  window.addEventListener('languageChanged', () => {
+    applyTranslations();
+    const list = document.getElementById('circle-list');
+    if (list && list.querySelector('#circle-empty-witness')) {
+      renderCircleListEmpty();
+    }
+    if (document.getElementById('verified-witnesses-grid')) {
+      loadVerifiedWitnesses(_lastWitnessFilter);
+    }
+  });
 }
 
 window.loadCircle = loadCircle;
