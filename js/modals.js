@@ -2,6 +2,7 @@
 // Central Profile & Settings Modal Controller + Phone Verification UI
 
 import { populateEditProfileForm } from './profile.js';
+import { applyTranslations, t } from './i18n.js';
 
 function showModal(id) {
   const modal = document.getElementById(id);
@@ -79,6 +80,17 @@ function showPhoneStep2() {
   if (step2) step2.classList.remove('hidden');
 }
 
+function refreshPhoneButtonLabels() {
+  const sendBtn = document.getElementById('send-otp-btn');
+  const verifyBtn = document.getElementById('verify-otp-btn');
+  if (sendBtn && !sendBtn.disabled) {
+    sendBtn.textContent = t('sendVerificationCodeBtn', 'Send Verification Code');
+  }
+  if (verifyBtn && !verifyBtn.disabled) {
+    verifyBtn.textContent = t('verifyAndUnlockCitizenCircleBtn', 'Verify & Unlock Citizen Circle');
+  }
+}
+
 function setupPhoneVerificationUI() {
   const sendBtn = document.getElementById('send-otp-btn');
   const verifyBtn = document.getElementById('verify-otp-btn');
@@ -87,11 +99,13 @@ function setupPhoneVerificationUI() {
   sendBtn?.addEventListener('click', async () => {
     const phone = document.getElementById('phone-input')?.value?.trim();
     if (!phone) {
-      if (typeof showToast === 'function') showToast('Please enter a phone number', 'error');
+      if (typeof showToast === 'function') {
+        showToast(t('pleaseEnterPhoneNumberToast', 'Please enter a phone number'), 'error');
+      }
       return;
     }
     sendBtn.disabled = true;
-    sendBtn.textContent = 'Sending...';
+    sendBtn.textContent = t('sendingCodeBtnLabel', 'Sending...');
     try {
       const success = await window.sendPhoneVerification?.(phone);
       if (success) showPhoneStep2();
@@ -99,25 +113,27 @@ function setupPhoneVerificationUI() {
       console.error(err);
     } finally {
       sendBtn.disabled = false;
-      sendBtn.textContent = 'Send Verification Code';
+      sendBtn.textContent = t('sendVerificationCodeBtn', 'Send Verification Code');
     }
   });
 
   verifyBtn?.addEventListener('click', async () => {
     const code = document.getElementById('otp-input')?.value?.trim();
     if (!code || code.length !== 6) {
-      if (typeof showToast === 'function') showToast('Enter the 6-digit code', 'error');
+      if (typeof showToast === 'function') {
+        showToast(t('enterSixDigitCodeToast', 'Enter the 6-digit code'), 'error');
+      }
       return;
     }
     verifyBtn.disabled = true;
-    verifyBtn.textContent = 'Verifying...';
+    verifyBtn.textContent = t('verifyingCodeBtnLabel', 'Verifying...');
     try {
       await window.verifyPhoneCode?.(code);
     } catch (err) {
       console.error(err);
     } finally {
       verifyBtn.disabled = false;
-      verifyBtn.textContent = 'Verify & Unlock Citizen Circle';
+      verifyBtn.textContent = t('verifyAndUnlockCitizenCircleBtn', 'Verify & Unlock Citizen Circle');
     }
   });
 
@@ -133,7 +149,7 @@ export function initProfileModals() {
   document.getElementById('closeSettingsBtn')?.addEventListener('click', closeSettings);
   document.getElementById('closePhoneVerificationBtn')?.addEventListener('click', closePhoneVerification);
 
-  ['profileModal', 'editProfileModal', 'settingsModal', 'phoneVerificationModal'].forEach(id => {
+  ['profileModal', 'editProfileModal', 'settingsModal', 'phoneVerificationModal'].forEach((id) => {
     document.getElementById(id)?.addEventListener('click', (e) => {
       if (e.target.id === id) {
         if (id === 'profileModal') closeProfile();
@@ -167,6 +183,14 @@ export function initProfileModals() {
     e.preventDefault();
     openSettings();
   });
+
+  if (!window.__vwModalsLangWired) {
+    window.__vwModalsLangWired = true;
+    window.addEventListener('languageChanged', () => {
+      applyTranslations();
+      refreshPhoneButtonLabels();
+    });
+  }
 
   setupPhoneVerificationUI();
   console.log('✅ Profile + Phone modals initialized');
