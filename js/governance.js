@@ -1,7 +1,7 @@
 /**
  * js/governance.js
  * Governance, Synthetic Media Reports, Multi-Sig Attestation & Steward Consensus Engine.
- * 
+ *
  * - Multi-sig attestation + Batch 5 testimony challenge / dispute flow.
  * - Flagging with explicit "Suspected synthetic / deceptive deepfake" category.
  * - Steward consensus voting & quorum execution for removals/bans.
@@ -28,6 +28,7 @@ import { showToast } from './utils.js';
 import { logAuditEvent, logSecurityAudit } from './audit.js';
 import { assertStewardAuthority, isHumanSteward } from './rbac.js';
 import { createModerationAppeal } from './dao.js';
+import { applyTranslations, t } from './i18n.js';
 
 /* ==========================================================================
    CONFIG & CONSTANTS
@@ -57,7 +58,10 @@ export const REPORT_CATEGORIES = {
  */
 export async function submitMultiSigAttestation(testimonyId, proofData) {
   if (!auth.currentUser) {
-    showToast('You must be logged in to sign multi-sig attestations.', 'error');
+    showToast(
+      t('loginRequiredMultisigToast', 'You must be logged in to sign multi-sig attestations.'),
+      'error'
+    );
     return false;
   }
 
@@ -83,11 +87,17 @@ export async function submitMultiSigAttestation(testimonyId, proofData) {
       proofType: attestationRecord.proofType,
     });
 
-    showToast('✅ Multi-Sig attestation anchored to witness pool!', 'success');
+    showToast(
+      t('multisigAttestationAnchoredToast', '✅ Multi-Sig attestation anchored to witness pool!'),
+      'success'
+    );
     return true;
   } catch (error) {
     console.error('Multi-Sig attestation error:', error);
-    showToast('Failed to submit multi-sig attestation.', 'error');
+    showToast(
+      t('multisigAttestationFailedToast', 'Failed to submit multi-sig attestation.'),
+      'error'
+    );
     return false;
   }
 }
@@ -122,27 +132,29 @@ export function evaluateMultiSigStatus(testimonyData) {
 /**
  * Flag a testimony with a specific report category
  */
-export async function reportTestimony(testimonyId, category, reasonDetails = "") {
+export async function reportTestimony(testimonyId, category, reasonDetails = '') {
   const user = auth.currentUser;
   if (!user) {
-    showToast("Sign in required to submit a report", "error");
-    throw new Error("Unauthenticated");
+    showToast(t('signInRequiredReportToast', 'Sign in required to submit a report'), 'error');
+    throw new Error('Unauthenticated');
   }
 
   if (!Object.values(REPORT_CATEGORIES).includes(category)) {
-    showToast("Invalid report category", "error");
-    throw new Error("Invalid category");
+    showToast(t('invalidReportCategoryToast', 'Invalid report category'), 'error');
+    throw new Error('Invalid category');
   }
 
-  const existing = await getDocs(query(
-    collection(db, REPORTS_COLLECTION),
-    where("testimonyId", "==", testimonyId),
-    where("reporterId", "==", user.uid),
-    where("status", "==", "pending")
-  ));
+  const existing = await getDocs(
+    query(
+      collection(db, REPORTS_COLLECTION),
+      where('testimonyId', '==', testimonyId),
+      where('reporterId', '==', user.uid),
+      where('status', '==', 'pending')
+    )
+  );
 
   if (!existing.empty) {
-    showToast("You have already reported this content", "info");
+    showToast(t('alreadyReportedContentToast', 'You have already reported this content'), 'info');
     return null;
   }
 
@@ -172,7 +184,7 @@ export async function reportTestimony(testimonyId, category, reasonDetails = "")
     details: { category, reporterId: user.uid }
   });
 
-  showToast("Report submitted to Human Steward Panel", "success");
+  showToast(t('reportSubmittedStewardToast', 'Report submitted to Human Steward Panel'), 'success');
   return docRef.id;
 }
 
@@ -182,36 +194,42 @@ export async function reportTestimony(testimonyId, category, reasonDetails = "")
 export async function fetchModerationQueue(max = 20) {
   const q = query(
     collection(db, TESTIMONIES_COLLECTION),
-    where("moderationStatus", "==", "pending_steward_review"),
-    orderBy("flagCount", "desc"),
+    where('moderationStatus', '==', 'pending_steward_review'),
+    orderBy('flagCount', 'desc'),
     limit(max)
   );
 
   const snapshot = await getDocs(q);
-  return snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+  return snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
 }
 
 /**
  * Record a steward's consensus vote on a flagged item.
  */
-export async function submitStewardVote(testimonyId, voteAction, notes = "") {
+export async function submitStewardVote(testimonyId, voteAction, notes = '') {
   const user = auth.currentUser;
-  if (!user) throw new Error("Unauthenticated");
-  
+  if (!user) throw new Error('Unauthenticated');
+
   const stewardStatus = await isHumanSteward();
   if (!stewardStatus) {
-    showToast("Reviewers can vote; final action requires Steward authority", "info");
+    showToast(
+      t(
+        'reviewersCanVoteStewardFinalToast',
+        'Reviewers can vote; final action requires Steward authority'
+      ),
+      'info'
+    );
   }
 
   const testimonyRef = doc(db, TESTIMONIES_COLLECTION, testimonyId);
   const testimonySnap = await getDoc(testimonyRef);
-  if (!testimonySnap.exists()) throw new Error("Testimony not found");
+  if (!testimonySnap.exists()) throw new Error(t('testimonyNotFoundError', 'Testimony not found'));
 
   const testimony = testimonySnap.data();
   const currentVotes = testimony.stewardVotes || [];
 
-  if (currentVotes.some(v => v.stewardId === user.uid)) {
-    showToast("You have already recorded your vote on this item", "info");
+  if (currentVotes.some((v) => v.stewardId === user.uid)) {
+    showToast(t('alreadyVotedItemToast', 'You have already recorded your vote on this item'), 'info');
     return;
   }
 
@@ -225,9 +243,11 @@ export async function submitStewardVote(testimonyId, voteAction, notes = "") {
   const updatedVotes = [...currentVotes, newVote];
   const updatePayload = { stewardVotes: updatedVotes };
 
-  const removalVotes = updatedVotes.filter(v => v.action === 'remove_content' || v.action === 'ban_author').length;
-  const labelVotes = updatedVotes.filter(v => v.action === 'label_synthetic').length;
-  const approveVotes = updatedVotes.filter(v => v.action === 'approve_keep').length;
+  const removalVotes = updatedVotes.filter(
+    (v) => v.action === 'remove_content' || v.action === 'ban_author'
+  ).length;
+  const labelVotes = updatedVotes.filter((v) => v.action === 'label_synthetic').length;
+  const approveVotes = updatedVotes.filter((v) => v.action === 'approve_keep').length;
 
   let decisionReached = null;
 
@@ -258,9 +278,17 @@ export async function submitStewardVote(testimonyId, voteAction, notes = "") {
       actionTaken: decisionReached,
       details: { removalVotes, labelVotes, approveVotes, totalVotes: updatedVotes.length }
     });
-    showToast(`Consensus reached: ${decisionReached}`, "success");
+    showToast(
+      t('stewardConsensusReachedToast', 'Consensus reached: {decision}', {
+        decision: decisionReached
+      }),
+      'success'
+    );
   } else {
-    showToast("Vote recorded. Awaiting consensus quorum.", "info");
+    showToast(
+      t('voteRecordedAwaitingQuorumToast', 'Vote recorded. Awaiting consensus quorum.'),
+      'info'
+    );
   }
 }
 
@@ -278,16 +306,21 @@ export async function escalateModerationToDAO({
   originalDecision = 'removed'
 }) {
   if (!auth.currentUser) {
-    showToast('Sign in to open a DAO appeal', 'error');
+    showToast(t('signInOpenDaoAppealToast', 'Sign in to open a DAO appeal'), 'error');
     return null;
   }
   if (!testimonyId) {
-    showToast('Missing post id', 'error');
+    showToast(t('missingPostIdToast', 'Missing post id'), 'error');
     return null;
   }
   const why = (reason || '').trim();
-  if (why.length < 20) {
-    showToast('Explain the appeal (at least 20 characters)', 'error');
+  if (why.length < MIN_CHALLENGE_REASON_LENGTH) {
+    showToast(
+      t('explainAppealMinCharsToast', 'Explain the appeal (at least {min} characters)', {
+        min: MIN_CHALLENGE_REASON_LENGTH
+      }),
+      'error'
+    );
     return null;
   }
 
@@ -298,7 +331,10 @@ export async function escalateModerationToDAO({
   );
 
   if (proposalId) {
-    showToast('Appeal opened in DAO — community can vote FOR/AGAINST', 'success');
+    showToast(
+      t('appealOpenedDaoToast', 'Appeal opened in DAO — community can vote FOR/AGAINST'),
+      'success'
+    );
   }
   return proposalId;
 }
@@ -309,19 +345,23 @@ export async function escalateModerationToDAO({
 
 export async function openTestimonyChallenge(testimonyId, reason) {
   if (!auth.currentUser) {
-    showToast('Sign in to challenge a report.', 'error');
+    showToast(t('signInChallengeReportToast', 'Sign in to challenge a report.'), 'error');
     return null;
   }
 
   if (!testimonyId || typeof testimonyId !== 'string') {
-    showToast('Invalid testimony.', 'error');
+    showToast(t('invalidTestimonyToast', 'Invalid testimony.'), 'error');
     return null;
   }
 
   const reasonClean = (reason || '').trim();
   if (reasonClean.length < MIN_CHALLENGE_REASON_LENGTH) {
     showToast(
-      `Please explain the challenge (at least ${MIN_CHALLENGE_REASON_LENGTH} characters).`,
+      t(
+        'explainChallengeMinCharsToast',
+        'Please explain the challenge (at least {min} characters).',
+        { min: MIN_CHALLENGE_REASON_LENGTH }
+      ),
       'error'
     );
     return null;
@@ -332,13 +372,13 @@ export async function openTestimonyChallenge(testimonyId, reason) {
     const testimonySnap = await getDoc(testimonyRef);
 
     if (!testimonySnap.exists()) {
-      showToast('Testimony not found.', 'error');
+      showToast(t('testimonyNotFoundToast', 'Testimony not found.'), 'error');
       return null;
     }
 
     const tData = testimonySnap.data();
     if (tData.authorId && tData.authorId === auth.currentUser.uid) {
-      showToast('You cannot challenge your own report.', 'error');
+      showToast(t('cannotChallengeOwnReportToast', 'You cannot challenge your own report.'), 'error');
       return null;
     }
 
@@ -364,11 +404,11 @@ export async function openTestimonyChallenge(testimonyId, reason) {
       challengerId: auth.currentUser.uid,
     });
 
-    showToast('Challenge submitted for review.', 'success');
+    showToast(t('challengeSubmittedReviewToast', 'Challenge submitted for review.'), 'success');
     return ref.id;
   } catch (error) {
     console.error('openTestimonyChallenge error:', error);
-    showToast('Failed to submit challenge.', 'error');
+    showToast(t('failedSubmitChallengeToast', 'Failed to submit challenge.'), 'error');
     return null;
   }
 }
@@ -379,12 +419,12 @@ export async function resolveTestimonyChallenge(
   note = ''
 ) {
   if (!auth.currentUser) {
-    showToast('Sign in required.', 'error');
+    showToast(t('signInRequiredShortToast', 'Sign in required.'), 'error');
     return false;
   }
 
   if (!['UPHELD', 'REJECTED'].includes(resolution)) {
-    showToast('Invalid resolution.', 'error');
+    showToast(t('invalidResolutionToast', 'Invalid resolution.'), 'error');
     return false;
   }
 
@@ -393,13 +433,13 @@ export async function resolveTestimonyChallenge(
     const snap = await getDoc(disputeRef);
 
     if (!snap.exists()) {
-      showToast('Dispute not found.', 'error');
+      showToast(t('disputeNotFoundToast', 'Dispute not found.'), 'error');
       return false;
     }
 
     const data = snap.data();
     if (data.status !== 'OPEN' && data.status !== 'PENDING') {
-      showToast('Dispute already resolved.', 'error');
+      showToast(t('disputeAlreadyResolvedToast', 'Dispute already resolved.'), 'error');
       return false;
     }
 
@@ -420,11 +460,14 @@ export async function resolveTestimonyChallenge(
       challengerId: data.challengerId || null,
     });
 
-    showToast(`Dispute marked ${resolution}.`, 'success');
+    showToast(
+      t('disputeMarkedResolutionToast', 'Dispute marked {resolution}.', { resolution }),
+      'success'
+    );
     return true;
   } catch (error) {
     console.error('resolveTestimonyChallenge error:', error);
-    showToast('Failed to resolve dispute.', 'error');
+    showToast(t('failedResolveDisputeToast', 'Failed to resolve dispute.'), 'error');
     return false;
   }
 }
@@ -441,12 +484,15 @@ export function setupChallengeModalListeners() {
     const submitBtn = challengeForm.querySelector('button[type="submit"]');
 
     if (!testimonyId || !reasonInput) {
-      showToast('Please provide a reason for the challenge.', 'error');
+      showToast(
+        t('provideChallengeReasonToast', 'Please provide a reason for the challenge.'),
+        'error'
+      );
       return;
     }
 
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Submitting Challenge...';
+    submitBtn.textContent = t('submittingChallengeBtnLabel', 'Submitting Challenge...');
 
     try {
       const disputeId = await openTestimonyChallenge(testimonyId, reasonInput);
@@ -455,15 +501,18 @@ export function setupChallengeModalListeners() {
         challengeForm.reset();
         const modal = document.getElementById('challenge-modal');
         if (modal) modal.style.display = 'none';
-        
-        showToast('Challenge successfully registered in transparency ledger.', 'success');
+
+        showToast(
+          t('challengeRegisteredLedgerToast', 'Challenge successfully registered in transparency ledger.'),
+          'success'
+        );
       }
     } catch (err) {
       console.error('UI Challenge Error:', err);
-      showToast('Failed to submit challenge.', 'error');
+      showToast(t('failedSubmitChallengeToast', 'Failed to submit challenge.'), 'error');
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Submit Challenge';
+      submitBtn.textContent = t('submitChallengeBtnLabel', 'Submit Challenge');
     }
   });
 }
@@ -473,10 +522,16 @@ export function setupEscalateDaoButton() {
   if (!escalateBtn) return;
 
   escalateBtn.addEventListener('click', async () => {
-    const testimonyId = escalateBtn.dataset.testimonyId || prompt('Enter Post ID to escalate:') || '';
+    const testimonyId =
+      escalateBtn.dataset.testimonyId ||
+      prompt(t('enterPostIdEscalatePrompt', 'Enter Post ID to escalate:')) ||
+      '';
     if (!testimonyId) return;
 
-    const reason = prompt('Why should the community review this decision?') || '';
+    const reason =
+      prompt(
+        t('whyCommunityReviewPrompt', 'Why should the community review this decision?')
+      ) || '';
     await escalateModerationToDAO({
       testimonyId,
       reason,
@@ -490,6 +545,18 @@ if (typeof window !== 'undefined') {
     setupChallengeModalListeners();
     setupEscalateDaoButton();
   });
+
+  if (!window.__vwGovernanceLangWired) {
+    window.__vwGovernanceLangWired = true;
+    window.addEventListener('languageChanged', () => {
+      applyTranslations();
+      const challengeForm = document.getElementById('testimony-challenge-form');
+      const submitBtn = challengeForm?.querySelector('button[type="submit"]');
+      if (submitBtn && !submitBtn.disabled) {
+        submitBtn.textContent = t('submitChallengeBtnLabel', 'Submit Challenge');
+      }
+    });
+  }
 }
 
 export async function listRecentDisputes(limitCount = 25) {
