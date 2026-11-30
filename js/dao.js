@@ -36,6 +36,7 @@ import {
 import { generateRigorousProof } from './zk-crypto.js';
 import { logSecurityAudit } from './audit.js';
 import { generateZKProofAsync } from './zk-client.js';
+import { applyTranslations, t } from './i18n.js';
 
 // ====================== CONSTANTS ======================
 
@@ -71,24 +72,30 @@ function friendlyCallableError(err) {
   const code = err?.code || '';
   const msg = (err?.message || '').replace(/^Firebase:\s*/i, '').trim();
   if (code.includes('unauthenticated') || /sign in/i.test(msg)) {
-    return 'Sign in required to vote';
+    return t('daoSignInRequiredVoteMsg', 'Sign in required to vote');
   }
   if (code.includes('already-exists') || /already voted/i.test(msg)) {
-    return 'You already voted this direction on this proposal';
+    return t(
+      'daoAlreadyVotedDirectionMsg',
+      'You already voted this direction on this proposal'
+    );
   }
   if (code.includes('resource-exhausted') || /budget/i.test(msg)) {
-    return 'Voting budget exceeded (max 25 points this period)';
+    return t(
+      'daoBudgetExceededMsg',
+      'Voting budget exceeded (max 25 points this period)'
+    );
   }
   if (code.includes('permission-denied') || /banned|phone|reputation/i.test(msg)) {
-    return msg || 'Not allowed to vote';
+    return msg || t('daoNotAllowedVoteMsg', 'Not allowed to vote');
   }
   if (code.includes('failed-precondition') || /closed/i.test(msg)) {
-    return 'This proposal is closed';
+    return t('daoProposalClosedMsg', 'This proposal is closed');
   }
   if (code.includes('not-found')) {
-    return 'Proposal or profile not found';
+    return t('daoProposalNotFoundMsg', 'Proposal or profile not found');
   }
-  return msg || 'Vote failed. Please try again.';
+  return msg || t('daoVoteFailedRetryMsg', 'Vote failed. Please try again.');
 }
 
 // ====================== REPUTATION HELPERS ======================
@@ -124,7 +131,7 @@ async function awardGovernanceRep(points = 5) {
       lastGovernanceAction: serverTimestamp()
     });
   } catch (e) {
-    console.warn('Governance reputation update failed (may be server-only):', e);
+    console.warn('Governance reputation update failed (may be server-only by rules):', e);
   }
 }
 
@@ -141,7 +148,7 @@ export async function getUserGovernancePower() {
     spentBudget: 0,
     budgetPeriod: currentBudgetPeriodKey(),
     votingWeight: 1,
-    tierName: 'Citizen',
+    tierName: t('tierCitizenLabel', 'Citizen'),
     canPropose: false,
     isSignedIn: false
   };
@@ -176,11 +183,13 @@ export async function getUserGovernancePower() {
         ? Math.max(0, remainingFromField)
         : Math.max(0, MAX_VOTING_BUDGET_POINTS - spent);
 
-    let tierName = 'Citizen';
-    if (tier === TIERS.WITNESS_CIRCLE) tierName = 'Witness Circle';
-    else if (tier === TIERS.CITIZEN_CIRCLE) tierName = 'Citizen Circle';
-    else if (userData.tier === 'steward' || userData.role === 'steward') {
-      tierName = 'Steward';
+    let tierName = t('tierCitizenLabel', 'Citizen');
+    if (tier === TIERS.WITNESS_CIRCLE) {
+      tierName = t('tierWitnessCircleLabel', 'Witness Circle');
+    } else if (tier === TIERS.CITIZEN_CIRCLE) {
+      tierName = t('tierCitizenCircleLabel', 'Citizen Circle');
+    } else if (userData.tier === 'steward' || userData.role === 'steward') {
+      tierName = t('tierStewardLabel', 'Steward');
     }
 
     const canPropose =
@@ -208,22 +217,22 @@ export async function getUserGovernancePower() {
 
 export async function createDAOProposal(title, description, category = 'governance') {
   if (!auth.currentUser) {
-    showToast('Sign in required to initiate proposals', 'error');
+    showToast(t('daoSignInProposeToast', 'Sign in required to initiate proposals'), 'error');
     return null;
   }
 
   const cleanTitle = String(title || '').trim();
   const cleanDesc = String(description || '').trim();
   if (!cleanTitle || !cleanDesc) {
-    showToast('Title and description required', 'error');
+    showToast(t('daoTitleDescRequiredToast', 'Title and description required'), 'error');
     return null;
   }
   if (cleanTitle.length > 120) {
-    showToast('Title too long (max 120)', 'error');
+    showToast(t('daoTitleTooLongToast', 'Title too long (max 120)'), 'error');
     return null;
   }
   if (cleanDesc.length > 800) {
-    showToast('Description too long (max 800)', 'error');
+    showToast(t('daoDescTooLongToast', 'Description too long (max 800)'), 'error');
     return null;
   }
 
@@ -239,7 +248,10 @@ export async function createDAOProposal(title, description, category = 'governan
 
     if (!canCreate) {
       showToast(
-        'Only Witness Circle members or authorized Stewards can create proposals',
+        t(
+          'daoWitnessOrStewardProposeOnlyToast',
+          'Only Witness Circle members or authorized Stewards can create proposals'
+        ),
         'error'
       );
       return null;
@@ -250,7 +262,8 @@ export async function createDAOProposal(title, description, category = 'governan
       description: cleanDesc,
       category: category || 'governance',
       createdBy: auth.currentUser.uid,
-      creatorDisplayName: auth.currentUser.displayName || 'Anonymous Witness',
+      creatorDisplayName:
+        auth.currentUser.displayName || t('anonymousWitnessLabel', 'Anonymous Witness'),
       creatorRole: userData.role || 'citizen',
       createdAt: serverTimestamp(),
       status: 'active',
@@ -271,11 +284,11 @@ export async function createDAOProposal(title, description, category = 'governan
       });
     } catch (_) {}
 
-    showToast('✅ Proposal submitted to the people', 'success');
+    showToast(t('daoProposalSubmittedToast', '✅ Proposal submitted to the people'), 'success');
     return proposalRef.id;
   } catch (e) {
     console.error('Proposal creation error:', e);
-    showToast('Failed to create proposal', 'error');
+    showToast(t('daoCreateProposalFailedToast', 'Failed to create proposal'), 'error');
     return null;
   }
 }
@@ -286,16 +299,19 @@ export async function createModerationAppeal(
   originalDecision = 'purged'
 ) {
   if (!auth.currentUser) {
-    showToast('Sign in required to file an appeal', 'error');
+    showToast(t('daoSignInAppealToast', 'Sign in required to file an appeal'), 'error');
     return null;
   }
   if (!postId || !String(reason || '').trim()) {
-    showToast('Post and reason required for appeal', 'error');
+    showToast(t('daoPostReasonAppealRequiredToast', 'Post and reason required for appeal'), 'error');
     return null;
   }
 
   const shortId = String(postId).substring(0, 8);
-  const title = `Appeal: ${String(originalDecision).toUpperCase()} decision on post ${shortId}…`;
+  const title = t('daoAppealProposalTitle', 'Appeal: {decision} decision on post {shortId}…', {
+    decision: String(originalDecision).toUpperCase(),
+    shortId
+  });
   const description =
     `Community appeal against moderation decision.\n\n` +
     `Original Decision: ${originalDecision}\n` +
@@ -334,7 +350,7 @@ export async function castQuadraticVote(
   proofContext = {}
 ) {
   if (!auth.currentUser) {
-    showToast('Sign in required to cast votes', 'error');
+    showToast(t('daoSignInCastVotesToast', 'Sign in required to cast votes'), 'error');
     return null;
   }
 
@@ -344,15 +360,18 @@ export async function castQuadraticVote(
     s < MIN_VOTE_STRENGTH ||
     s > MAX_VOTE_STRENGTH
   ) {
-    showToast('Strength must be an integer between 1 and 5', 'error');
+    showToast(
+      t('daoStrengthRangeToast', 'Strength must be an integer between 1 and 5'),
+      'error'
+    );
     return null;
   }
   if (!['for', 'against'].includes(direction)) {
-    showToast('Invalid vote direction', 'error');
+    showToast(t('daoInvalidVoteDirectionToast', 'Invalid vote direction'), 'error');
     return null;
   }
   if (!proposalId || typeof proposalId !== 'string') {
-    showToast('Invalid proposal', 'error');
+    showToast(t('daoInvalidProposalToast', 'Invalid proposal'), 'error');
     return null;
   }
 
@@ -367,8 +386,14 @@ export async function castQuadraticVote(
     });
 
     const data = result.data || {};
+    const costVal = data.cost ?? quadraticCost(s);
+    const powerVal = data.effectiveStrength ?? s;
     showToast(
-      `Voted ${direction.toUpperCase()} • Cost: ${data.cost ?? quadraticCost(s)} • Power: ${data.effectiveStrength ?? s}`,
+      t('daoVoteCastSummaryToast', 'Voted {direction} • Cost: {cost} • Power: {power}', {
+        direction: direction.toUpperCase(),
+        cost: costVal,
+        power: powerVal
+      }),
       'success'
     );
 
@@ -413,7 +438,7 @@ async function castQuadraticVoteClient(
   const userRef = doc(db, 'users', userId);
   const userSnap = await getDoc(userRef);
   if (!userSnap.exists()) {
-    showToast('User profile not found', 'error');
+    showToast(t('daoUserProfileNotFoundToast', 'User profile not found'), 'error');
     return null;
   }
 
@@ -433,7 +458,10 @@ async function castQuadraticVoteClient(
       const hasPermission = await requireCitizenCirclePermission();
       if (!hasPermission) return null;
     } else {
-      showToast('Phone verification or 10+ reputation required to vote', 'error');
+      showToast(
+        t('daoPhoneOrRepRequiredVoteToast', 'Phone verification or 10+ reputation required to vote'),
+        'error'
+      );
       return null;
     }
   }
@@ -441,26 +469,26 @@ async function castQuadraticVoteClient(
   const proposalRef = doc(db, 'dao_proposals', proposalId);
   const proposalSnap = await getDoc(proposalRef);
   if (!proposalSnap.exists()) {
-    showToast('Proposal not found', 'error');
+    showToast(t('daoProposalSingleNotFoundToast', 'Proposal not found'), 'error');
     return null;
   }
 
   const data = proposalSnap.data();
   if (data.status !== 'active') {
-    showToast('This proposal is closed', 'error');
+    showToast(t('daoProposalClosedMsg', 'This proposal is closed'), 'error');
     return null;
   }
 
   const previousVote = data.voteLog?.[userId];
   if (previousVote && previousVote.direction === direction) {
-    showToast('You already voted this direction', 'info');
+    showToast(t('daoAlreadyVotedSameSideToast', 'You already voted this direction'), 'info');
     return null;
   }
 
   const cost = quadraticCost(strength);
   const currentSpent = previousVote?.cost || 0;
   if (currentSpent + cost > MAX_VOTING_BUDGET_POINTS) {
-    showToast('Voting budget exceeded (max 25 points)', 'error');
+    showToast(t('daoBudgetExceededShortToast', 'Voting budget exceeded (max 25 points)'), 'error');
     return null;
   }
 
@@ -521,7 +549,10 @@ async function castQuadraticVoteClient(
   } catch (e) {
     console.error('Client vote write rejected (expected under prod rules):', e);
     showToast(
-      'Vote blocked by security rules. Use Cloud Function in production.',
+      t(
+        'daoVoteBlockedProdRulesToast',
+        'Vote blocked by security rules. Use Cloud Function in production.'
+      ),
       'error'
     );
     return null;
@@ -538,7 +569,11 @@ async function castQuadraticVoteClient(
   } catch (_) {}
 
   showToast(
-    `Voted ${direction.toUpperCase()} • Cost: ${cost} • Power: ${effectiveStrength}`,
+    t('daoVoteCastSummaryToast', 'Voted {direction} • Cost: {cost} • Power: {power}', {
+      direction: direction.toUpperCase(),
+      cost,
+      power: effectiveStrength
+    }),
     'success'
   );
   return { cost, effectiveStrength, fallback: true };
@@ -552,11 +587,11 @@ export async function submitMultiSigAttestation(
   isProposal = false
 ) {
   if (!auth.currentUser) {
-    showToast('Authentication required', 'error');
+    showToast(t('authRequiredToast', 'Authentication required'), 'error');
     return false;
   }
   if (!targetId) {
-    showToast('Invalid target', 'error');
+    showToast(t('invalidTargetToast', 'Invalid target'), 'error');
     return false;
   }
 
@@ -587,11 +622,11 @@ export async function submitMultiSigAttestation(
       });
     } catch (_) {}
 
-    showToast('✅ Multi-Sig attestation sealed', 'success');
+    showToast(t('multisigAttestationSealedToast', '✅ Multi-Sig attestation sealed'), 'success');
     return true;
   } catch (error) {
     console.error('Multi-Sig error:', error);
-    showToast('Failed to submit multi-sig attestation', 'error');
+    showToast(t('multisigAttestationFailedToast', 'Failed to submit multi-sig attestation'), 'error');
     return false;
   }
 }
@@ -608,7 +643,7 @@ export async function handleHighStakesAttestation(
     }
   } catch (err) {
     console.error('High-stakes attestation failed:', err);
-    showToast('High-stakes attestation failed', 'error');
+    showToast(t('highStakesAttestationFailedToast', 'High-stakes attestation failed'), 'error');
   }
   return false;
 }
@@ -618,8 +653,8 @@ export function evaluateMultiSigStatus(entityData) {
   const count = signatures.length;
 
   const hasZkProof = signatures.some((sig) => {
-    const t = (sig.proofType || '').toUpperCase();
-    return t.includes('GROTH16') || t.includes('ZK');
+    const kind = (sig.proofType || '').toUpperCase();
+    return kind.includes('GROTH16') || kind.includes('ZK');
   });
 
   const sealed = count >= MINIMUM_MULTISIG_THRESHOLD && hasZkProof;
@@ -632,27 +667,28 @@ export function evaluateMultiSigStatus(entityData) {
     status: sealed ? 'SEALED_HIGH_STAKES' : 'PENDING_WITNESSES'
   };
 }
+
 // ====================== DISCUSSION / COMMENTS ======================
 
 const commentUnsubscribers = {};
 
 export async function postDAOComment(proposalId, content) {
   if (!auth.currentUser) {
-    showToast('Please sign in to comment', 'error');
+    showToast(t('daoSignInCommentToast', 'Please sign in to comment'), 'error');
     return false;
   }
 
   const trimmed = String(content || '').trim();
   if (!trimmed) {
-    showToast('Comment cannot be empty', 'error');
+    showToast(t('daoCommentEmptyToast', 'Comment cannot be empty'), 'error');
     return false;
   }
   if (trimmed.length > 400) {
-    showToast('Comment too long (max 400 characters)', 'error');
+    showToast(t('daoCommentTooLongToast', 'Comment too long (max 400 characters)'), 'error');
     return false;
   }
   if (!proposalId) {
-    showToast('Invalid proposal', 'error');
+    showToast(t('daoInvalidProposalToast', 'Invalid proposal'), 'error');
     return false;
   }
 
@@ -661,7 +697,7 @@ export async function postDAOComment(proposalId, content) {
       proposalId,
       content: trimmed,
       authorId: auth.currentUser.uid,
-      authorName: auth.currentUser.displayName || 'Anonymous Citizen',
+      authorName: auth.currentUser.displayName || t('anonymousCitizenLabel', 'Anonymous Citizen'),
       createdAt: serverTimestamp()
     });
 
@@ -675,11 +711,11 @@ export async function postDAOComment(proposalId, content) {
     }
 
     await awardGovernanceRep(2);
-    showToast('Comment published', 'success');
+    showToast(t('daoCommentPublishedToast', 'Comment published'), 'success');
     return true;
   } catch (err) {
     console.error('Failed to post comment:', err);
-    showToast('Failed to post comment', 'error');
+    showToast(t('daoCommentFailedToast', 'Failed to post comment'), 'error');
     return false;
   }
 }
@@ -748,7 +784,6 @@ export async function fetchProposals(max = 40) {
     return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
   } catch (e) {
     console.error('Failed to fetch proposals:', e);
-    // Fallback: active-only if composite/index issues
     try {
       return await fetchActiveProposals(max);
     } catch (_) {
@@ -791,11 +826,11 @@ export async function getProposal(proposalId) {
  */
 export async function closeProposal(proposalId, finalStatus = 'closed') {
   if (!auth.currentUser) {
-    showToast('Sign in required', 'error');
+    showToast(t('signInRequiredShortToast', 'Sign in required'), 'error');
     return false;
   }
   if (!proposalId) {
-    showToast('Invalid proposal', 'error');
+    showToast(t('daoInvalidProposalToast', 'Invalid proposal'), 'error');
     return false;
   }
 
@@ -803,18 +838,21 @@ export async function closeProposal(proposalId, finalStatus = 'closed') {
     const isSteward = await hasStewardAccess();
     const proposal = await getProposal(proposalId);
     if (!proposal) {
-      showToast('Proposal not found', 'error');
+      showToast(t('daoProposalSingleNotFoundToast', 'Proposal not found'), 'error');
       return false;
     }
 
     if (proposal.status === 'closed') {
-      showToast('Proposal already closed', 'info');
+      showToast(t('daoProposalAlreadyClosedToast', 'Proposal already closed'), 'info');
       return true;
     }
 
     const isCreator = proposal.createdBy === auth.currentUser.uid;
     if (!isSteward && !isCreator) {
-      showToast('Only Stewards or the creator can close this proposal', 'error');
+      showToast(
+        t('daoOnlyStewardCreatorCloseToast', 'Only Stewards or the creator can close this proposal'),
+        'error'
+      );
       return false;
     }
 
@@ -840,13 +878,15 @@ export async function closeProposal(proposalId, finalStatus = 'closed') {
     } catch (_) {}
 
     showToast(
-      passed ? '✅ Proposal PASSED and closed' : 'Proposal closed (did not pass)',
+      passed
+        ? t('daoProposalPassedClosedToast', '✅ Proposal PASSED and closed')
+        : t('daoProposalClosedDidNotPassToast', 'Proposal closed (did not pass)'),
       'success'
     );
     return true;
   } catch (e) {
     console.error('Close proposal error:', e);
-    showToast('Failed to close proposal', 'error');
+    showToast(t('daoCloseProposalFailedToast', 'Failed to close proposal'), 'error');
     return false;
   }
 }
@@ -895,10 +935,15 @@ export function getProposalDisplayStatus(proposal) {
 }
 
 // ====================== OPTIONAL WINDOW EXPORTS ======================
-// dao.html should import ES modules and wire UI itself.
-// These remain for legacy pages that call window.* helpers.
 
 if (typeof window !== 'undefined') {
+  if (!window.__vwDaoLangWired) {
+    window.__vwDaoLangWired = true;
+    window.addEventListener('languageChanged', () => {
+      applyTranslations();
+    });
+  }
+
   window.submitMultiSigAttestation = submitMultiSigAttestation;
   window.handleHighStakesAttestation = handleHighStakesAttestation;
   window.evaluateMultiSigStatus = evaluateMultiSigStatus;
@@ -914,10 +959,8 @@ if (typeof window !== 'undefined') {
   window.getUserGovernancePower = getUserGovernancePower;
   window.fetchProposals = fetchProposals;
   window.fetchActiveProposals = fetchActiveProposals;
-  // Intentionally NOT exporting window.toggleDiscussion / window.postComment
-  // so dao.html owns discussion UI without duplicate handlers.
 }
 
 export {
-  escapeHTML // re-export if utils already exports; safe if tree-shaken
+  escapeHTML
 };
