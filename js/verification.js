@@ -113,10 +113,10 @@ export async function preloadC2PA() {
 
     if (statusEl) {
       statusEl.innerHTML = `
-        <span aria-hidden="true">⚠️</span> ${escapeHTML(t("c2paCouldNotLoadText", "Content Credentials engine could not load.")) presenter}<br>
+        <span aria-hidden="true">⚠️</span> ${escapeHTML(t("c2paCouldNotLoadText", "Content Credentials engine could not load."))}<br>
         <span style="font-size:0.75rem;">
           ${escapeHTML(t("c2paFallbackHintText", "You can still try verifying — or switch to Ledger / JSON tabs."))}
-        </span>`.replace(" presenter", "");
+        </span>`;
       statusEl.style.color = "#fbbf24";
     }
 
@@ -133,7 +133,6 @@ export async function preloadC2PA() {
     return false;
   }
 }
-
 /**
  * Completely non-blocking modal opener
  * Modal appears instantly, C2PA loads in background
