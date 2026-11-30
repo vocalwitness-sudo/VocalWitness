@@ -1,6 +1,6 @@
 // js/notifications.js - Real-time Notification Listener & Fallback Engine (I18n Modernized)
 import { db, auth } from './firebase-config.js';
-import { t } from './i18n.js';
+import { applyTranslations, t } from './i18n.js';
 import {
   collection,
   query,
@@ -9,17 +9,37 @@ import {
   doc,
   setDoc,
   updateDoc,
-  getDocs,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
 
 let unsubscribeNotifs = null;
 let currentSubscribedUid = null;
 let cachedNotifications = [];
+let lastUnreadCount = 0;
+
+function escapeHTML(str) {
+  if (!str) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+if (typeof window !== "undefined" && !window.__vwNotificationsLangWired) {
+  window.__vwNotificationsLangWired = true;
+  window.addEventListener("languageChanged", () => {
+    applyTranslations();
+    updateNotificationBadge(lastUnreadCount);
+    renderNotificationList(cachedNotifications);
+  });
+}
 
 export function initNotifications(targetUid) {
   if (!targetUid) {
     stopNotificationListener();
+    lastUnreadCount = 0;
     updateNotificationBadge(0);
     renderNotificationList([]);
     return;
@@ -30,6 +50,7 @@ export function initNotifications(targetUid) {
   // GUARD: Ensure user is signed in AND matches targetUid before listening
   if (!currentUser || currentUser.uid !== targetUid) {
     stopNotificationListener();
+    lastUnreadCount = 0;
     updateNotificationBadge(0);
     renderNotificationList([]);
     return;
@@ -37,6 +58,7 @@ export function initNotifications(targetUid) {
 
   // Already active for this user
   if (unsubscribeNotifs && currentSubscribedUid === targetUid) {
+    setupNotificationEventListeners();
     return;
   }
 
@@ -72,10 +94,11 @@ function attachNotificationListener(uid) {
 }
 
 function updateNotificationBadge(count) {
+  lastUnreadCount = count;
   const badge = document.getElementById("notification-badge");
   const badgeMobile = document.getElementById("notification-badge-mobile");
   const tag = document.getElementById("notification-count-tag");
-  const display = count > 99 ? "99+" : count;
+  const display = count > 99 ? "99+" : String(count);
 
   if (badge) {
     badge.textContent = display;
@@ -86,7 +109,7 @@ function updateNotificationBadge(count) {
     badgeMobile.classList.toggle("hidden", count === 0);
   }
   if (tag) {
-    tag.textContent = `${count} ${t('common.new', 'new')}`;
+    tag.textContent = `${display} ${t("common.new", "new")}`;
   }
 }
 
@@ -147,8 +170,8 @@ export async function notifyCorroboration(ownerId, corroboratorId, testimonyId) 
     const notifRef = doc(collection(db, "users", ownerId, "notifications"));
     await setDoc(notifRef, {
       type: "corroboration",
-      title: t('notifications.corroborationTitle', 'New corroboration'),
-      message: t('notifications.corroborationMsg', 'Someone corroborated your report'),
+      title: t("notifications.corroborationTitle", "New corroboration"),
+      message: t("notifications.corroborationMsg", "Someone corroborated your report"),
       testimonyId,
       fromUid: corroboratorId,
       read: false,
@@ -189,8 +212,8 @@ function renderNotificationList(notifications) {
   if (!notifications || notifications.length === 0) {
     listContainer.innerHTML = `
       <div class="p-8 text-center text-zinc-500">
-          <p class="text-2xl mb-1">🔔</p>
-          <p class="text-sm">${t('notifications.empty', 'No notifications yet')}</p>
+          <p class="text-2xl mb-1" aria-hidden="true">🔔</p>
+          <p class="text-sm">${escapeHTML(t("notifications.empty", "No notifications yet"))}</p>
       </div>`;
     return;
   }
@@ -199,7 +222,7 @@ function renderNotificationList(notifications) {
 
   notifications.forEach((item) => {
     const isUnread = !item.read;
-    let timeStr = t('notifications.recently', 'Recently');
+    let timeStr = t("notifications.recently", "Recently");
 
     if (item.createdAt?.toDate) {
       timeStr = item.createdAt.toDate().toLocaleString();
@@ -214,9 +237,9 @@ function renderNotificationList(notifications) {
       }">
           <div class="flex items-start justify-between gap-2">
               <p class="text-xs font-semibold text-zinc-200">${escapeHTML(
-                item.title || t('notifications.systemTitle', 'System Notification')
+                item.title || t("notifications.systemTitle", "System Notification")
               )}</p>
-              <span class="text-[10px] text-zinc-500 whitespace-nowrap">${timeStr}</span>
+              <span class="text-[10px] text-zinc-500 whitespace-nowrap">${escapeHTML(timeStr)}</span>
           </div>
           <p class="text-xs text-zinc-400 mt-1">${escapeHTML(
             item.message || item.body || ""
@@ -258,9 +281,9 @@ export async function markAllNotificationsAsRead() {
   const uid = auth.currentUser.uid;
 
   try {
-    const unreadItems = cachedNotifications.filter(n => !n.read);
+    const unreadItems = cachedNotifications.filter((n) => !n.read);
     await Promise.all(
-      unreadItems.map(item => 
+      unreadItems.map((item) =>
         updateDoc(doc(db, "users", uid, "notifications", item.id), { read: true })
       )
     );
@@ -268,14 +291,4 @@ export async function markAllNotificationsAsRead() {
   } catch (err) {
     console.warn("Failed to mark all notifications as read:", err);
   }
-}
-
-function escapeHTML(str) {
-  if (!str) return "";
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
 }
