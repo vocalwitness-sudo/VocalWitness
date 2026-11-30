@@ -7,7 +7,7 @@
  * - Steward consensus voting & quorum execution for removals/bans.
  * - DAO escalation for moderation appeals.
  */
-
+ 
 import {
   doc,
   getDoc,
