@@ -23,7 +23,7 @@ import {
     getCurrentWitnessLevel
 } from './tier.js';
 import { renderTierBadge, showBoldWitnessModal } from './ui-components.js';
-import { t } from './i18n.js';
+import { applyTranslations, t } from './i18n.js';
 import { showToast } from './utils.js';
 import { startWitnessCycle } from './witnessCycle.js';
 import { startPhoneVerification as startPhoneVerificationModule } from './verification.js';
@@ -55,12 +55,13 @@ async function syncPublicProfile(uid, userData) {
     if (!uid || !userData) return;
     try {
         const publicRef = doc(db, "publicProfiles", uid);
-       const isPrivate = userData.hidePublicInfo !== false;
+        const isPrivate = userData.hidePublicInfo !== false;
+        const anonLabel = t("anonymousWitnessLabel", "Anonymous Witness");
 
-const safeDisplayName = isPrivate
-  ? (userData.username ? `@${userData.username}` : "Anonymous Witness")
-  : (userData.displayName || "Anonymous Witness");
-            
+        const safeDisplayName = isPrivate
+            ? (userData.username ? `@${userData.username}` : anonLabel)
+            : (userData.displayName || anonLabel);
+
         const publicData = {
             uid,
             displayName: safeDisplayName,
@@ -82,6 +83,7 @@ const safeDisplayName = isPrivate
         console.warn("[profile] syncPublicProfile failed:", err);
     }
 }
+
 // ====================== OPEN / CLOSE MAIN PROFILE MODAL ======================
 export function openProfile() {
     const modal = document.getElementById('profileModal');
@@ -100,7 +102,7 @@ export function openProfile() {
             content.innerHTML = `
                 <div class="flex flex-col items-center justify-center space-y-4 py-16">
                     <div class="h-8 w-8 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent"></div>
-                    <p class="text-sm text-zinc-400">Loading profile...</p>
+                    <p class="text-sm text-zinc-400">${sanitize(t("loadingProfileText", "Loading profile..."))}</p>
                 </div>`;
         }
     }
@@ -137,7 +139,7 @@ async function ensureUserProfile(user) {
             await setDoc(userRef, {
                 uid: user.uid,
                 email: user.email || "",
-                displayName: user.displayName || "Anonymous Witness",
+                displayName: user.displayName || t("anonymousWitnessLabel", "Anonymous Witness"),
                 firstName: "",
                 lastName: "",
                 photoURL: user.photoURL || "",
@@ -176,11 +178,10 @@ function listenToUserProfile(userId) {
                 window.currentUserData = currentUserData;
                 renderProfileUI(currentUserData);
                 if (typeof refreshTierAndUI === "function") refreshTierAndUI();
-                
-                // Keep publicProfiles in sync for member lists / attestations
+
                 syncPublicProfile(userId, currentUserData).catch(() => {});
             } else {
-                renderProfileError(new Error("Profile document not found"));
+                renderProfileError(new Error(t("profileDocNotFoundError", "Profile document not found")));
             }
         },
         (error) => {
@@ -190,9 +191,6 @@ function listenToUserProfile(userId) {
     );
 }
 
-/**
- * Helper to sync user data into the publicProfiles collection
- */
 function renderProfileError(err) {
     const content =
         document.getElementById("mainProfileContent") ||
@@ -201,19 +199,20 @@ function renderProfileError(err) {
     if (!content) return;
     const msg =
         err?.code === "permission-denied"
-            ? "Permission denied while creating/reading your profile. Check Firestore rules."
-            : (err?.message || "Unknown error");
+            ? t("profilePermissionDeniedError", "Permission denied while creating/reading your profile. Check Firestore rules.")
+            : (err?.message || t("unknownErrorLabel", "Unknown error"));
     content.innerHTML = `
         <div class="flex flex-col items-center justify-center py-20 space-y-4 text-center px-6">
-            <div class="text-4xl">⚠️</div>
-            <h2 class="text-lg font-bold text-white">Could not load profile</h2>
+            <div class="text-4xl" aria-hidden="true">⚠️</div>
+            <h2 class="text-lg font-bold text-white">${sanitize(t("couldNotLoadProfileTitle", "Could not load profile"))}</h2>
             <p class="text-sm text-zinc-400 max-w-sm">${sanitize(msg)}</p>
-            <button type="button" onclick="location.reload()"
+            <button type="button" id="btnRetryProfileReload"
                     class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-black font-bold rounded-xl cursor-pointer">
-                Retry
+                ${sanitize(t("retryBtn", "Retry"))}
             </button>
         </div>
     `;
+    document.getElementById("btnRetryProfileReload")?.addEventListener("click", () => location.reload());
 }
 
 // ====================== RENDER PROFILE UI ======================
@@ -241,6 +240,10 @@ export function renderProfileUI(userData, retryCount = 0) {
             userData.tier === 'citizen_circle';
         const fullName = [userData.firstName, userData.lastName].filter(Boolean).join(" ");
         const isPrivacyShieldActive = isPrivacyPrivate(userData);
+        const anonLabel = sanitize(t("anonymousWitnessLabel", "Anonymous Witness"));
+        const displayNameSafe = sanitize(userData.displayName) || anonLabel;
+        const levelWord = sanitize(t("levelLabel", "Level"));
+        const repWord = sanitize(t("repLabel", "REP"));
 
         const html = `
             <div class="space-y-5 p-1 text-white">
@@ -249,31 +252,31 @@ export function renderProfileUI(userData, retryCount = 0) {
                     <div class="relative">
                         <div class="w-24 h-24 mx-auto rounded-3xl overflow-hidden border-4 border-zinc-700 shadow-2xl bg-zinc-800">
                             ${userData.photoURL
-                                ? `<img src="${sanitize(userData.photoURL)}" class="w-full h-full object-cover" alt="Profile Photo">`
-                                : `<div class="w-full h-full flex items-center justify-center text-5xl">👤</div>`
+                                ? `<img src="${sanitize(userData.photoURL)}" class="w-full h-full object-cover" alt="${sanitize(t("profilePhotoAlt", "Profile Photo"))}">`
+                                : `<div class="w-full h-full flex items-center justify-center text-5xl" aria-hidden="true">👤</div>`
                             }
                         </div>
-                        ${isWitness ? `<div class="absolute -bottom-1 -right-1 text-2xl">🔐</div>` : ''}
+                        ${isWitness ? `<div class="absolute -bottom-1 -right-1 text-2xl" aria-hidden="true">🔐</div>` : ''}
                     </div>
-                    <h2 class="text-xl font-bold mt-3 text-white">${sanitize(userData.displayName) || "Anonymous Witness"}</h2>
+                    <h2 class="text-xl font-bold mt-3 text-white">${displayNameSafe}</h2>
                     ${fullName ? `
                         <p class="text-xs font-semibold text-zinc-300 mt-0.5">
                             ${sanitize(fullName)}${isPrivacyShieldActive
-                                ? '<span class="text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full ml-1">🛡️ Private</span>'
-                                : '<span class="text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full ml-1">👁 Public</span>'
+                                ? `<span class="text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full ml-1"><span aria-hidden="true">🛡️</span> ${sanitize(t("privateBadgeLabel", "Private"))}</span>`
+                                : `<span class="text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full ml-1"><span aria-hidden="true">👁</span> ${sanitize(t("publicBadgeLabel", "Public"))}</span>`
                             }
                         </p>
                     ` : `
                         <p class="text-xs mt-0.5">
                             ${isPrivacyShieldActive
-                                ? '<span class="text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">🛡️ Private profile</span>'
-                                : '<span class="text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full">👁 Public profile</span>'
+                                ? `<span class="text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full"><span aria-hidden="true">🛡️</span> ${sanitize(t("privateProfileBadge", "Private profile"))}</span>`
+                                : `<span class="text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full"><span aria-hidden="true">👁</span> ${sanitize(t("publicProfileBadge", "Public profile"))}</span>`
                             }
                         </p>
                     `}
-                    <p class="text-emerald-400 font-mono text-sm mt-1">@${sanitize(userData.username) || 'anonymous'}</p>
+                    <p class="text-emerald-400 font-mono text-sm mt-1">@${sanitize(userData.username) || sanitize(t("anonymousHandleFallback", "anonymous"))}</p>
                     ${userData.region && !isPrivacyShieldActive
-                        ? `<p class="text-xs text-zinc-400 mt-1">📍 ${sanitize(userData.region)}</p>`
+                        ? `<p class="text-xs text-zinc-400 mt-1"><span aria-hidden="true">📍</span> ${sanitize(userData.region)}</p>`
                         : ''
                     }
 
@@ -281,23 +284,23 @@ export function renderProfileUI(userData, retryCount = 0) {
                     <div class="mt-3 flex flex-wrap justify-center gap-2">
                         ${level ? `
                             <div class="inline-flex items-center gap-2 px-4 py-2 bg-zinc-900 border border-zinc-700 rounded-2xl">
-                                <span class="text-2xl">${level.emblem}</span>
+                                <span class="text-2xl" aria-hidden="true">${sanitize(level.emblem || "")}</span>
                                 <div class="text-left">
                                     <div class="font-bold text-sm text-white">${sanitize(level.name)}</div>
-                                    <div class="text-xs text-zinc-400">Level ${level.level} • ${userData.reputation || 0} REP</div>
+                                    <div class="text-xs text-zinc-400">${levelWord} ${sanitize(level.level)} • ${Number(userData.reputation || 0)} ${repWord}</div>
                                 </div>
                             </div>
                         ` : isCitizenCircle ? `
                             <div class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl">
-                                <span class="text-xl">🛡️</span>
+                                <span class="text-xl" aria-hidden="true">🛡️</span>
                                 <div class="text-left">
-                                    <div class="font-bold text-sm text-emerald-400">Citizen Circle</div>
-                                    <div class="text-xs text-zinc-400">Phone Verified • ${userData.reputation || 60} REP</div>
+                                    <div class="font-bold text-sm text-emerald-400">${sanitize(t("visibilityCitizenCircleLabel", "Citizen Circle"))}</div>
+                                    <div class="text-xs text-zinc-400">${sanitize(t("phoneVerifiedLabel", "Phone Verified"))} • ${Number(userData.reputation || 60)} ${repWord}</div>
                                 </div>
                             </div>
                         ` : `
                             <div class="px-4 py-2 bg-zinc-800 rounded-2xl text-xs text-zinc-300">
-                                👤 Citizen (Unverified)
+                                <span aria-hidden="true">👤</span> ${sanitize(t("citizenUnverifiedBadge", "Citizen (Unverified)"))}
                             </div>
                         `}
                         ${userData.zkVerified ? (() => {
@@ -306,11 +309,11 @@ export function renderProfileUI(userData, retryCount = 0) {
                             const isRealSNARK = !isFallback && (type.includes('SNARK') || type.includes('GROTH16'));
                             if (isRealSNARK) {
                                 return `<div class="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-xs text-emerald-400 font-medium">
-                                            <span>⚖️</span> ZK-SNARK Seal
+                                            <span aria-hidden="true">⚖️</span> ${sanitize(t("zkSnarkSealBadge", "ZK-SNARK Seal"))}
                                         </div>`;
                             }
                             return `<div class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-500/10 border border-slate-500/30 rounded-2xl text-xs text-slate-300 font-medium">
-                                        <span>🔏</span> Integrity Seal
+                                        <span aria-hidden="true">🔏</span> ${sanitize(t("integritySealBadge", "Integrity Seal"))}
                                     </div>`;
                         })() : ''}
                     </div>
@@ -320,31 +323,37 @@ export function renderProfileUI(userData, retryCount = 0) {
                 <div class="flex items-center justify-between gap-3 bg-zinc-900/80 rounded-xl px-4 py-3 border border-amber-500/20">
                     <div class="min-w-0">
                         <div class="text-sm font-medium text-amber-400 flex items-center gap-1.5">
-                            <span>🔄</span> Witness Cycle
+                            <span aria-hidden="true">🔄</span> ${sanitize(t("witnessCycleTitle", "Witness Cycle"))}
                         </div>
                         <div class="text-[11px] text-zinc-500 truncate">
-                            ${userData.activeWitnessCycle ? 'Active attestation cycle' : 'Tap to join attestation cycle'}
+                            ${userData.activeWitnessCycle
+                                ? sanitize(t("activeAttestationCycleDesc", "Active attestation cycle"))
+                                : sanitize(t("tapJoinAttestationCycleDesc", "Tap to join attestation cycle"))
+                            }
                         </div>
                     </div>
                     <button type="button" id="btnStartWitnessCycle"
                             class="shrink-0 px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-black text-xs font-semibold rounded-lg transition">
-                        ${userData.activeWitnessCycle ? 'End' : 'Start'}
+                        ${userData.activeWitnessCycle
+                            ? sanitize(t("endCycleBtn", "End"))
+                            : sanitize(t("startCycleBtn", "Start"))
+                        }
                     </button>
                 </div>
-                
+
                 <!-- Bio -->
                 <div class="bg-zinc-900/80 border border-zinc-700 rounded-2xl p-4">
                     <div class="flex items-center justify-between mb-2">
-                        <h4 class="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Bio</h4>
+                        <h3 class="text-xs font-semibold text-zinc-400 uppercase tracking-wider">${sanitize(t("bioHeading", "Bio"))}</h3>
                         <button type="button" id="btnToggleBioEdit"
                                 class="text-xs text-emerald-400 hover:text-emerald-300 font-medium transition">
-                            Edit
+                            ${sanitize(t("editBtn", "Edit"))}
                         </button>
                     </div>
                     <div id="bioDisplay" class="text-sm text-zinc-300 leading-relaxed min-h-[52px]">
                         ${userData.bio
                             ? sanitize(userData.bio)
-                            : `<span class="text-zinc-500 italic">Tell the Square who you are... Share your story, values, or what truth means to you.</span>`
+                            : `<span class="text-zinc-500 italic">${sanitize(t("bioEmptyPlaceholderText", "Tell the Square who you are... Share your story, values, or what truth means to you."))}</span>`
                         }
                     </div>
                     <div id="bioEditSection" class="hidden space-y-3 mt-2">
@@ -352,15 +361,15 @@ export function renderProfileUI(userData, retryCount = 0) {
                                 rows="3"
                                 maxlength="280"
                                 class="w-full bg-zinc-950 border border-zinc-700 rounded-xl p-3 text-sm text-zinc-200 focus:outline-none focus:border-emerald-500 resize-none"
-                                placeholder="Write a short bio about yourself...">${sanitize(userData.bio || '')}</textarea>
+                                placeholder="${sanitize(t("writeShortBioPlaceholder", "Write a short bio about yourself..."))}">${sanitize(userData.bio || '')}</textarea>
                         <div class="flex gap-2">
                             <button type="button" id="btnSaveBio"
                                     class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-black text-xs font-semibold rounded-xl transition">
-                                Save Bio
+                                ${sanitize(t("saveBioBtn", "Save Bio"))}
                             </button>
                             <button type="button" id="btnCancelBioEdit"
                                     class="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs rounded-xl transition">
-                                Cancel
+                                ${sanitize(t("cancelBtn", "Cancel"))}
                             </button>
                         </div>
                     </div>
@@ -369,39 +378,39 @@ export function renderProfileUI(userData, retryCount = 0) {
                 <!-- Stats -->
                 <div class="grid grid-cols-3 gap-3">
                     <div class="bg-zinc-900 rounded-2xl p-3 text-center">
-                        <div class="text-xl font-bold text-emerald-400">${userData.reputation || 0}</div>
-                        <div class="text-xs text-zinc-500 mt-1">Reputation</div>
+                        <div class="text-xl font-bold text-emerald-400">${Number(userData.reputation || 0)}</div>
+                        <div class="text-xs text-zinc-500 mt-1">${sanitize(t("reputationStatLabel", "Reputation"))}</div>
                     </div>
                     <div class="bg-zinc-900 rounded-2xl p-3 text-center">
-                        <div class="text-xl font-bold text-white">${userData.testimoniesCount || 0}</div>
-                        <div class="text-xs text-zinc-500 mt-1">Testimonies</div>
+                        <div class="text-xl font-bold text-white">${Number(userData.testimoniesCount || 0)}</div>
+                        <div class="text-xs text-zinc-500 mt-1">${sanitize(t("testimoniesStatLabel", "Testimonies"))}</div>
                     </div>
                     <div class="bg-zinc-900 rounded-2xl p-3 text-center">
-                        <div class="text-xl font-bold text-amber-400">${userData.verifications || 0}</div>
-                        <div class="text-xs text-zinc-500 mt-1">Verifications</div>
+                        <div class="text-xl font-bold text-amber-400">${Number(userData.verifications || 0)}</div>
+                        <div class="text-xs text-zinc-500 mt-1">${sanitize(t("verificationsStatLabel", "Verifications"))}</div>
                     </div>
                 </div>
 
                 <!-- Verification Channel -->
                 <div class="bg-zinc-900 rounded-2xl p-4 border border-zinc-700 space-y-3">
                     <div class="flex items-center justify-between">
-                        <h4 class="font-semibold text-sm text-white flex items-center gap-2">
-                            <span>🛡️</span> Verification
-                        </h4>
-                        <span class="text-[10px] text-zinc-500 uppercase tracking-wider">Progression</span>
+                        <h3 class="font-semibold text-sm text-white flex items-center gap-2">
+                            <span aria-hidden="true">🛡️</span> ${sanitize(t("verificationHeading", "Verification"))}
+                        </h3>
+                        <span class="text-[10px] text-zinc-500 uppercase tracking-wider">${sanitize(t("progressionLabel", "Progression"))}</span>
                     </div>
 
                     <!-- Step 1: Phone -->
                     <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/80 border border-zinc-800">
                         <div class="min-w-0">
-                            <div class="text-sm font-medium text-zinc-200">1. Phone verification</div>
-                            <div class="text-xs text-zinc-500">Citizen Circle • anti-spam • corroboration</div>
+                            <div class="text-sm font-medium text-zinc-200">${sanitize(t("step1PhoneVerificationTitle", "1. Phone verification"))}</div>
+                            <div class="text-xs text-zinc-500">${sanitize(t("step1PhoneVerificationDesc", "Citizen Circle • anti-spam • corroboration"))}</div>
                         </div>
                         ${isCitizenCircle
-                            ? `<span class="shrink-0 text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-full">✅ Done</span>`
+                            ? `<span class="shrink-0 text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-full">${sanitize(t("doneStatusBadge", "✅ Done"))}</span>`
                             : `<button type="button" id="btnStartPhoneVerify"
                                     class="shrink-0 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-black px-3 py-1.5 rounded-xl">
-                                    Verify
+                                    ${sanitize(t("verifyBtn", "Verify"))}
                                </button>`
                         }
                     </div>
@@ -411,11 +420,11 @@ export function renderProfileUI(userData, retryCount = 0) {
                         <div class="flex items-center justify-between gap-3">
                             <div class="min-w-0">
                                 <div class="text-sm font-medium text-zinc-200 flex items-center gap-1.5">
-                                    2. Higher Trust Verification
-                                    <span class="text-[10px] bg-teal-500/15 text-teal-400 px-1.5 py-0.5 rounded-full">Recommended</span>
+                                    <span>${sanitize(t("step2HigherTrustTitle", "2. Higher Trust Verification"))}</span>
+                                    <span class="text-[10px] bg-teal-500/15 text-teal-400 px-1.5 py-0.5 rounded-full">${sanitize(t("recommendedBadge", "Recommended"))}</span>
                                 </div>
                                 <div class="text-xs text-zinc-500 mt-1 leading-relaxed">
-                                    Prove your evidence is real and unchanged — without revealing who you are.
+                                    ${sanitize(t("step2HigherTrustDesc", "Prove your evidence is real and unchanged — without revealing who you are."))}
                                 </div>
                             </div>
                             ${userData.zkVerified
@@ -424,39 +433,43 @@ export function renderProfileUI(userData, retryCount = 0) {
                                     const type = (userData.lastZkProofType || '').toUpperCase();
                                     const isRealSNARK = !isFallback && (type.includes('SNARK') || type.includes('GROTH16'));
                                     return isRealSNARK
-                                        ? `<span class="shrink-0 text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-full">⚖️ ZK-SNARK</span>`
-                                        : `<span class="shrink-0 text-xs font-semibold text-slate-300 bg-slate-500/10 border border-slate-500/30 px-2.5 py-1 rounded-full">🔏 Integrity Seal</span>`;
+                                        ? `<span class="shrink-0 text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-full"><span aria-hidden="true">⚖️</span> ${sanitize(t("zkSnarkBadgeShort", "ZK-SNARK"))}</span>`
+                                        : `<span class="shrink-0 text-xs font-semibold text-slate-300 bg-slate-500/10 border border-slate-500/30 px-2.5 py-1 rounded-full"><span aria-hidden="true">🔏</span> ${sanitize(t("integritySealBadge", "Integrity Seal"))}</span>`;
                                 })()
                                 : `<button type="button" id="btnStartZkVerify"
                                        class="shrink-0 text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white px-3.5 py-1.5 rounded-xl transition">
-                                   Start Verification
+                                   ${sanitize(t("startVerificationBtn", "Start Verification"))}
                                    </button>`
                             }
                         </div>
                         ${!userData.zkVerified ? `
                         <div class="text-[11px] text-zinc-400 bg-zinc-900/60 border border-zinc-800 rounded-lg p-2.5 leading-relaxed">
-                            <div class="font-medium text-zinc-300 mb-1">Quick Guide:</div>
+                            <div class="font-medium text-zinc-300 mb-1">${sanitize(t("quickGuideTitle", "Quick Guide:"))}</div>
                             <ul class="list-disc pl-4 space-y-0.5">
-                                <li>Takes about 1–2 minutes</li>
-                                <li>Works fully on your phone or computer</li>
-                                <li>Does <strong>not</strong> reveal your real identity</li>
-                                <li>Gives your future reports stronger trust weight</li>
+                                <li>${sanitize(t("zkGuideBullet1", "Takes about 1–2 minutes"))}</li>
+                                <li>${sanitize(t("zkGuideBullet2", "Works fully on your phone or computer"))}</li>
+                                <li>${sanitize(t("zkGuideBullet3Prefix", "Does"))} <strong>${sanitize(t("zkGuideBullet3NotBold", "not"))}</strong> ${sanitize(t("zkGuideBullet3Suffix", "reveal your real identity"))}</li>
+                                <li>${sanitize(t("zkGuideBullet4", "Gives your future reports stronger trust weight"))}</li>
                             </ul>
                         </div>
                         ` : ''}
                     </div>
+
                     <!-- Step 3: Public profile -->
                     <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/80 border border-zinc-800">
                         <div class="min-w-0">
-                            <div class="text-sm font-medium text-zinc-200">3. Public profile</div>
-                            <div class="text-xs text-zinc-500">Optional. Default private. Separate from Bold Witness posting mode.</div>
+                            <div class="text-sm font-medium text-zinc-200">${sanitize(t("step3PublicProfileTitle", "3. Public profile"))}</div>
+                            <div class="text-xs text-zinc-500">${sanitize(t("step3PublicProfileDesc", "Optional. Default private. Separate from Bold Witness posting mode."))}</div>
                         </div>
                         <button type="button" id="btnTogglePrivacyShield"
                                 class="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-full border transition
                                 ${isPrivacyShieldActive
                                     ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/20'
                                     : 'text-amber-400 bg-amber-500/10 border-amber-500/30 hover:bg-amber-500/20'}">
-                            ${isPrivacyShieldActive ? '🛡️ Private' : '👁 Public'}
+                            ${isPrivacyShieldActive
+                                ? `<span aria-hidden="true">🛡️</span> ${sanitize(t("privateBadgeLabel", "Private"))}`
+                                : `<span aria-hidden="true">👁</span> ${sanitize(t("publicBadgeLabel", "Public"))}`
+                            }
                         </button>
                     </div>
                 </div>
@@ -466,33 +479,33 @@ export function renderProfileUI(userData, retryCount = 0) {
                     ${!isCitizenCircle && !isWitness ? `
                         <button type="button" id="btnGetVerifiedCta"
                                 class="col-span-1 sm:col-span-2 py-3 px-4 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white text-xs font-semibold rounded-2xl transition flex items-center justify-center gap-2">
-                            🛡️ Get Verified — Unlock Citizen Circle
+                            <span aria-hidden="true">🛡️</span> ${sanitize(t("getVerifiedUnlockCircleBtn", "Get Verified — Unlock Citizen Circle"))}
                         </button>
                     ` : ''}
 
                     <button type="button" id="btnOpenEditProfile"
                             class="py-3 px-4 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-2xl transition flex items-center justify-center gap-2">
-                        ✏️ Edit Profile
+                        <span aria-hidden="true">✏️</span> ${sanitize(t("editProfileBtn", "Edit Profile"))}
                     </button>
 
                     <button type="button" id="btnOpenSettings"
                             class="py-3 px-4 bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold rounded-2xl transition flex items-center justify-center gap-2 border border-zinc-600">
-                        ⚙️ Security & Settings
+                        <span aria-hidden="true">⚙️</span> ${sanitize(t("securityAndSettingsBtn", "Security & Settings"))}
                     </button>
 
                     <button type="button" id="downloadProfileJsonBtn"
                             class="py-3 px-4 bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold rounded-2xl transition flex items-center justify-center gap-2 border border-zinc-600">
-                        📄 Download Profile JSON
+                        <span aria-hidden="true">📄</span> ${sanitize(t("downloadProfileJsonBtn", "Download Profile JSON"))}
                     </button>
 
                     <button type="button" id="exportUserDataPdfBtn"
                             class="col-span-1 sm:col-span-2 py-3.5 px-4 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-semibold rounded-2xl transition flex items-center justify-center gap-2">
-                        📥 Download Press Credential
+                        <span aria-hidden="true">📥</span> ${sanitize(t("downloadPressCredentialBtn", "Download Press Credential"))}
                     </button>
 
                     <button type="button" id="btnSignOut"
                             class="col-span-1 sm:col-span-2 py-3 px-4 bg-red-950/40 hover:bg-red-900/60 border border-red-500/40 text-red-400 hover:text-red-300 text-xs font-semibold rounded-2xl transition flex items-center justify-center gap-2">
-                        🚪 Sign Out
+                        <span aria-hidden="true">🚪</span> ${sanitize(t("signOutBtn", "Sign Out"))}
                     </button>
                 </div>
             </div>
@@ -504,9 +517,9 @@ export function renderProfileUI(userData, retryCount = 0) {
         console.error("renderProfileUI failed:", err);
         content.innerHTML = `
             <div class="flex flex-col items-center justify-center py-16 space-y-4 text-center text-white">
-                <div class="w-20 h-20 rounded-3xl bg-zinc-800 flex items-center justify-center text-4xl">👤</div>
-                <h2 class="text-xl font-bold text-white">${sanitize(userData.displayName) || "Anonymous Witness"}</h2>
-                <p class="text-sm text-zinc-400">Profile loaded (witness level temporarily unavailable)</p>
+                <div class="w-20 h-20 rounded-3xl bg-zinc-800 flex items-center justify-center text-4xl" aria-hidden="true">👤</div>
+                <h2 class="text-xl font-bold text-white">${sanitize(userData.displayName) || sanitize(t("anonymousWitnessLabel", "Anonymous Witness"))}</h2>
+                <p class="text-sm text-zinc-400">${sanitize(t("profileLoadedWitnessUnavailableText", "Profile loaded (witness level temporarily unavailable)"))}</p>
             </div>
         `;
     });
@@ -575,16 +588,14 @@ function attachProfileEventListeners(userData, isCitizenCircle, isWitness) {
         }
     });
 
-    // ===== Download Press Credential (single source of truth) =====
     document.getElementById('exportUserDataPdfBtn')?.addEventListener('click', () => {
         openCredentialChoiceModal(window.currentUserData || userData);
     });
 
-    // Profile JSON Download
     document.getElementById('downloadProfileJsonBtn')?.addEventListener('click', () => {
         const data = window.currentUserData || userData;
         if (!data) {
-            showToast('Profile data not loaded', 'error');
+            showToast(t('profileDataNotLoadedToast', 'Profile data not loaded'), 'error');
             return;
         }
         try {
@@ -601,10 +612,10 @@ function attachProfileEventListeners(userData, isCitizenCircle, isWitness) {
             a.click();
             a.remove();
             URL.revokeObjectURL(url);
-            showToast('Profile JSON downloaded', 'success');
+            showToast(t('profileJsonDownloadedToast', 'Profile JSON downloaded'), 'success');
         } catch (err) {
             console.error(err);
-            showToast('Failed to download JSON', 'error');
+            showToast(t('failedDownloadJsonToast', 'Failed to download JSON'), 'error');
         }
     });
 }
@@ -613,13 +624,16 @@ window.renderSessionsPlaceholder = function() {
     const el = document.getElementById('activeSessionsList');
     if (el) {
         el.innerHTML = `<p class="text-xs text-zinc-500">
-            Session list requires server-side tracking (not available in browser Auth).
-            Use <strong>Sign out</strong> on this device, or <strong>Emergency Clear</strong> to wipe local data.
+            ${sanitize(t("sessionsPlaceholderPart1", "Session list requires server-side tracking (not available in browser Auth). Use"))}
+            <strong>${sanitize(t("signOutBtn", "Sign Out"))}</strong>
+            ${sanitize(t("sessionsPlaceholderPart2", "on this device, or"))}
+            <strong>${sanitize(t("emergencyClearLabel", "Emergency Clear"))}</strong>
+            ${sanitize(t("sessionsPlaceholderPart3", "to wipe local data."))}
         </p>`;
     }
     const hist = document.getElementById('loginHistoryList');
     if (hist) {
-        hist.innerHTML = `<p class="text-xs text-zinc-500">Login history is not stored yet.</p>`;
+        hist.innerHTML = `<p class="text-xs text-zinc-500">${sanitize(t("loginHistoryNotStoredText", "Login history is not stored yet."))}</p>`;
     }
 };
 
@@ -649,13 +663,13 @@ window.saveUserBio = async function () {
 
     const bioText = textarea.value.trim().slice(0, 280);
     try {
-        showToast("Saving bio...", "info");
+        showToast(t("savingBioToast", "Saving bio..."), "info");
         const userRef = doc(db, "users", auth.currentUser.uid);
         await updateDoc(userRef, {
             bio: bioText || null,
             updatedAt: serverTimestamp()
         });
-        showToast("✅ Bio saved successfully!", "success");
+        showToast(t("bioSavedToast", "✅ Bio saved successfully!"), "success");
         window.cancelBioEdit();
         if (currentUserData) {
             currentUserData.bio = bioText;
@@ -663,14 +677,14 @@ window.saveUserBio = async function () {
         }
     } catch (err) {
         console.error("Bio save error:", err);
-        showToast("Failed to save bio", "error");
+        showToast(t("failedSaveBioToast", "Failed to save bio"), "error");
     }
 };
 
 // ====================== PRIVACY SHIELD TOGGLE ======================
 window.togglePrivacyShield = async function () {
     if (!auth.currentUser) {
-        showToast("You must be signed in", "error");
+        showToast(t("mustBeSignedInToast", "You must be signed in"), "error");
         return;
     }
 
@@ -678,7 +692,12 @@ window.togglePrivacyShield = async function () {
     const nextPrivate = !currentlyPrivate;
 
     try {
-        showToast(nextPrivate ? "Switching to private…" : "Making profile public…", "info");
+        showToast(
+            nextPrivate
+                ? t("switchingToPrivateToast", "Switching to private…")
+                : t("makingProfilePublicToast", "Making profile public…"),
+            "info"
+        );
         await updateDoc(doc(db, "users", auth.currentUser.uid), {
             hidePublicInfo: nextPrivate,
             updatedAt: serverTimestamp()
@@ -688,18 +707,18 @@ window.togglePrivacyShield = async function () {
             currentUserData.hidePublicInfo = nextPrivate;
             window.currentUserData = currentUserData;
             await syncPublicProfile(auth.currentUser.uid, currentUserData);
-            renderProfileUI(currentUserData); // refresh UI immediately
+            renderProfileUI(currentUserData);
         }
 
-       showToast(
-    nextPrivate
-        ? "🛡️ Privacy Shield ON — real name & photo hidden from others"
-        : "👁 Profile is public — display name & photo visible",
-    "success"
-);
+        showToast(
+            nextPrivate
+                ? t("privacyShieldOnToast", "🛡️ Privacy Shield ON — real name & photo hidden from others")
+                : t("profilePublicToast", "👁 Profile is public — display name & photo visible"),
+            "success"
+        );
     } catch (err) {
         console.error("Privacy toggle failed:", err);
-        showToast("Could not update privacy setting", "error");
+        showToast(t("couldNotUpdatePrivacyToast", "Could not update privacy setting"), "error");
     }
 };
 
@@ -710,7 +729,7 @@ window.openEditProfileSafe = function () {
         openEditProfile();
         return;
     }
-    showToast("Opening quick bio editor...", "info");
+    showToast(t("openingQuickBioEditorToast", "Opening quick bio editor..."), "info");
     window.toggleBioEdit();
 };
 
@@ -720,18 +739,16 @@ window.openSettingsSafe = function () {
         openSettings();
         return;
     }
-    showToast("Settings & Security panel is being improved. Coming soon!", "info");
+    showToast(t("settingsPanelComingSoonToast", "Settings & Security panel is being improved. Coming soon!"), "info");
 };
 
 // ====================== IMAGE PREVIEW + COMPRESSION ======================
-// Note: Currently stores base64 for preview only.
-// Real upload to R2/Storage will be completed in the final avatar pass.
 export function handleImagePreview(event) {
     const file = event?.target?.files?.[0];
     if (!file) return;
 
     if (file.size > 2 * 1024 * 1024) {
-        showToast("Image size must be under 2MB", "error");
+        showToast(t("imageSizeUnder2MbToast", "Image size must be under 2MB"), "error");
         event.target.value = '';
         return;
     }
@@ -784,7 +801,7 @@ window.handleImagePreview = handleImagePreview;
 // ====================== SIGN OUT ======================
 export async function handleSignOut() {
     try {
-        showToast("Signing out...", "info");
+        showToast(t("signingOutToast", "Signing out..."), "info");
 
         if (userUnsubscribe) {
             userUnsubscribe();
@@ -802,10 +819,10 @@ export async function handleSignOut() {
         window.currentUserData = null;
 
         await signOut(auth);
-        window.location.href = '/';          // clean – no dead || '/'
+        window.location.href = '/';
     } catch (error) {
         console.error("Sign out error:", error);
-        showToast("Error signing out", "error");
+        showToast(t("errorSigningOutToast", "Error signing out"), "error");
     }
 }
 
@@ -814,7 +831,7 @@ export async function handleProfileStartCycle() {
     if (typeof startWitnessCycle === 'function') {
         await startWitnessCycle();
     } else {
-        showToast("Witness cycle module unavailable", "error");
+        showToast(t("witnessCycleUnavailableToast", "Witness cycle module unavailable"), "error");
     }
 }
 
@@ -843,7 +860,7 @@ export function closeEditProfile() {
 export function openEditProfile() {
     const modal = document.getElementById('editProfileModal');
     if (!modal) {
-        showToast("Edit Profile modal not found. Using quick bio editor instead.", "info");
+        showToast(t("editProfileModalFallbackToast", "Edit Profile modal not found. Using quick bio editor instead."), "info");
         openProfile();
         setTimeout(() => {
             if (typeof window.toggleBioEdit === 'function') window.toggleBioEdit();
@@ -900,7 +917,7 @@ export function openSettings() {
         modal.style.display = '';
         modal.setAttribute('aria-hidden', 'false');
     } else {
-        showToast("Settings panel coming soon!", "info");
+        showToast(t("settingsComingSoonToast", "Settings panel coming soon!"), "info");
     }
 }
 
@@ -928,7 +945,7 @@ export function handleSaveProfile(event) {
 export async function saveProfileChanges(event) {
     if (event) event.preventDefault();
     if (!auth.currentUser) {
-        showToast("You must be logged in", "error");
+        showToast(t("mustBeLoggedInToast", "You must be logged in"), "error");
         return;
     }
 
@@ -949,15 +966,14 @@ export async function saveProfileChanges(event) {
     const hidePublicInfo = hidePublicEl ? !!hidePublicEl.checked : true;
 
     if (!displayNameEl) {
-        showToast("Edit form not ready", "error");
+        showToast(t("editFormNotReadyToast", "Edit form not ready"), "error");
         return;
     }
     if (!displayName) {
-        showToast("Display name is required", "error");
+        showToast(t("displayNameRequiredToast", "Display name is required"), "error");
         return;
     }
 
-    // Only keys allowed by isSafeUserUpdate()
     const updatePayload = {
         firstName: firstName || "",
         lastName: lastName || "",
@@ -969,17 +985,16 @@ export async function saveProfileChanges(event) {
         updatedAt: serverTimestamp()
     };
 
-    // NEVER write data: base64 into photoURL (rules reject it)
     if (pendingAvatarBase64) {
         if (typeof pendingAvatarBase64 === 'string' && pendingAvatarBase64.startsWith('https://')) {
             updatePayload.photoURL = pendingAvatarBase64;
         } else {
-            showToast("Avatar must be uploaded first (HTTPS URL only). Photo skipped this save.", "warning");
+            showToast(t("avatarHttpsOnlyWarningToast", "Avatar must be uploaded first (HTTPS URL only). Photo skipped this save."), "warning");
         }
     }
 
     try {
-        showToast("Saving changes...", "info");
+        showToast(t("savingChangesToast", "Saving changes..."), "info");
         const userRef = doc(db, "users", auth.currentUser.uid);
         await updateDoc(userRef, updatePayload);
 
@@ -993,15 +1008,15 @@ export async function saveProfileChanges(event) {
         }
 
         pendingAvatarBase64 = null;
-        showToast("✅ Profile updated successfully!", "success");
+        showToast(t("profileUpdatedToast", "✅ Profile updated successfully!"), "success");
         if (typeof closeEditProfile === 'function') closeEditProfile();
         if (typeof refreshTierAndUI === 'function') refreshTierAndUI();
     } catch (error) {
         console.error("Save profile error:", error);
         const code = error?.code || "";
         const msg = code === "permission-denied"
-            ? "Save blocked by security rules. Check fields or photo URL."
-            : (error?.message || "Failed to save profile");
+            ? t("saveBlockedRulesToast", "Save blocked by security rules. Check fields or photo URL.")
+            : (error?.message || t("failedSaveProfileToast", "Failed to save profile"));
         showToast(msg, "error");
     }
 }
@@ -1016,7 +1031,7 @@ export async function triggerPasswordReset() {
     try {
         const user = auth.currentUser;
         if (!user) {
-            showToast('Sign in required', 'error');
+            showToast(t("signInRequiredToast", "Sign in required"), "error");
             return;
         }
 
@@ -1034,14 +1049,18 @@ export async function triggerPasswordReset() {
                 .join(', ');
 
             showToast(
-                `This account uses ${providerNames || 'a social provider'} sign-in. There is no password to reset.`,
+                t(
+                    "socialProviderNoPasswordToast",
+                    "This account uses {providers} sign-in. There is no password to reset.",
+                    { providers: providerNames || t("socialProviderFallback", "a social provider") }
+                ),
                 'info'
             );
             return;
         }
 
         if (!user.email) {
-            showToast('No email on this account', 'error');
+            showToast(t("noEmailOnAccountToast", "No email on this account"), "error");
             return;
         }
 
@@ -1050,13 +1069,16 @@ export async function triggerPasswordReset() {
             handleCodeInApp: false
         });
 
-        showToast(`Reset link sent to ${user.email}. Check inbox and spam.`, 'success');
+        showToast(
+            t("resetLinkSentToast", "Reset link sent to {email}. Check inbox and spam.", { email: user.email }),
+            'success'
+        );
     } catch (error) {
         console.error('Password reset error:', error);
         const msg =
-            error.code === 'auth/too-many-requests' ? 'Too many attempts. Try again later.' :
-            error.code === 'auth/user-not-found'   ? 'No password account for this email.' :
-            'Could not send reset email.';
+            error.code === 'auth/too-many-requests' ? t('tooManyAttemptsToast', 'Too many attempts. Try again later.') :
+            error.code === 'auth/user-not-found'   ? t('noPasswordAccountToast', 'No password account for this email.') :
+            t('couldNotSendResetEmailToast', 'Could not send reset email.');
         showToast(msg, 'error');
     } finally {
         setTimeout(() => { _passwordResetInFlight = false; }, 1500);
@@ -1068,6 +1090,7 @@ window.triggerPasswordReset = triggerPasswordReset;
 
 // ====================== LANGUAGE CHANGE SUPPORT ======================
 window.addEventListener('languageChanged', () => {
+    applyTranslations();
     if (currentUserData) renderProfileUI(currentUserData);
 });
 
@@ -1075,13 +1098,13 @@ window.addEventListener('languageChanged', () => {
 export function openCredentialChoiceModal(data) {
     const userData = data || window.currentUserData;
     if (!userData) {
-        showToast('Profile data not loaded', 'error');
+        showToast(t('profileDataNotLoadedToast', 'Profile data not loaded'), 'error');
         return;
     }
 
     const modal = document.getElementById('credentialChoiceModal');
     if (!modal) {
-        showToast('Credential choice modal not found', 'error');
+        showToast(t('credentialModalNotFoundToast', 'Credential choice modal not found'), 'error');
         return;
     }
 
@@ -1090,7 +1113,7 @@ export function openCredentialChoiceModal(data) {
     const btnCancel   = document.getElementById('btnCancelCredential');
 
     if (!btnPremium || !btnStandard || !btnCancel) {
-        showToast('Credential choice controls not found', 'error');
+        showToast(t('credentialControlsNotFoundToast', 'Credential choice controls not found'), 'error');
         return;
     }
 
@@ -1104,7 +1127,6 @@ export function openCredentialChoiceModal(data) {
         modal.setAttribute('aria-hidden', 'true');
     };
 
-    // Remove previous listeners by cloning (idempotent)
     const newPremium  = btnPremium.cloneNode(true);
     const newStandard = btnStandard.cloneNode(true);
     const newCancel   = btnCancel.cloneNode(true);
@@ -1116,22 +1138,22 @@ export function openCredentialChoiceModal(data) {
     newPremium.addEventListener('click', async () => {
         closeModal();
         try {
-            showToast('Generating Official Credential...', 'info');
+            showToast(t('generatingOfficialCredentialToast', 'Generating Official Credential...'), 'info');
             await generateAndDownloadPDF(userData, db, 'premium');
         } catch (err) {
             console.error(err);
-            showToast('Failed to generate credential', 'error');
+            showToast(t('failedGenerateCredentialToast', 'Failed to generate credential'), 'error');
         }
     });
 
     newStandard.addEventListener('click', async () => {
         closeModal();
         try {
-            showToast('Generating Standard Credential...', 'info');
+            showToast(t('generatingStandardCredentialToast', 'Generating Standard Credential...'), 'info');
             await generateAndDownloadPDF(userData, db, 'standard');
         } catch (err) {
             console.error(err);
-            showToast('Failed to generate credential', 'error');
+            showToast(t('failedGenerateCredentialToast', 'Failed to generate credential'), 'error');
         }
     });
 
@@ -1157,7 +1179,7 @@ window.startPhoneVerification = function () {
             verifModal.classList.add('flex');
             verifModal.style.zIndex = '10000';
         } else {
-            showToast('Verification module unavailable', 'error');
+            showToast(t('verificationModuleUnavailableToast', 'Verification module unavailable'), 'error');
         }
     }
 };
@@ -1181,7 +1203,6 @@ window.openVerificationModalFromProfile = window.startPhoneVerification;
 window.openSettingsModal = window.openSettings;
 window.closeSettingsModal = window.closeSettings;
 window.saveProfileBio = window.saveUserBio;
-
 // ====================== PROFILE MANAGER ======================
 export class ProfileManager {
     constructor() {
@@ -1205,55 +1226,58 @@ export class ProfileManager {
         if (!this.profileContainer) return;
 
         const isBold = mode === 'BOLD_WITNESS';
+        const witnessNum = user.uid.slice(0, 6);
         const displayName = isBold
-            ? (user.displayName || 'Verified Witness')
-            : `Witness #${user.uid.slice(0, 6)}`;
+            ? sanitize(user.displayName || t('verifiedWitnessFallback', 'Verified Witness'))
+            : sanitize(t('anonymousWitnessHandle', 'Witness #{id}', { id: witnessNum }));
         const avatarUrl = isBold
-            ? (user.photoURL || 'assets/default-avatar.png')
+            ? sanitize(user.photoURL || 'assets/default-avatar.png')
             : 'assets/zk-shield-avatar.png';
         const identityBadge = isBold
-            ? `<span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-xs px-2.5 py-1 rounded-full font-mono">⚡ Bold Witness</span>`
-            : `<span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs px-2.5 py-1 rounded-full font-mono">🛡️ ZK-Anonymous</span>`;
+            ? `<span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-xs px-2.5 py-1 rounded-full font-mono"><span aria-hidden="true">⚡</span> ${sanitize(t('boldWitnessBadgeLabel', 'Bold Witness'))}</span>`
+            : `<span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs px-2.5 py-1 rounded-full font-mono"><span aria-hidden="true">🛡️</span> ${sanitize(t('zkAnonymousBadgeLabel', 'ZK-Anonymous'))}</span>`;
 
         this.profileContainer.innerHTML = `
             <div class="bg-zinc-950 border border-zinc-800 rounded-3xl p-6 shadow-2xl space-y-6">
                 <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
-                    <img src="${avatarUrl}" alt="Avatar" class="w-20 h-20 rounded-full border-2 border-zinc-700 object-cover" />
+                    <img src="${avatarUrl}" alt="${sanitize(t('avatarAlt', 'Avatar'))}" class="w-20 h-20 rounded-full border-2 border-zinc-700 object-cover" />
                     <div class="space-y-1">
                         <div class="flex items-center justify-center sm:justify-start gap-2">
                             <h2 class="text-xl font-bold text-white">${displayName}</h2>
                             ${renderTierBadge(tierData?.tier || 'citizen')}
                         </div>
-                        <p class="text-xs text-zinc-400 font-mono">${user.email || 'Phone Verified'}</p>
+                        <p class="text-xs text-zinc-400 font-mono">${sanitize(user.email || t('phoneVerifiedLabel', 'Phone Verified'))}</p>
                         <div class="pt-1">${identityBadge}</div>
                     </div>
                 </div>
                 <hr class="border-zinc-800" />
-                <div class="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
+                <div class="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between gap-3">
                     <div>
-                        <h4 class="text-sm font-semibold text-zinc-200">Active Identity Mode</h4>
+                        <h4 class="text-sm font-semibold text-zinc-200">${sanitize(t('activeIdentityModeTitle', 'Active Identity Mode'))}</h4>
                         <p class="text-xs text-zinc-400 mt-0.5">
                             ${isBold
-                                ? 'Metadata preserved for legal validity.'
-                                : 'EXIF & IP stripped via zero-knowledge layer.'}
+                                ? sanitize(t('boldWitnessMetadataDesc', 'Metadata preserved for legal validity.'))
+                                : sanitize(t('zkAnonymousMetadataDesc', 'EXIF & IP stripped via zero-knowledge layer.'))}
                         </p>
                     </div>
                     <button id="switchModeBtn" type="button"
-                            class="bg-zinc-800 hover:bg-zinc-700 text-zinc-100 px-4 py-2 rounded-xl text-xs font-semibold transition border border-zinc-700">
-                        ${isBold ? 'Switch to Anonymous' : 'Enable Bold Witness'}
+                            class="bg-zinc-800 hover:bg-zinc-700 text-zinc-100 px-4 py-2 rounded-xl text-xs font-semibold transition border border-zinc-700 shrink-0">
+                        ${isBold
+                            ? sanitize(t('switchToAnonymousBtn', 'Switch to Anonymous'))
+                            : sanitize(t('enableBoldWitnessBtn', 'Enable Bold Witness'))}
                     </button>
                 </div>
                 <div class="space-y-3">
-                    <h4 class="text-xs font-mono uppercase tracking-wider text-zinc-500">Forensic Pipeline Defaults</h4>
+                    <h4 class="text-xs font-mono uppercase tracking-wider text-zinc-500">${sanitize(t('forensicPipelineDefaultsTitle', 'Forensic Pipeline Defaults'))}</h4>
                     <div class="space-y-2">
                         <label class="flex items-center justify-between p-3 bg-zinc-900/40 rounded-xl border border-zinc-800/60 cursor-pointer">
-                            <span class="text-xs text-zinc-300">Auto-Pitch Shift Audio Recordings</span>
+                            <span class="text-xs text-zinc-300">${sanitize(t('autoPitchShiftAudioLabel', 'Auto-Pitch Shift Audio Recordings'))}</span>
                             <input type="checkbox" id="prefVoiceObfuscation"
                                    ${AppState.getPref('voiceObfuscate') ? 'checked' : ''}
                                    class="rounded bg-zinc-800 border-zinc-700 text-emerald-500">
                         </label>
                         <label class="flex items-center justify-between p-3 bg-zinc-900/40 rounded-xl border border-zinc-800/60 cursor-pointer">
-                            <span class="text-xs text-zinc-300">Strip Image EXIF & Location Data</span>
+                            <span class="text-xs text-zinc-300">${sanitize(t('stripImageExifLabel', 'Strip Image EXIF & Location Data'))}</span>
                             <input type="checkbox" id="prefExifScrub"
                                    ${AppState.getPref('exifScrub') ? 'checked' : ''}
                                    class="rounded bg-zinc-800 border-zinc-700 text-emerald-500">
@@ -1273,12 +1297,12 @@ export class ProfileManager {
                     showBoldWitnessModal(async () => {
                         AppState.setIdentityMode('BOLD_WITNESS');
                         this.init();
-                        showToast('Bold Witness Mode Activated', 'info');
+                        showToast(t('boldWitnessActivatedToast', 'Bold Witness Mode Activated'), 'info');
                     });
                 } else {
                     AppState.setIdentityMode('ANONYMOUS');
                     this.init();
-                    showToast('Switched to ZK-Anonymous Mode', 'success');
+                    showToast(t('switchedToZkAnonymousToast', 'Switched to ZK-Anonymous Mode'), 'success');
                 }
             });
         }
@@ -1302,7 +1326,7 @@ export class ProfileManager {
         if (!this.profileContainer) return;
         this.profileContainer.innerHTML = `
             <div class="text-center py-12 text-zinc-500">
-                <p class="text-sm">Please connect or verify your account to view profile settings.</p>
+                <p class="text-sm">${sanitize(t('connectVerifyAccountProfilePrompt', 'Please connect or verify your account to view profile settings.'))}</p>
             </div>
         `;
     }
@@ -1362,7 +1386,10 @@ export function initProfileModals() {
     // Panic Clear
     document.getElementById('panicClearBtn')?.addEventListener('click', async () => {
         const confirmed = confirm(
-            '⚠️ EMERGENCY CLEAR\n\nErases ALL VocalWitness data on THIS device and signs you out.\nPublic ledger is unchanged.\n\nContinue?'
+            t(
+                'emergencyClearConfirmPrompt',
+                '⚠️ EMERGENCY CLEAR\n\nErases ALL VocalWitness data on THIS device and signs you out.\nPublic ledger is unchanged.\n\nContinue?'
+            )
         );
         if (!confirmed) return;
 
@@ -1389,7 +1416,7 @@ export function initProfileModals() {
             const user = auth.currentUser;
             if (!user) {
                 e.target.checked = false;
-                showToast('Sign in required for 2FA', 'error');
+                showToast(t('signInRequired2faToast', 'Sign in required for 2FA'), 'error');
                 return;
             }
 
@@ -1412,14 +1439,17 @@ export function initProfileModals() {
                         mfaModal.classList.add('flex');
                         mfaModal.setAttribute('aria-hidden', 'false');
                     } else {
-                        showToast('Add this key in your authenticator app: ' + secretKey, 'info');
+                        showToast(
+                            t('addAuthenticatorKeyToast', 'Add this key in your authenticator app: {key}', { key: secretKey }),
+                            'info'
+                        );
                     }
                 } catch (err) {
                     console.error(err);
                     if (err.code === 'auth/requires-recent-login') {
-                        showToast('For security, please sign out and sign back in before enabling 2FA.', 'error');
+                        showToast(t('reauthBefore2faEnableToast', 'For security, please sign out and sign back in before enabling 2FA.'), 'error');
                     } else {
-                        showToast(err.message || 'Could not start 2FA setup', 'error');
+                        showToast(err.message || t('couldNotStart2faSetupToast', 'Could not start 2FA setup'), 'error');
                     }
                 }
             } else {
@@ -1428,14 +1458,14 @@ export function initProfileModals() {
                     const enrolledFactors = user?.multiFactor?.enrolledFactors || [];
                     if (enrolledFactors.length === 0) return;
                     await unenrollMfa(enrolledFactors[0]);
-                    showToast('2FA disabled', 'success');
+                    showToast(t('twoFaDisabledToast', '2FA disabled'), 'success');
                 } catch (err) {
                     console.error(err);
                     e.target.checked = true; // revert
                     if (err.code === 'auth/requires-recent-login') {
-                        showToast('For security, please sign out and sign back in before modifying 2FA.', 'error');
+                        showToast(t('reauthBefore2faModifyToast', 'For security, please sign out and sign back in before modifying 2FA.'), 'error');
                     } else {
-                        showToast('Could not disable 2FA', 'error');
+                        showToast(t('couldNotDisable2faToast', 'Could not disable 2FA'), 'error');
                     }
                 }
             }
@@ -1447,7 +1477,7 @@ export function initProfileModals() {
         const code = (document.getElementById('mfaOtpInput')?.value || '').replace(/\D/g, '');
         const secret = window.__pendingTotpSecret;
         if (!secret || code.length !== 6) {
-            showToast('Enter the 6-digit code from your authenticator app', 'error');
+            showToast(t('enter6DigitAuthCodeToast', 'Enter the 6-digit code from your authenticator app'), 'error');
             return;
         }
         try {
@@ -1460,20 +1490,22 @@ export function initProfileModals() {
             }
             const toggle = document.getElementById('toggle2FA');
             if (toggle) toggle.checked = true;
-            showToast('2FA enabled successfully', 'success');
+            showToast(t('twoFaEnabledToast', '2FA enabled successfully'), 'success');
         } catch (err) {
             console.error(err);
-            showToast(err.message || 'Invalid code — try again', 'error');
+            showToast(err.message || t('invalidCodeTryAgainToast', 'Invalid code — try again'), 'error');
         }
     });
 }
 window.initProfileModals = initProfileModals;
 
 // ====================== SINGLE BOOT ======================
+let __profileManagerInstance = null;
+
 function bootProfileUi() {
     try {
-        const manager = new ProfileManager();
-        if (manager.profileContainer) manager.init();
+        __profileManagerInstance = new ProfileManager();
+        if (__profileManagerInstance.profileContainer) __profileManagerInstance.init();
     } catch (err) {
         console.warn('[profile] ProfileManager init skipped:', err);
     }
@@ -1494,7 +1526,13 @@ function bootProfileUi() {
 
     document.getElementById('defaultDoorSelect')?.addEventListener('change', (e) => {
         localStorage.setItem('vw_default_page', e.target.value);
-        showToast('Default page saved', 'success');
+        showToast(t('defaultPageSavedToast', 'Default page saved'), 'success');
+    });
+
+    window.addEventListener('languageChanged', () => {
+        if (__profileManagerInstance?.profileContainer) {
+            __profileManagerInstance.init();
+        }
     });
 
     // Escape key – closes all relevant modals
