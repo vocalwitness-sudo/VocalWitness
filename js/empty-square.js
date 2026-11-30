@@ -1,6 +1,20 @@
 // js/empty-square.js
+import { applyTranslations, t } from './i18n.js';
+
+function escapeHTML(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 export function renderEmptySquare(container) {
   if (!container) return;
+
+  container.dataset.vwEmptySquare = '1';
 
   container.innerHTML = `
     <div id="vw-empty-square" class="flex flex-col items-center justify-center text-center px-6 py-14 max-w-md mx-auto">
@@ -8,19 +22,23 @@ export function renderEmptySquare(container) {
         🛡️
       </div>
       <h2 class="text-xl font-bold text-white tracking-tight mb-2">
-        The Square is waiting for the first sealed report
+        ${escapeHTML(t('emptySquareTitle', 'The Square is waiting for the first sealed report'))}
       </h2>
       <p class="text-sm text-zinc-400 leading-relaxed mb-6">
-        Be among the first citizens to publish what you saw.
-        Media is hashed on your device. Once sealed, it stays verifiable.
+        ${escapeHTML(
+          t(
+            'emptySquareDescription',
+            'Be among the first citizens to publish what you saw. Media is hashed on your device. Once sealed, it stays verifiable.'
+          )
+        )}
       </p>
       <button type="button"
               id="vw-empty-speak-btn"
               class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm shadow-lg shadow-emerald-500/25 transition active:scale-95">
-        <span aria-hidden="true">🎙️</span> Speak as a Citizen
+        <span aria-hidden="true">🎙️</span> ${escapeHTML(t('speakAsCitizenBtn', 'Speak as a Citizen'))}
       </button>
       <p class="mt-4 text-[11px] text-zinc-500">
-        Free · Privacy Shield available · No ads on testimony
+        ${escapeHTML(t('emptySquareFootnote', 'Free · Privacy Shield available · No ads on testimony'))}
       </p>
     </div>
   `;
@@ -39,4 +57,16 @@ export function renderEmptySquare(container) {
       }
     });
   }
+}
+
+if (typeof window !== 'undefined' && !window.__vwEmptySquareLangWired) {
+  window.__vwEmptySquareLangWired = true;
+  window.addEventListener('languageChanged', () => {
+    applyTranslations();
+    document.querySelectorAll('[data-vw-empty-square="1"]').forEach((el) => {
+      if (el.querySelector('#vw-empty-square')) {
+        renderEmptySquare(el);
+      }
+    });
+  });
 }
