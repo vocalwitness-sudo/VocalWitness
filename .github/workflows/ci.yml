@@ -3,7 +3,8 @@ name: CI Quality Gates
 on:
   pull_request:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
@@ -16,14 +17,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
 
       - name: Install dependencies
         run: |
-          npm ci || npm install
-          if [ -f functions/package.json ]; then
-            cd functions
-            npm ci || npm install
-            cd ..
+          npm ci
+          if [ -f functions/package-lock.json ]; then
+            npm --prefix functions ci
+          elif [ -f functions/package.json ]; then
+            npm --prefix functions install --no-audit --no-fund
           fi
 
       - name: Syntax check (must pass)
@@ -41,6 +45,9 @@ jobs:
       - name: ESLint (warn only for now)
         run: npx eslint js functions --no-error-on-unmatched-pattern
         continue-on-error: true
+
+      - name: Run i18n audit
+        run: node scripts/audit-i18n.js
 
       - name: Build (must pass)
         run: npm run build
