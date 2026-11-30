@@ -4,26 +4,38 @@ import { doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebas
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-functions.js";
 import { db, auth } from "./firebase-config.js";
 import { showToast } from "./utils.js";
-import { canAdvanceTier, refreshTierAndUI, TIERS, getUserProfile } from './tier.js';
-import { elevateWithZKProof } from './zk-client.js';
-import { 
-  sendPhoneVerification, 
-  verifyPhoneCode, 
+import { canAdvanceTier, refreshTierAndUI, TIERS, getUserProfile } from "./tier.js";
+import { elevateWithZKProof } from "./zk-client.js";
+import {
+  sendPhoneVerification,
+  verifyPhoneCode,
   initPhoneRecaptcha,
-  closeAllVerificationModals 
-} from './phoneVerification.js';
+  closeAllVerificationModals
+} from "./phoneVerification.js";
+import { applyTranslations, t } from "./i18n.js";
 
 // Global C2PA instance cache
 let c2paInstance = null;
 let c2paInitPromise = null;
 
+function escapeHTML(str) {
+  if (!str) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 /**
  * Timeout helper
  */
-function withTimeout(promise, ms = 10000, timeoutMsg = "Operation timed out") {
+function withTimeout(promise, ms = 10000, timeoutMsg = null) {
+  const message = timeoutMsg || t("operationTimedOutMsg", "Operation timed out");
   return Promise.race([
     promise,
-    new Promise((_, reject) => setTimeout(() => reject(new Error(timeoutMsg)), ms))
+    new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))
   ]);
 }
 
@@ -32,9 +44,9 @@ function withTimeout(promise, ms = 10000, timeoutMsg = "Operation timed out") {
  */
 async function computeSHA256(message) {
   const msgBuffer = new TextEncoder().encode(message);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /**
@@ -57,7 +69,7 @@ async function initC2PA() {
     } catch (err) {
       console.error("[C2PA] Failed to initialize:", err);
       c2paInitPromise = null;
-      throw new Error("C2PA engine initialization failed.");
+      throw new Error(t("c2paInitFailedError", "C2PA engine initialization failed."));
     }
   })();
 
@@ -69,82 +81,88 @@ async function initC2PA() {
  * Shows a friendly message in the UI instead of only console errors.
  */
 export async function preloadC2PA() {
-  // Create a small status element if it doesn't exist yet
-  let statusEl = document.getElementById('c2pa-status');
+  let statusEl = document.getElementById("c2pa-status");
   if (!statusEl) {
-    const c2paSection = document.getElementById('c2paSection');
+    const c2paSection = document.getElementById("c2paSection");
     if (c2paSection) {
-      statusEl = document.createElement('div');
-      statusEl.id = 'c2pa-status';
-      statusEl.style.cssText = 'font-size:0.8rem; margin-top:0.75rem; color:#9ca3af; text-align:center;';
+      statusEl = document.createElement("div");
+      statusEl.id = "c2pa-status";
+      statusEl.style.cssText = "font-size:0.8rem; margin-top:0.75rem; color:#9ca3af; text-align:center;";
       c2paSection.appendChild(statusEl);
     }
   }
 
   if (statusEl) {
-    statusEl.textContent = 'Loading Content Credentials engine…';
-    statusEl.style.color = '#9ca3af';
-    statusEl.style.opacity = '1';
+    statusEl.textContent = t("loadingC2paEngineText", "Loading Content Credentials engine…");
+    statusEl.style.color = "#9ca3af";
+    statusEl.style.opacity = "1";
   }
 
   try {
     await initC2PA();
     if (statusEl) {
-      statusEl.textContent = '✅ Content Credentials engine ready';
-      statusEl.style.color = '#34d399';
+      statusEl.textContent = t("c2paEngineReadyText", "✅ Content Credentials engine ready");
+      statusEl.style.color = "#34d399";
       setTimeout(() => {
-        if (statusEl) statusEl.style.opacity = '0.6';
+        if (statusEl) statusEl.style.opacity = "0.6";
       }, 2500);
     }
     return true;
   } catch (err) {
-    console.warn('[C2PA] preload failed:', err?.message || err);
+    console.warn("[C2PA] preload failed:", err?.message || err);
 
     if (statusEl) {
       statusEl.innerHTML = `
-        ⚠️ Content Credentials engine could not load.<br>
+        <span aria-hidden="true">⚠️</span> ${escapeHTML(t("c2paCouldNotLoadText", "Content Credentials engine could not load.")) presenter}<br>
         <span style="font-size:0.75rem;">
-          You can still try verifying — or switch to Ledger / JSON tabs.
-        </span>`;
-      statusEl.style.color = '#fbbf24';
+          ${escapeHTML(t("c2paFallbackHintText", "You can still try verifying — or switch to Ledger / JSON tabs."))}
+        </span>`.replace(" presenter", "");
+      statusEl.style.color = "#fbbf24";
     }
 
-    if (typeof showToast === 'function') {
-      showToast('Content Credentials engine failed to load. Other verification methods still work.', 'warning');
+    if (typeof showToast === "function") {
+      showToast(
+        t(
+          "c2paPreloadFailedToast",
+          "Content Credentials engine failed to load. Other verification methods still work."
+        ),
+        "warning"
+      );
     }
 
     return false;
   }
 }
+
 /**
  * Completely non-blocking modal opener
  * Modal appears instantly, C2PA loads in background
  */
 function openVerificationModal() {
-  const modal = document.getElementById('c2pa-modal');
+  const modal = document.getElementById("c2pa-modal");
   if (!modal) {
-    console.warn('[C2PA] Modal #c2pa-modal not found');
+    console.warn("[C2PA] Modal #c2pa-modal not found");
     return;
   }
 
-  // Show modal immediately
-  modal.classList.remove('hidden');
-  modal.setAttribute('aria-hidden', 'false');
-  document.body.style.overflow = 'hidden';
+  modal.classList.remove("hidden");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
 
-  // Fire-and-forget preload (zero blocking)
   initC2PA()
     .then(() => {
-      console.log('[C2PA] Engine ready for verification');
+      console.log("[C2PA] Engine ready for verification");
     })
     .catch((err) => {
-      console.error('[C2PA] Pre-load failed:', err);
+      console.error("[C2PA] Pre-load failed:", err);
 
-      // Optional soft feedback inside the modal
-      const statusEl = modal.querySelector('[data-c2pa-status]');
+      const statusEl = modal.querySelector("[data-c2pa-status]");
       if (statusEl) {
-        statusEl.textContent = 'C2PA engine is still loading or failed. You can still try verifying.';
-        statusEl.classList.remove('hidden');
+        statusEl.textContent = t(
+          "c2paStillLoadingOrFailedText",
+          "C2PA engine is still loading or failed. You can still try verifying."
+        );
+        statusEl.classList.remove("hidden");
       }
     });
 }
@@ -153,12 +171,12 @@ function openVerificationModal() {
  * Close the modal cleanly
  */
 function closeVerificationModal() {
-  const modal = document.getElementById('c2pa-modal');
+  const modal = document.getElementById("c2pa-modal");
   if (!modal) return;
 
-  modal.classList.add('hidden');
-  modal.setAttribute('aria-hidden', 'true');
-  document.body.style.overflow = '';
+  modal.classList.add("hidden");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
 }
 
 /**
@@ -166,15 +184,18 @@ function closeVerificationModal() {
  * Uses modern Reader API (c2pa.read is not available on current packages)
  */
 export async function verifyMediaProvenance(file) {
-  // Allow silent preload-style calls (no file) without toast spam
   if (!file) {
-    return { hasC2PA: false, error: "No file provided" };
+    return { hasC2PA: false, error: t("noFileProvidedError", "No file provided") };
   }
 
   try {
-    showToast("🔎 Inspecting C2PA Content Credentials...", "info");
+    showToast(t("inspectingC2paToast", "🔎 Inspecting C2PA Content Credentials..."), "info");
 
-    const c2pa = await withTimeout(initC2PA(), 12000, "C2PA WASM engine load timed out");
+    const c2pa = await withTimeout(
+      initC2PA(),
+      12000,
+      t("c2paWasmTimeoutError", "C2PA WASM engine load timed out")
+    );
 
     const { Reader } = await import(
       "https://cdn.jsdelivr.net/npm/@contentauth/c2pa-web@0.14.3/+esm"
@@ -183,22 +204,24 @@ export async function verifyMediaProvenance(file) {
     const reader = await withTimeout(
       Reader.fromBlob(c2pa, file.type || undefined, file),
       15000,
-      "C2PA media parsing timed out"
+      t("c2paParseTimeoutError", "C2PA media parsing timed out")
     );
 
     let manifestStore = null;
     try {
       manifestStore = await reader.manifestStore();
     } finally {
-      try { await reader.free(); } catch (_) {}
+      try {
+        await reader.free();
+      } catch (_) {}
     }
 
     if (!manifestStore) {
-      showToast("ℹ️ No embedded C2PA credentials found in file", "info");
+      showToast(t("noC2paFoundToast", "ℹ️ No embedded C2PA credentials found in file"), "info");
       return {
         hasC2PA: false,
         isValid: false,
-        message: "No C2PA Content Credentials found in this media asset."
+        message: t("noC2paFoundMessage", "No C2PA Content Credentials found in this media asset.")
       };
     }
 
@@ -207,16 +230,19 @@ export async function verifyMediaProvenance(file) {
     const isValid = validationErrors.length === 0;
 
     if (isValid) {
-      showToast("✅ Authenticated C2PA Content Credentials verified!", "success");
+      showToast(t("c2paVerifiedSuccessToast", "✅ Authenticated C2PA Content Credentials verified!"), "success");
     } else {
-      showToast("⚠️ C2PA manifest found but validation failed or was altered", "warning");
+      showToast(
+        t("c2paValidationFailedWarningToast", "⚠️ C2PA manifest found but validation failed or was altered"),
+        "warning"
+      );
     }
 
     return {
       hasC2PA: true,
       isValid,
-      issuer: activeManifest?.signatureInfo?.issuer || "Unknown Issuer",
-      claimGenerator: activeManifest?.claimGenerator || "Unknown Tool",
+      issuer: activeManifest?.signatureInfo?.issuer || t("unknownIssuerLabel", "Unknown Issuer"),
+      claimGenerator: activeManifest?.claimGenerator || t("unknownToolLabel", "Unknown Tool"),
       title: activeManifest?.title || file.name,
       format: activeManifest?.format || file.type,
       validationErrors,
@@ -224,15 +250,16 @@ export async function verifyMediaProvenance(file) {
     };
   } catch (error) {
     console.error("[C2PA] Verification error:", error);
-    showToast(error.message || "Failed to parse C2PA provenance data", "error");
+    showToast(
+      error.message || t("c2paParseFailedError", "Failed to parse C2PA provenance data"),
+      "error"
+    );
     return { hasC2PA: false, isValid: false, error: error.message };
   }
 }
 
-// Make available globally if needed
 window.openVerificationModal = openVerificationModal;
 window.closeVerificationModal = closeVerificationModal;
-
 
 /**
  * Verify Standalone Evidence JSON Pack
@@ -241,7 +268,7 @@ window.closeVerificationModal = closeVerificationModal;
  */
 export async function verifyEvidenceJSON(jsonString) {
   try {
-    const pack = typeof jsonString === 'string' ? JSON.parse(jsonString) : jsonString;
+    const pack = typeof jsonString === "string" ? JSON.parse(jsonString) : jsonString;
 
     const claimed =
       pack.claimedHash ||
@@ -251,17 +278,13 @@ export async function verifyEvidenceJSON(jsonString) {
       pack.hash ||
       null;
 
-    // Only hash raw mediaData/payload strings — not media[] metadata arrays
-    const mediaPayload =
-      pack.mediaData ??
-      pack.payload ??
-      null;
+    const mediaPayload = pack.mediaData ?? pack.payload ?? null;
 
     let isValid = false;
 
     if (mediaPayload != null && claimed) {
       const calculatedHash = await computeSHA256(
-        typeof mediaPayload === 'string' ? mediaPayload : JSON.stringify(mediaPayload)
+        typeof mediaPayload === "string" ? mediaPayload : JSON.stringify(mediaPayload)
       );
       isValid = calculatedHash.toLowerCase() === String(claimed).trim().toLowerCase();
     } else if (claimed && (pack.packCoreHash || pack.integrity?.forensicHash || pack.forensicHash)) {
@@ -277,22 +300,26 @@ export async function verifyEvidenceJSON(jsonString) {
       isValid = candidates.includes(a);
     } else {
       throw new Error(
-        'Evidence pack missing claimedHash / packCoreHash / integrity.forensicHash (optional mediaData for byte check)'
+        t(
+          "missingEvidenceHashFieldsError",
+          "Evidence pack missing claimedHash / packCoreHash / integrity.forensicHash (optional mediaData for byte check)"
+        )
       );
     }
 
-    const resultEl = document.getElementById('verify-result');
+    const resultEl = document.getElementById("verify-result");
     if (resultEl) {
       resultEl.innerHTML = isValid
-        ? `<span style="color:#34d399;font-weight:700">✓ VERIFIED: Evidence hash matches.</span>`
-        : `<span style="color:#f87171;font-weight:700">✗ TAMPERED: Hashes do not match!</span>`;
+        ? `<span style="color:#34d399;font-weight:700">${escapeHTML(t("evidenceVerifiedMatchesText", "✓ VERIFIED: Evidence hash matches."))}</span>`
+        : `<span style="color:#f87171;font-weight:700">${escapeHTML(t("evidenceTamperedMismatchText", "✗ TAMPERED: Hashes do not match!"))}</span>`;
     }
     return isValid;
   } catch (err) {
-    console.error('Invalid evidence format', err);
-    const resultEl = document.getElementById('verify-result');
+    console.error("Invalid evidence format", err);
+    const resultEl = document.getElementById("verify-result");
     if (resultEl) {
-      resultEl.innerHTML = `<span style="color:#f87171;font-weight:700">✗ ERROR: ${String(err.message || 'Invalid JSON')}</span>`;
+      const msg = String(err.message || t("invalidJsonFallbackError", "Invalid JSON"));
+      resultEl.innerHTML = `<span style="color:#f87171;font-weight:700">${escapeHTML(t("verifyErrorPrefix", "✗ ERROR"))}: ${escapeHTML(msg)}</span>`;
     }
     throw err;
   }
@@ -304,48 +331,60 @@ export async function verifyEvidenceJSON(jsonString) {
 export async function startPhoneVerification() {
   try {
     if (!auth.currentUser) {
-      showToast("Please log in first", "error");
+      showToast(t("pleaseLogInFirstToast", "Please log in first"), "error");
       return;
     }
 
-    const modal = document.getElementById('phoneVerificationModal') || 
-                  document.getElementById('phone-upgrade-modal') || 
-                  document.getElementById('verificationModal');
-                  
-    if (modal) {
-      modal.classList.remove('hidden');
-      modal.style.display = 'flex';
-      
-      // Reset steps
-      const step1 = document.getElementById('phone-step-1');
-      const step2 = document.getElementById('phone-step-2');
-      const phoneInput = document.getElementById('phone-input');
-      const otpInput = document.getElementById('otp-input');
+    const modal =
+      document.getElementById("phoneVerificationModal") ||
+      document.getElementById("phone-upgrade-modal") ||
+      document.getElementById("verificationModal");
 
-      if (step1) step1.classList.remove('hidden');
-      if (step2) step2.classList.add('hidden');
-      if (phoneInput) phoneInput.value = '';
-      if (otpInput) otpInput.value = '';
+    if (modal) {
+      modal.classList.remove("hidden");
+      modal.style.display = "flex";
+
+      const step1 = document.getElementById("phone-step-1");
+      const step2 = document.getElementById("phone-step-2");
+      const phoneInput = document.getElementById("phone-input");
+      const otpInput = document.getElementById("otp-input");
+
+      if (step1) step1.classList.remove("hidden");
+      if (step2) step2.classList.add("hidden");
+      if (phoneInput) phoneInput.value = "";
+      if (otpInput) otpInput.value = "";
 
       setTimeout(() => {
-        initPhoneRecaptcha('send-otp-btn');
+        initPhoneRecaptcha("send-otp-btn");
       }, 300);
-      
-      showToast("📱 Enter your phone number to unlock Citizen Circle", "info");
+
+      showToast(
+        t("enterPhoneUnlockCitizenCircleToast", "📱 Enter your phone number to unlock Citizen Circle"),
+        "info"
+      );
     } else {
-      // Fallback prompt
-      const phone = prompt("Enter your phone number in international format (e.g., +2348012345678):");
+      const phone = prompt(
+        t(
+          "enterPhoneInternationalPrompt",
+          "Enter your phone number in international format (e.g., +2348012345678):"
+        )
+      );
       if (phone) {
         const success = await sendPhoneVerification(phone);
         if (success) {
-          const code = prompt("Enter the 6-digit verification code sent to your phone:");
+          const code = prompt(
+            t("enterSixDigitOtpPrompt", "Enter the 6-digit verification code sent to your phone:")
+          );
           if (code) await verifyPhoneCode(code);
         }
       }
     }
   } catch (error) {
     console.error("Phone verification start error:", error);
-    showToast(error.message || "Could not start phone verification", "error");
+    showToast(
+      error.message || t("couldNotStartPhoneVerificationToast", "Could not start phone verification"),
+      "error"
+    );
   }
 }
 
@@ -353,8 +392,8 @@ export async function startPhoneVerification() {
  * Build ZK circuit inputs
  */
 async function buildZKInputs() {
-  const profile = await getUserProfile(true) || {};
-  
+  const profile = (await getUserProfile(true)) || {};
+
   const secret = BigInt(Date.now() + Math.floor(Math.random() * 1e9));
   const nullifier = BigInt(Math.floor(Math.random() * 1e15));
 
@@ -387,35 +426,42 @@ async function buildZKInputs() {
 export async function startZKVerification() {
   try {
     if (!auth.currentUser) {
-      showToast("Please log in first", "error");
+      showToast(t("pleaseLogInFirstToast", "Please log in first"), "error");
       return;
     }
 
-    showToast("🔐 Starting Zero-Knowledge Verification...", "info");
+    showToast(t("startingZkVerificationToast", "🔐 Starting Zero-Knowledge Verification..."), "info");
 
     const advanceResult = await withTimeout(
-      canAdvanceTier(auth.currentUser.uid), 
-      10000, 
-      "Verification check timed out"
+      canAdvanceTier(auth.currentUser.uid),
+      10000,
+      t("verificationCheckTimedOutMsg", "Verification check timed out")
     );
 
     if (!advanceResult.canAdvance) {
-      return showToast(`Verification blocked: ${advanceResult.reason}`, "warning");
+      return showToast(
+        t("verificationBlockedReasonToast", "Verification blocked: {reason}", {
+          reason: advanceResult.reason
+        }),
+        "warning"
+      );
     }
 
-    showToast("Generating cryptographic proof... This may take a few seconds", "info");
-    
-    // Use the unified server-backed elevation function
+    showToast(
+      t("generatingCryptographicProofToast", "Generating cryptographic proof... This may take a few seconds"),
+      "info"
+    );
+
     const zkResult = await withTimeout(
       elevateWithZKProof(),
       45000,
-      "ZK proof generation timed out"
+      t("zkProofTimedOutMsg", "ZK proof generation timed out")
     );
 
     console.log("ZK Proof Result:", zkResult);
 
     const userRef = doc(db, "users", auth.currentUser.uid);
-    
+
     await withTimeout(
       updateDoc(userRef, {
         zkVerified: true,
@@ -424,25 +470,33 @@ export async function startZKVerification() {
         lastUpdated: serverTimestamp(),
         lastZkProofType: zkResult.proofType || "unknown",
         lastZkIsFallback: !!zkResult.isFallback,
-        lastZkPublicHash: zkResult.publicSignals 
-          ? String(zkResult.publicSignals[0]).slice(0, 32) 
+        lastZkPublicHash: zkResult.publicSignals
+          ? String(zkResult.publicSignals[0]).slice(0, 32)
           : null
       }),
       10000,
-      "Database update timed out"
+      t("dbUpdateTimedOutMsg", "Database update timed out")
     );
 
+    const fallbackType = zkResult.proofType || t("hashSignatureFallbackType", "Hash/Signature");
     const sealLabel = zkResult.isFallback
-      ? `Integrity Seal (${zkResult.proofType || 'Hash/Signature'})`
-      : 'ZK-SNARK Seal';
+      ? t("integritySealFallbackLabel", "Integrity Seal ({type})", { type: fallbackType })
+      : t("zkSnarkSealLabel", "ZK-SNARK Seal");
 
-    showToast(`🛡️ Cryptographic seal complete! You now have a ${sealLabel}`, "success");
-    
-    if (typeof refreshTierAndUI === 'function') refreshTierAndUI();
+    showToast(
+      t("cryptoSealCompleteToast", "🛡️ Cryptographic seal complete! You now have a {seal}", {
+        seal: sealLabel
+      }),
+      "success"
+    );
 
+    if (typeof refreshTierAndUI === "function") refreshTierAndUI();
   } catch (error) {
     console.error("ZK verification error:", error);
-    showToast(error.message || "ZK Verification failed or timed out", "error");
+    showToast(
+      error.message || t("zkVerificationFailedToast", "ZK Verification failed or timed out"),
+      "error"
+    );
   }
 }
 
@@ -450,45 +504,48 @@ export async function startZKVerification() {
  * Handle Send OTP button
  */
 export async function handleSendOTP() {
-  const phoneInput = document.getElementById('phone-input');
+  const phoneInput = document.getElementById("phone-input");
   const phone = phoneInput?.value.trim();
 
   if (!phone) {
-    showToast("Please enter your phone number", "error");
+    showToast(t("pleaseEnterYourPhoneToast", "Please enter your phone number"), "error");
     return;
   }
 
-  if (!phone.startsWith('+')) {
-    showToast("Use international format (e.g. +2348012345678)", "error");
+  if (!phone.startsWith("+")) {
+    showToast(
+      t("useInternationalPhoneFormatToast", "Use international format (e.g. +2348012345678)"),
+      "error"
+    );
     return;
   }
 
-  const btn = document.getElementById('send-otp-btn');
+  const btn = document.getElementById("send-otp-btn");
   if (btn) {
     btn.disabled = true;
-    btn.textContent = "Sending...";
+    btn.textContent = t("sendingCodeBtnLabel", "Sending...");
   }
 
   try {
     const success = await sendPhoneVerification(phone);
 
     if (success) {
-      const step1 = document.getElementById('phone-step-1');
-      const step2 = document.getElementById('phone-step-2');
+      const step1 = document.getElementById("phone-step-1");
+      const step2 = document.getElementById("phone-step-2");
 
-      if (step1 && step2 && !step1.classList.contains('hidden')) {
-        step1.classList.add('hidden');
-        step2.classList.remove('hidden');
-        document.getElementById('otp-input')?.focus();
+      if (step1 && step2 && !step1.classList.contains("hidden")) {
+        step1.classList.add("hidden");
+        step2.classList.remove("hidden");
+        document.getElementById("otp-input")?.focus();
       }
     }
   } catch (err) {
     console.error("Send OTP error:", err);
-    showToast(err.message || "Failed to send verification code", "error");
+    showToast(err.message || t("failedSendVerificationCodeToast", "Failed to send verification code"), "error");
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.textContent = "Send Verification Code";
+      btn.textContent = t("sendVerificationCodeBtn", "Send Verification Code");
     }
   }
 }
@@ -497,23 +554,24 @@ export async function handleSendOTP() {
  * Handle Verify OTP button + optional backend confirmation
  */
 export async function handleVerifyOTP() {
-  const otpInput = document.getElementById('otp-input');
+  const otpInput = document.getElementById("otp-input");
   const rawCode = otpInput?.value || "";
 
   const code = String(rawCode).replace(/\D/g, "").trim();
 
   if (code.length !== 6) {
-    showToast("Please enter the 6-digit code", "error");
+    showToast(t("pleaseEnterSixDigitCodeToast", "Please enter the 6-digit code"), "error");
     return;
   }
 
-  const btn = document.getElementById('verify-otp-btn') || 
-              document.querySelector('[data-action="verify-otp"]') ||
-              document.querySelector('button[onclick*="handleVerifyOTP"]');
+  const btn =
+    document.getElementById("verify-otp-btn") ||
+    document.querySelector('[data-action="verify-otp"]') ||
+    document.querySelector('button[onclick*="handleVerifyOTP"]');
 
   if (btn) {
     btn.disabled = true;
-    btn.textContent = "Verifying...";
+    btn.textContent = t("verifyingCodeBtnLabel", "Verifying...");
   }
 
   try {
@@ -522,9 +580,9 @@ export async function handleVerifyOTP() {
     if (success) {
       try {
         const functions = getFunctions();
-        const confirmPhone = httpsCallable(functions, 'confirmPhoneVerification');
-        const phone = document.getElementById('phone-input')?.value.trim();
-        
+        const confirmPhone = httpsCallable(functions, "confirmPhoneVerification");
+        const phone = document.getElementById("phone-input")?.value.trim();
+
         if (phone) {
           await confirmPhone({ phoneNumber: phone });
           console.log("✅ Backend phone confirmation successful");
@@ -533,30 +591,29 @@ export async function handleVerifyOTP() {
         console.warn("Backend confirmation skipped or failed:", backendError);
       }
 
-      if (typeof refreshTierAndUI === 'function') {
+      if (typeof refreshTierAndUI === "function") {
         refreshTierAndUI();
       }
     }
   } catch (err) {
     console.error("Verify OTP error:", err);
-    showToast(err.message || "Verification failed", "error");
+    showToast(err.message || t("verificationFailedToast", "Verification failed"), "error");
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.textContent = "Verify Code";
+      btn.textContent = t("verifyCodeBtnLabel", "Verify Code");
     }
   }
 }
 
-// Attach event listener for ZK proof generation button
-document.addEventListener('DOMContentLoaded', () => {
-  const btn = document.getElementById('generateZkProofBtn');
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = document.getElementById("generateZkProofBtn");
   if (!btn) return;
 
-  btn.addEventListener('click', async () => {
+  btn.addEventListener("click", async () => {
     btn.disabled = true;
     const originalHTML = btn.innerHTML;
-    btn.innerHTML = `<span class="animate-spin inline-block">⏳</span> Generating Proof...`;
+    btn.innerHTML = `<span class="animate-spin inline-block" aria-hidden="true">⏳</span> ${escapeHTML(t("generatingProofBtnLabel", "Generating Proof..."))}`;
 
     try {
       await startZKVerification();
@@ -568,6 +625,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+if (typeof window !== "undefined" && !window.__vwVerificationLangWired) {
+  window.__vwVerificationLangWired = true;
+  window.addEventListener("languageChanged", () => {
+    applyTranslations();
+  });
+}
 
 // Expose for inline / legacy callers
 window.handleSendOTP = handleSendOTP;
