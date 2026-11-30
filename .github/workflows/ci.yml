@@ -49,5 +49,8 @@ jobs:
       - name: Run i18n audit
         run: node scripts/audit-i18n.js
 
+      - name: i18n audit (must pass)
+        run: npm run audit:i18n
+
       - name: Build (must pass)
         run: npm run build
