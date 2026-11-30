@@ -12,14 +12,9 @@ import {
   buildShareUrl,
 } from './evidence-pack.js';
 import { showToast } from './utils.js';
+import { applyTranslations, t } from './i18n.js';
 
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
+let currentReportData = null;
 
 function getReportId() {
   // Prefer path: /report/ID
@@ -89,6 +84,7 @@ async function loadReport() {
       return;
     }
 
+    currentReportData = data;
     renderReport(data);
     loading?.classList.add('hidden');
     root?.classList.remove('hidden');
@@ -102,22 +98,22 @@ async function loadReport() {
 function renderReport(data) {
   const content = (data.content || data.body || '').trim();
   const preview = content.slice(0, 160).replace(/\s+/g, ' ');
-  const titleText =
-    content.slice(0, 90).replace(/\s+/g, ' ') ||
-    'Sealed report on VocalWitness';
+  const fallbackTitle = t('sealedReportDefaultTitle', 'Sealed report on VocalWitness');
+  const titleText = content.slice(0, 90).replace(/\s+/g, ' ') || fallbackTitle;
   const pageTitle = `${titleText}${titleText.length >= 90 ? '…' : ''} • VocalWitness`;
   const desc =
     preview ||
-    'Sealed citizen report. Cryptographic integrity protected on VocalWitness. Integrity ≠ truth.';
+    t(
+      'sealedReportDefaultDesc',
+      'Sealed citizen report. Cryptographic integrity protected on VocalWitness. Integrity ≠ truth.'
+    );
   const url = `https://vocalwitness.com/report/${data.id}`;
-  const image =
-    data.imageUrl ||
-    'https://vocalwitness.com/logo.png';
+  const image = data.imageUrl || 'https://vocalwitness.com/logo.png';
   const hash = resolveLedgerHash(data);
   const channel = data.channel || data.targetFeed || 'citizen-talk';
   const authorLabel = data.isAnonymous
-    ? 'Anonymous Witness'
-    : (data.author || data.displayName || 'Citizen');
+    ? t('anonymousWitnessLabel', 'Anonymous Witness')
+    : (data.author || data.displayName || t('citizenRoleLabel', 'Citizen'));
   const when = formatDate(data.createdAt);
 
   // Meta tags (helps JS-capable crawlers + social)
@@ -142,7 +138,7 @@ function renderReport(data) {
     url,
     datePublished: data.createdAt?.toDate?.()?.toISOString?.() || undefined,
     author: data.isAnonymous
-      ? { '@type': 'Person', name: 'Anonymous' }
+      ? { '@type': 'Person', name: t('anonymousShortLabel', 'Anonymous') }
       : { '@type': 'Person', name: authorLabel },
     isAccessibleForFree: true,
     publisher: {
@@ -151,95 +147,132 @@ function renderReport(data) {
       url: 'https://vocalwitness.com/',
     },
   };
-  const script = document.createElement('script');
-  script.type = 'application/ld+json';
+  let script = document.getElementById('vw-report-jsonld');
+  if (!script) {
+    script = document.createElement('script');
+    script.id = 'vw-report-jsonld';
+    script.type = 'application/ld+json';
+    document.head.appendChild(script);
+  }
   script.textContent = JSON.stringify(ld);
-  document.head.appendChild(script);
 
   // UI
-  document.getElementById('badge-channel').textContent =
-    channel.includes('witness') ? '🔐 Witness' : '👤 Citizen';
+  const channelBadge = document.getElementById('badge-channel');
+  if (channelBadge) {
+    channelBadge.textContent = channel.includes('witness')
+      ? `🔐 ${t('witnessChannelBadgeLabel', 'Witness')}`
+      : `👤 ${t('citizenChannelBadgeLabel', 'Citizen')}`;
+  }
 
   const mediaBadge = document.getElementById('badge-media');
-  if (data.imageUrl || data.videoUrl || data.audioUrl) {
+  if (mediaBadge && (data.imageUrl || data.videoUrl || data.audioUrl)) {
     mediaBadge.textContent = data.imageUrl
-      ? '📷 Photo'
+      ? `📷 ${t('photoLabel', 'Photo')}`
       : data.videoUrl
-        ? '🎥 Video'
-        : '🎙️ Voice';
+        ? `🎥 ${t('videoLabel', 'Video')}`
+        : `🎙️ ${t('voiceLabel', 'Voice')}`;
     mediaBadge.classList.remove('hidden');
   }
 
-  document.getElementById('report-meta').textContent =
-    `${authorLabel}${when ? ' · ' + when : ''}`;
+  const metaEl = document.getElementById('report-meta');
+  if (metaEl) {
+    metaEl.textContent = `${authorLabel}${when ? ` · ${when}` : ''}`;
+  }
 
-  document.getElementById('report-title').textContent =
-    content.slice(0, 120) || 'Sealed report';
-  document.getElementById('report-body').textContent = content;
+  const titleEl = document.getElementById('report-title');
+  if (titleEl) {
+    titleEl.textContent = content.slice(0, 120) || t('sealedReportShortTitle', 'Sealed report');
+  }
+
+  const bodyEl = document.getElementById('report-body');
+  if (bodyEl) {
+    bodyEl.textContent = content;
+  }
 
   const mediaEl = document.getElementById('report-media');
-  mediaEl.innerHTML = '';
-  if (data.imageUrl) {
-    const img = document.createElement('img');
-    img.src = data.imageUrl;
-    img.alt = 'Sealed photo evidence';
-    img.loading = 'lazy';
-    mediaEl.appendChild(img);
-  }
-  if (data.videoUrl) {
-    const v = document.createElement('video');
-    v.src = data.videoUrl;
-    v.controls = true;
-    v.playsInline = true;
-    mediaEl.appendChild(v);
-  }
-  if (data.audioUrl) {
-    const a = document.createElement('audio');
-    a.src = data.audioUrl;
-    a.controls = true;
-    mediaEl.appendChild(a);
+  if (mediaEl) {
+    mediaEl.innerHTML = '';
+    if (data.imageUrl) {
+      const img = document.createElement('img');
+      img.src = data.imageUrl;
+      img.alt = t('sealedPhotoEvidenceAlt', 'Sealed photo evidence');
+      img.loading = 'lazy';
+      mediaEl.appendChild(img);
+    }
+    if (data.videoUrl) {
+      const v = document.createElement('video');
+      v.src = data.videoUrl;
+      v.controls = true;
+      v.playsInline = true;
+      mediaEl.appendChild(v);
+    }
+    if (data.audioUrl) {
+      const a = document.createElement('audio');
+      a.src = data.audioUrl;
+      a.controls = true;
+      mediaEl.appendChild(a);
+    }
   }
 
   const hashEl = document.getElementById('report-hash');
-  hashEl.textContent = hash
-    ? `Hash: ${hash}`
-    : 'Hash: (not available on this record)';
+  if (hashEl) {
+    hashEl.textContent = hash
+      ? t('reportHashValueLabel', 'Hash: {hash}', { hash })
+      : t('reportHashUnavailableLabel', 'Hash: (not available on this record)');
+  }
 
   // Actions
-  const verifyUrl = buildShareUrl(data); // still points to verify with id+h
-  document.getElementById('btn-verify').href = verifyUrl;
+  const verifyUrl = buildShareUrl(data);
+  const verifyBtn = document.getElementById('btn-verify');
+  if (verifyBtn) verifyBtn.href = verifyUrl;
 
-  document.getElementById('btn-download-pack').onclick = async () => {
-    try {
-      showToast?.('Generating Evidence Pack…', 'info');
-      const pack = await buildFullPackFromTestimony(data);
-      downloadEvidencePack(pack, data.id);
-      showToast?.('Evidence Pack downloaded', 'success');
-    } catch (e) {
-      console.error(e);
-      showToast?.('Could not build Evidence Pack', 'error');
-    }
-  };
-
-  document.getElementById('btn-share').onclick = async () => {
-    const shareUrl = `https://vocalwitness.com/report/${data.id}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: pageTitle,
-          text: desc,
-          url: shareUrl,
-        });
-        return;
+  const packBtn = document.getElementById('btn-download-pack');
+  if (packBtn) {
+    packBtn.onclick = async () => {
+      try {
+        showToast?.(t('generatingEvidencePackToast', 'Generating Evidence Pack…'), 'info');
+        const pack = await buildFullPackFromTestimony(data);
+        downloadEvidencePack(pack, data.id);
+        showToast?.(t('evidencePackDownloadedToast', 'Evidence Pack downloaded'), 'success');
+      } catch (e) {
+        console.error(e);
+        showToast?.(t('couldNotBuildEvidencePackToast', 'Could not build Evidence Pack'), 'error');
       }
-    } catch (_) {}
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      showToast?.('Link copied', 'success');
-    } catch {
-      showToast?.(shareUrl, 'info');
+    };
+  }
+
+  const shareBtn = document.getElementById('btn-share');
+  if (shareBtn) {
+    shareBtn.onclick = async () => {
+      const shareUrl = `https://vocalwitness.com/report/${data.id}`;
+      try {
+        if (navigator.share) {
+          await navigator.share({
+            title: pageTitle,
+            text: desc,
+            url: shareUrl,
+          });
+          return;
+        }
+      } catch (_) {}
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast?.(t('linkCopiedToast', 'Link copied'), 'success');
+      } catch {
+        showToast?.(shareUrl, 'info');
+      }
+    };
+  }
+}
+
+if (typeof window !== 'undefined' && !window.__vwReportPageLangWired) {
+  window.__vwReportPageLangWired = true;
+  window.addEventListener('languageChanged', () => {
+    applyTranslations();
+    if (currentReportData) {
+      renderReport(currentReportData);
     }
-  };
+  });
 }
 
 loadReport();
