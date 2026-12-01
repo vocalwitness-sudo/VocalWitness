@@ -20,6 +20,13 @@ import { assertRateLimit, RL } from './rate-limit.js';
 const R2_UPLOAD_ENDPOINT = 'https://media.vocalwitness.com/upload';
 const R2_PUBLIC_BASE = 'https://media.vocalwitness.com';
 
+function createUniqueId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 /**
  * Show / update / hide the upload progress bar
  */
@@ -62,6 +69,17 @@ async function executeUpload(blob, keyPath, mimeType, onProgress, maxRetries = 3
       // Force refresh the ID token on every attempt (very important on long-lived sessions)
       const idToken = await auth.currentUser.getIdToken(true);
 
+      // Await App Check token before opening/sending XHR so the header is always attached
+      let appCheckToken = '';
+      if (appCheck) {
+        try {
+          const result = await getToken(appCheck, false);
+          appCheckToken = result?.token || '';
+        } catch (_) {
+          // Optional – Firebase ID token is already verified
+        }
+      }
+
       const publicUrl = await new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
 
@@ -69,18 +87,8 @@ async function executeUpload(blob, keyPath, mimeType, onProgress, maxRetries = 3
         xhr.timeout = 120000; // 2 minutes – critical for slow African mobile networks
         xhr.setRequestHeader('Content-Type', mimeType || 'application/octet-stream');
         xhr.setRequestHeader('Authorization', `Bearer ${idToken}`);
-
-        // App Check (best-effort, never blocks the upload)
-        if (appCheck) {
-          getToken(appCheck, false)
-            .then(({ token }) => {
-              if (token) {
-                xhr.setRequestHeader('X-Firebase-AppCheck', token);
-              }
-            })
-            .catch(() => {
-              // Silently ignore – we already have auth
-            });
+        if (appCheckToken) {
+          xhr.setRequestHeader('X-Firebase-AppCheck', appCheckToken);
         }
 
         // Progress
@@ -120,7 +128,6 @@ async function executeUpload(blob, keyPath, mimeType, onProgress, maxRetries = 3
 
       // Success – return immediately
       return publicUrl;
-
     } catch (err) {
       lastError = err;
       console.warn(`[Upload] Attempt ${attempt}/${maxRetries} failed:`, err.message);
@@ -128,13 +135,13 @@ async function executeUpload(blob, keyPath, mimeType, onProgress, maxRetries = 3
       if (attempt < maxRetries) {
         // Exponential backoff: 1.8s → 3.6s → 7.2s
         const delay = Math.round(1800 * Math.pow(2, attempt - 1));
-        
+
         showToast(
           `Upload interrupted. Retrying in ${Math.round(delay / 1000)}s… (${attempt}/${maxRetries})`,
           'info'
         );
 
-        await new Promise(resolve => setTimeout(resolve, delay));
+        await new Promise((resolve) => setTimeout(resolve, delay));
       }
     }
   }
@@ -153,7 +160,7 @@ export async function uploadMedia(file, folderPath = 'evidence', onProgress = nu
   assertRateLimit('upload', RL.upload);
 
   const uid = auth.currentUser?.uid || 'anonymous';
-  const fileId = crypto.randomUUID();
+  const fileId = createUniqueId();
 
   // Safe extension detection
   const mime = (file.type || 'application/octet-stream').toLowerCase();
@@ -198,12 +205,11 @@ export async function uploadMedia(file, folderPath = 'evidence', onProgress = nu
       await logAuditEvent?.('MEDIA_UPLOADED', {
         type: mime.split('/')[0] || 'file',
         path: keyPath,
-        size: file.size
+        size: file.size,
       });
     } catch (_) {}
 
     return publicUrl;
-
   } catch (err) {
     console.error('[Upload] Final failure:', err);
     showToast(err.message || 'Upload failed. Please try again.', 'error');
