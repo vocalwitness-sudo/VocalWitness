@@ -1355,3 +1355,21 @@ if (typeof window !== 'undefined') {
   window.handlePinPost = handlePinPost;
   window.showPostMenu = showPostMenu;
 }
+// In feed.js or main.js
+window.refreshPublicSquare = async function ({ prependId = null, highlight = false } = {}) {
+  // Re-fetch the latest posts for the current channel
+  if (typeof window.loadCitizenTalkFeed === 'function') {
+    await window.loadCitizenTalkFeed({ force: true });
+  }
+  // Optionally scroll the new post into view and highlight it
+  if (prependId) {
+    setTimeout(() => {
+      const el = document.querySelector(`[data-testimony-id="${prependId}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('ring-2', 'ring-emerald-400', 'animate-pulse');
+        setTimeout(() => el.classList.remove('animate-pulse'), 2500);
+      }
+    }, 600);
+  }
+};
