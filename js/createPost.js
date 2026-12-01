@@ -34,6 +34,39 @@ function normalizeChannel(channel) {
   return channel;
 }
 
+function clearMediaDraft() {
+  if (!window.activeSubmissionDraft) return;
+  delete window.activeSubmissionDraft.imageUrl;
+  delete window.activeSubmissionDraft.imageHash;
+  delete window.activeSubmissionDraft.videoUrl;
+  delete window.activeSubmissionDraft.videoHash;
+  delete window.activeSubmissionDraft.audioUrl;
+  delete window.activeSubmissionDraft.audioHash;
+}
+
+function notifyFeedAndComposer({ id, channel, fullPack }) {
+  if (typeof window.refreshPublicSquare === 'function') {
+    window.refreshPublicSquare({ prependId: id, channel, highlight: true });
+  } else if (typeof window.loadFeed === 'function') {
+    window.loadFeed(channel, { force: true, prepend: id });
+  } else {
+    const square =
+      document.getElementById('public-square') ||
+      document.querySelector('[data-tab="square"]');
+    if (square) {
+      square.dispatchEvent(
+        new CustomEvent('vw:refresh-feed', {
+          detail: { id, channel, pack: fullPack },
+        })
+      );
+    }
+  }
+
+  if (typeof window.clearComposer === 'function') {
+    window.clearComposer();
+  }
+}
+
 /**
  * Canonical publish entry — ALWAYS goes through submitTestimonySecure.
  * Hash is always of the processed bytes that were actually uploaded.
@@ -273,13 +306,15 @@ export async function submitTestimony({
   const submitSecure = httpsCallable(functions, "submitTestimonySecure");
 
   // Determine phone verification status to pass to server
-  const token = await user.getIdTokenResult().catch(() => ({ claims: {} }));
+  await user.getIdTokenResult().catch(() => ({ claims: {} }));
   const authorPhoneVerified = phoneOk;
 
   // Final integrity gate – never call server with broken media
-  if ((imageFile && (!imageUrl || !imageHash)) ||
-      (videoFile && (!videoUrl || !videoHash)) ||
-      (audioFile && (!audioUrl || !audioHash))) {
+  if (
+    (imageFile && (!imageUrl || !imageHash)) ||
+    (videoFile && (!videoUrl || !videoHash)) ||
+    (audioFile && (!audioUrl || !audioHash))
+  ) {
     throw new Error("Media seal incomplete. Aborting submit.");
   }
 
@@ -335,16 +370,9 @@ export async function submitTestimony({
   }
 
   // Seal succeeded — clear orphan-media draft so the next post starts clean
-  if (window.activeSubmissionDraft) {
-    delete window.activeSubmissionDraft.imageUrl;
-    delete window.activeSubmissionDraft.imageHash;
-    delete window.activeSubmissionDraft.videoUrl;
-    delete window.activeSubmissionDraft.videoHash;
-    delete window.activeSubmissionDraft.audioUrl;
-    delete window.activeSubmissionDraft.audioHash;
-  }
+  clearMediaDraft();
 
-  // Attach real ID to the full pack for download
+  // Attach real ID to the full pack for download & verification
   if (fullPack) {
     fullPack.packId = id;
     fullPack.verifyUrl =
@@ -352,7 +380,7 @@ export async function submitTestimony({
       `https://vocalwitness.com/verify.html?id=${id}&h=${packCoreHash || forensicHash || ''}`;
   }
 
-  // ===== SUCCESS MESSAGES (only after real ID is confirmed) =====
+  // ===== SUCCESS UI & SMART FEED UPDATE (only after real ID is confirmed) =====
   if (moderationResult.status === 'pending_review') {
     showToast("⚠️ Testimony submitted (server sealed – pending review).", "warning");
   } else {
@@ -361,9 +389,13 @@ export async function submitTestimony({
       window.showSealSuccess({
         title: 'Sealed ✓',
         subtitle: 'Your evidence is now part of the public record',
+        testimonyId: id,
+        pack: fullPack,
       });
     }
   }
+
+  notifyFeedAndComposer({ id, channel, fullPack });
 
   return {
     id,
