@@ -1373,3 +1373,38 @@ window.refreshPublicSquare = async function ({ prependId = null, highlight = fal
     }, 600);
   }
 };
+/**
+ * Safe Public Square refresh – called after a successful publish.
+ * Idempotent: safe to call multiple times, will not create duplicates.
+ */
+window.refreshPublicSquare = async function ({ prependId = null, channel = 'citizen-talk', highlight = false } = {}) {
+  try {
+    // Ensure we are on the correct channel
+    const targetChannel = channel === 'witness-voice' ? 'witness-voice' : 'citizen-talk';
+
+    // Force a clean re-init of the real-time listener
+    if (typeof initFeed === 'function') {
+      await initFeed(undefined, targetChannel);
+    }
+
+    // Optional: after a short delay, try to highlight the new post if it appeared
+    if (prependId && highlight) {
+      setTimeout(() => {
+        const card = document.querySelector(`[data-post-id="${prependId}"]`);
+        if (card) {
+          card.classList.add('ring-2', 'ring-emerald-500/60');
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => card.classList.remove('ring-2', 'ring-emerald-500/60'), 3500);
+        }
+      }, 1200);
+    }
+
+    console.log('[feed] refreshPublicSquare completed', { prependId, channel: targetChannel });
+  } catch (err) {
+    console.warn('[feed] refreshPublicSquare failed (non-fatal):', err);
+    // Last-resort fallback
+    if (typeof initFeed === 'function') {
+      initFeed(undefined, 'citizen-talk');
+    }
+  }
+};
