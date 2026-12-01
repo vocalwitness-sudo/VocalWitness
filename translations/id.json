@@ -797,6 +797,7 @@
   "termsSec3Tier2Label": "Lingkaran Warga",
   "termsSec3Tier2Desc": "Dibuka melalui alur verifikasi telepon untuk membantu mencegah spam dan akun bot.",
   "termsSec3Tier3Label": "Suara Saksi / Kepercayaan lebih tinggi",
+  "termsSec3Tier3Desc": "Level lanjutan yang mencakup hashing media sisi klien, pemrosesan metadata, dan bukti zero-knowledge opsional.",
   "termsSec3Desc": "Level lanjutan yang mencakup hashing media sisi klien, pemrosesan metadata, dan bukti zero-knowledge opsional.",
   "termsSec3Note": "Level kepercayaan dan reputasi tidak pernah dijual.",
   "termsSec4Rule1Title": "Pilihan Anda:",
