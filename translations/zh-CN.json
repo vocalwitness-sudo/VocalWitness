@@ -797,6 +797,7 @@
   "termsSec3Tier2Label": "公民圈",
   "termsSec3Tier2Desc": "通过手机验证流程解锁，有助于防范垃圾信息和机器人账号。",
   "termsSec3Tier3Label": "见证者之声 / 更高信任度",
+  "termsSec3Tier3Desc": "包含客户端媒体哈希、元数据处理的进阶等级，以及可选的零知识证明。",
   "termsSec3Desc": "包含客户端媒体哈希、元数据处理的进阶等级，以及可选的零知识证明。",
   "termsSec3Note": "信任等级与声誉绝不出售。",
   "termsSec4Rule1Title": "你的选择：",
