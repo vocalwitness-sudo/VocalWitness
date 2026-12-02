@@ -672,12 +672,19 @@ function applySearchAndFilter(container) {
         return true;
     });
 
-    filtered.sort((a, b) => {
-        const diff = scorePost(b) - scorePost(a);
-        if (diff !== 0) return diff;
-        return postTimeMs(b) - postTimeMs(a);
-    });
+  // Default = Newest first (pinned still win). Quality score only as secondary.
+filtered.sort((a, b) => {
+  // 1. Pinned always on top
+  if (a.isPinned && !b.isPinned) return -1;
+  if (!a.isPinned && b.isPinned) return 1;
 
+  // 2. Newest first (primary)
+  const timeDiff = postTimeMs(b) - postTimeMs(a);
+  if (Math.abs(timeDiff) > 0) return timeDiff;
+
+  // 3. Quality score as tie-breaker
+  return scorePost(b) - scorePost(a);
+});
     renderFilteredPosts(filtered, container);
 }
 window.applySearchAndFilter = applySearchAndFilter;
