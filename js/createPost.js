@@ -142,7 +142,7 @@ export async function submitTestimony({
     draft[`${kind}Hash`] = up.hash;
   };
 
-  // AI pre-check (non-fatal if service down)
+   // AI pre-check — hard-block only on severe signals; otherwise allow + mark for review
   let moderationResult = {
     flagged: false,
     category: 'general',
@@ -153,23 +153,46 @@ export async function submitTestimony({
     try {
       const aiCheck = await analyzeReportContent(content.trim());
       if (aiCheck) {
-        if (aiCheck.isBlocked || aiCheck.flagged) {
+        const score = Number(aiCheck.score ?? aiCheck.toxicityResult?.score ?? 0);
+        const safety = Number(aiCheck.safetyScore ?? aiCheck.geminiResult?.safetyScore ?? 1);
+
+        // Hard block only for clearly severe cases
+        const hardBlock =
+          aiCheck.isBlocked === true ||
+          score >= 0.85 ||
+          safety <= 0.25;
+
+        if (hardBlock) {
           showToast("Submission contains content that violates community standards.", "error");
           throw new Error("Submission blocked by AI moderation rules.");
         }
+
+        // Soft flag → still publish, but mark for steward review
+        const softFlag = !!(aiCheck.flagged || aiCheck.isToxic || score > 0.5 || safety < 0.6);
+
         moderationResult = {
-          flagged: aiCheck.flagged || false,
+          flagged: softFlag,
           category: aiCheck.category || 'general',
-          status: aiCheck.requiresReview ? 'pending_review' : 'approved',
-          flags: aiCheck.flags || [],
+          status: softFlag ? 'pending_review' : 'approved',
+          flags: aiCheck.flags || aiCheck.categories || [],
+          score,
+          safetyScore: safety,
         };
+
+        if (softFlag) {
+          console.warn("[createPost] Content soft-flagged for review:", {
+            score,
+            safety,
+            reasons: aiCheck.reason,
+          });
+        }
       }
     } catch (err) {
       if (err.message?.includes("blocked by AI moderation")) throw err;
       console.warn("AI moderation check failed or skipped:", err);
+      // Continue publish — do not block when the moderation service is down
     }
   }
-
   showToast("Processing cryptographic seal...", "info");
 
   const folder =
