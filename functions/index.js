@@ -1502,7 +1502,15 @@ export const submitTestimonySecure = onCall(
     const data = request.data || {};
 
     const content = String(data.content || "").trim();
-    const channel = String(data.channel || "citizen-talk");
+   const rawChannel = String(data.channel || "citizen-talk").trim();
+let channel;
+if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
+  channel = "citizen-talk";
+} else if (["witness-voice", "witness_voice", "witness-circle"].includes(rawChannel)) {
+  channel = "witness-voice";
+} else {
+  channel = "citizen-talk";
+}
     const isAnonymous = Boolean(data.isAnonymous);
     const authorDisplayName = data.authorDisplayName
       ? String(data.authorDisplayName).slice(0, 80)
@@ -1701,6 +1709,7 @@ export const submitTestimonySecure = onCall(
       moderationFlags: [],
       aiCategory: "general",
       feedVisibility: channel,
+       visibility: "public",
 
       forensicHash: forensicHash || null,
       imageUrl: imageUrl || null,
