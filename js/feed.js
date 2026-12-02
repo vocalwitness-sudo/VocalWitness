@@ -409,9 +409,17 @@ export async function initFeed(dbInstance = db, channelType = 'citizen-talk') {
         });
     }
 
+     // Accept both old and new channel string variants
+    const citizenChannels = ['citizen-talk', 'citizen_talk', 'citizen-circle'];
+    const witnessChannels = ['witness-voice', 'witness_voice', 'witness-circle'];
+
+    const channelFilter = currentChannel === 'witness-voice'
+      ? witnessChannels
+      : citizenChannels;
+
     const q = query(
         collection(db, 'testimonies'),
-        where('channel', '==', currentChannel),
+        where('channel', 'in', channelFilter),
         orderBy('createdAt', 'desc'),
         limit(50)
     );
@@ -429,10 +437,30 @@ export async function initFeed(dbInstance = db, channelType = 'citizen-talk') {
             return;
         }
 
-        snapshot.forEach((docSnap) => {
+         snapshot.forEach((docSnap) => {
             const data = docSnap.data();
-            const postVisibility = data.feedVisibility || data.channel;
-            if (!postVisibility || postVisibility === currentChannel) {
+
+            // Skip hidden / removed / deleted
+            if (
+                data.moderationStatus === 'removed' ||
+                data.isDeleted === true ||
+                data.isPermanentlyHidden === true ||
+                data.visibility === 'author_hidden' ||
+                data.visibility === 'moderator_hidden'
+            ) {
+                return;
+            }
+
+            // Accept any common channel variant for the current tab
+            const ch = (data.channel || data.feedVisibility || '').toString();
+            const isCitizen = ['citizen-talk', 'citizen_talk', 'citizen-circle'].includes(ch);
+            const isWitness = ['witness-voice', 'witness_voice', 'witness-circle'].includes(ch);
+
+            if (
+                (currentChannel === 'citizen-talk' && isCitizen) ||
+                (currentChannel === 'witness-voice' && isWitness) ||
+                !ch
+            ) {
                 allPostsCache.push({ id: docSnap.id, ...data });
             }
         });
