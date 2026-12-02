@@ -55,20 +55,21 @@ export async function scanForToxicity(content) {
 }
 
 function fallbackToxicityScan(content) {
-    const lower = content.toLowerCase();
-    let score = 0;
-    const reasons = [];
+  const lower = content.toLowerCase();
+  let score = 0;
+  const reasons = [];
 
-    const badWords = ["hate", "kill", "die", "retard", "fuck", "shit", "cunt"];
-    badWords.forEach(word => {
-        const regex = new RegExp(`\\b${word}\\b`, 'i');
-        if (regex.test(lower)) {
-            score += 0.25;
-            reasons.push(word);
-        }
-    });
+  // Only very strong terms — avoid common report words like "kill", "hate", "die"
+  const badWords = ["retard", "cunt", "nigger", "faggot"]; // keep extremely limited
+  badWords.forEach(word => {
+    const regex = new RegExp(`\\b${word}\\b`, 'i');
+    if (regex.test(lower)) {
+      score += 0.4;
+      reasons.push(word);
+    }
+  });
 
-    return { score: Math.min(1, score), flagged: score > 0.5, reasons };
+  return { score: Math.min(1, score), flagged: score >= 0.7, reasons };
 }
 
 // ====================== STANDALONE CONTENT ANALYSIS ======================
