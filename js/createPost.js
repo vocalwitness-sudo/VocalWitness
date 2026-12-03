@@ -68,8 +68,8 @@ function notifyFeedAndComposer({ id, channel, fullPack }) {
 }
 
 /**
-- Canonical publish entry — ALWAYS goes through submitTestimonySecure.
-- Hash is always of the processed bytes that were actually uploaded.
+ * Canonical publish entry — ALWAYS goes through submitTestimonySecure.
+ * Hash is always of the processed bytes that were actually uploaded.
  */
 export async function submitTestimony({
   content = '',
