@@ -722,26 +722,29 @@ function applySearchAndFilter(container) {
     });
 
   // Default = Newest first (pinned still win). Quality score only as secondary.
-filtered.sort((a, b) => {
-  // 1. Pinned always stay on top
-  if (a.isPinned && !b.isPinned) return -1;
-  if (!a.isPinned && b.isPinned) return 1;
+  filtered.sort((a, b) => {
+    // 1. Pinned always stay on top
+    if (a.isPinned && !b.isPinned) return -1;
+    if (!a.isPinned && b.isPinned) return 1;
 
-  if (currentSortMode === 'best') {
-    // Best mode → quality score first, then newest
-    const scoreDiff = scorePost(b) - scorePost(a);
-    if (scoreDiff !== 0) return scoreDiff;
-    return postTimeMs(b) - postTimeMs(a);
-  }
+    if (currentSortMode === 'best') {
+      // Best mode → quality score first, then newest
+      const scoreDiff = scorePost(b) - scorePost(a);
+      if (scoreDiff !== 0) return scoreDiff;
+      return postTimeMs(b) - postTimeMs(a);
+    }
 
-  // Default (Newest mode) → newest first, quality only as tie-breaker
-  const timeDiff = postTimeMs(b) - postTimeMs(a);
-  if (timeDiff !== 0) return timeDiff;
-  return scorePost(b) - scorePost(a);
-});
+    // Default (Newest mode) → newest first, quality only as tie-breaker
+    const timeDiff = postTimeMs(b) - postTimeMs(a);
+    if (timeDiff !== 0) return timeDiff;
+    return scorePost(b) - scorePost(a);
+  });
 
-renderFilteredPosts(filtered, container);
+  renderFilteredPosts(filtered, container);
+}   
+
 window.applySearchAndFilter = applySearchAndFilter;
+
 
 const SQUARE_PROMPTS = [
     {
