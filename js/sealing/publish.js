@@ -23,8 +23,8 @@ import {
 import { getComposerIntegrityFields } from '../composer.js';
 
 /**
- * Canonical UI → seal entry point.
- * Always ends in submitTestimony → submitTestimonySecure.
+- Canonical UI → seal entry point.
+- Always ends in submitTestimony → submitTestimonySecure.
  */
 export async function publishTestimony() {
   if (window.__isPublishing) {
@@ -139,6 +139,35 @@ export async function publishTestimony() {
         lastModified: Date.now(),
       });
     }
+    const hasMedia = !!(imageFile || videoFile || audioFile);
+
+    // Integrity fields (safe defaults if helper missing)
+    let mediaOriginClaim = hasMedia ? 'unknown' : 'none';
+    let observationType = 'first_hand';
+    try {
+      if (typeof getComposerIntegrityFields === 'function') {
+        const fields = getComposerIntegrityFields({ hasMedia });
+        mediaOriginClaim = fields.mediaOriginClaim || mediaOriginClaim;
+        observationType = fields.observationType || observationType;
+      } else {
+        const claimEl = document.getElementById('mediaOriginClaim');
+        const obsEl = document.getElementById('observationTypeSelect');
+        const style =
+          (typeof window !== 'undefined' && window.currentPostingStyle) ||
+          document.getElementById('postingStyleSelect')?.value ||
+          'citizen';
+
+        if (claimEl && claimEl.value) mediaOriginClaim = claimEl.value;
+        if (!hasMedia) mediaOriginClaim = 'none';
+        if (style === 'field-note') {
+          observationType = 'field_note';
+        } else if (obsEl && obsEl.value) {
+          observationType = obsEl.value;
+        }
+      }
+    } catch (_) {
+      // keep defaults
+    }
 
     // Offline → queue minimal text draft (media should be published online)
     if (!navigator.onLine) {
@@ -160,10 +189,6 @@ export async function publishTestimony() {
       );
       return;
     }
-     const hasMedia = !!(imageFile || videoFile || audioFile);
-    const { mediaOriginClaim, observationType } = getComposerIntegrityFields({
-      hasMedia,
-    });
 
     const result = await submitTestimony({
       content,
@@ -175,8 +200,8 @@ export async function publishTestimony() {
       postingStyle: postingStyle === 'field-note' ? 'field-note' : 'citizen',
       fieldNoteRole: postingStyle === 'field-note' ? fieldNoteRole : null,
       fieldNoteOrg: postingStyle === 'field-note' ? fieldNoteOrg : null,
-      mediaOriginClaim, 
-      observationType,      
+      mediaOriginClaim,
+      observationType,
       onProgress: (p) => {
         if (postBtn && typeof p === 'number') {
           postBtn.innerHTML = `
