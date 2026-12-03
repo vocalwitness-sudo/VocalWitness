@@ -1447,31 +1447,16 @@ if (typeof window !== 'undefined') {
   window.handlePinPost = handlePinPost;
   window.showPostMenu = showPostMenu;
 }
-// In feed.js or main.js
-window.refreshPublicSquare = async function ({ prependId = null, highlight = false } = {}) {
-  // Re-fetch the latest posts for the current channel
-  if (typeof window.loadCitizenTalkFeed === 'function') {
-    await window.loadCitizenTalkFeed({ force: true });
-  }
-  // Optionally scroll the new post into view and highlight it
-  if (prependId) {
-    setTimeout(() => {
-      const el = document.querySelector(`[data-testimony-id="${prependId}"]`);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        el.classList.add('ring-2', 'ring-emerald-400', 'animate-pulse');
-        setTimeout(() => el.classList.remove('animate-pulse'), 2500);
-      }
-    }, 600);
-  }
-};
 /**
  * Safe Public Square refresh – called after a successful publish.
- * Idempotent: safe to call multiple times, will not create duplicates.
+ * Makes the new post appear near the top and clearly highlights it.
  */
-window.refreshPublicSquare = async function ({ prependId = null, channel = 'citizen-talk', highlight = false } = {}) {
+window.refreshPublicSquare = async function ({
+  prependId = null,
+  channel = 'citizen-talk',
+  highlight = true
+} = {}) {
   try {
-    // Ensure we are on the correct channel
     const targetChannel = channel === 'witness-voice' ? 'witness-voice' : 'citizen-talk';
 
     // Force a clean re-init of the real-time listener
@@ -1479,22 +1464,60 @@ window.refreshPublicSquare = async function ({ prependId = null, channel = 'citi
       await initFeed(undefined, targetChannel);
     }
 
-    // Optional: after a short delay, try to highlight the new post if it appeared
-    if (prependId && highlight) {
-      setTimeout(() => {
+    // Strong "Just sealed" experience
+    if (prependId) {
+      // Try several times because the snapshot can take a moment
+      const tryHighlight = (attempt = 1) => {
         const card = document.querySelector(`[data-post-id="${prependId}"]`);
+
         if (card) {
-          card.classList.add('ring-2', 'ring-emerald-500/60');
+          // Scroll into view
           card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          setTimeout(() => card.classList.remove('ring-2', 'ring-emerald-500/60'), 3500);
+
+          // Strong visual highlight
+          card.classList.add(
+            'ring-2',
+            'ring-emerald-400',
+            'ring-offset-2',
+            'ring-offset-zinc-950',
+            'shadow-lg',
+            'shadow-emerald-500/30'
+          );
+
+          // Temporary "Just sealed" badge
+          if (!card.querySelector('.just-sealed-badge')) {
+            const badge = document.createElement('div');
+            badge.className = 'just-sealed-badge absolute -top-2 -right-2 z-10 rounded-full bg-emerald-500 px-2.5 py-1 text-[10px] font-bold text-black shadow-md';
+            badge.textContent = 'Just sealed';
+            card.style.position = 'relative';
+            card.appendChild(badge);
+          }
+
+          // Remove highlight after a few seconds
+          setTimeout(() => {
+            card.classList.remove(
+              'ring-2',
+              'ring-emerald-400',
+              'ring-offset-2',
+              'ring-offset-zinc-950',
+              'shadow-lg',
+              'shadow-emerald-500/30'
+            );
+            card.querySelector('.just-sealed-badge')?.remove();
+          }, 4500);
+        } else if (attempt < 6) {
+          // Retry a few times (every 400ms)
+          setTimeout(() => tryHighlight(attempt + 1), 400);
         }
-      }, 1200);
+      };
+
+      // Start trying after a short delay
+      setTimeout(() => tryHighlight(1), 700);
     }
 
     console.log('[feed] refreshPublicSquare completed', { prependId, channel: targetChannel });
   } catch (err) {
     console.warn('[feed] refreshPublicSquare failed (non-fatal):', err);
-    // Last-resort fallback
     if (typeof initFeed === 'function') {
       initFeed(undefined, 'citizen-talk');
     }
