@@ -241,6 +241,20 @@ service cloud.firestore {
   'c2paStatus', 'c2paManifest',
   'reactions', 'corroborationCount', 'corroborationScore',
   'commentsCount', 'isPinned', 'pinnedAt', 'pinnedBy',
+  'feedVisibility', 'integrity',  'forensicHash', 'packCoreHash', 'evidencePack',
+  'imageUrl', 'videoUrl', 'audioUrl', 'mediaUrl', 'mediaUrls',
+  'imageHash', 'videoHash', 'audioHash', 'bodyHash',
+  'authorId', 'author', 'isAnonymous',
+  'channel', 'postingStyle', 'fieldNoteRole', 'fieldNoteOrg',
+  'mediaOriginClaim', 'observationType',   // NEW — sealed at create
+  'createdAt',
+  'authorTier', 'reputation', 'zkVerified',
+  'moderationStatus', 'toxicityScore', 'autoFlaggedReasons',
+  'isSynthetic', 'syntheticScore', 'moderationFlags', 'aiCategory',
+  'reviewedBy', 'reviewedAt', 'reviewNotes',
+  'c2paStatus', 'c2paManifest',
+  'reactions', 'corroborationCount', 'corroborationScore',
+  'commentsCount', 'isPinned', 'pinnedAt', 'pinnedBy',
   'feedVisibility', 'integrity'
 ];
       let hideFields = [
