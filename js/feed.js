@@ -741,16 +741,6 @@ filtered.sort((a, b) => {
 });
 
 renderFilteredPosts(filtered, container);
-
-  // 2. Newest first (primary)
-  const timeDiff = postTimeMs(b) - postTimeMs(a);
-  if (Math.abs(timeDiff) > 0) return timeDiff;
-
-  // 3. Quality score as tie-breaker
-  return scorePost(b) - scorePost(a);
-});
-    renderFilteredPosts(filtered, container);
-}
 window.applySearchAndFilter = applySearchAndFilter;
 
 const SQUARE_PROMPTS = [
