@@ -83,12 +83,33 @@ export async function submitTestimony({
   postingStyle = 'citizen',
   fieldNoteRole = null,
   fieldNoteOrg = null,
+   mediaOriginClaim = null,
+  observationType = null,
 }) {
   const user = auth.currentUser;
   if (!user) {
     showToast("Please log in to submit a testimony.", "error");
     throw new Error("Unauthorized submission attempt.");
   }
+
+  const ALLOWED_ORIGIN = new Set([
+    'filmed_by_me', 'received', 'unknown', 'synthetic', 'none',
+  ]);
+  const ALLOWED_OBS = new Set([
+    'first_hand', 'field_note', 'secondary', 'test',
+  ]);
+
+  const hasAnyMedia = !!(imageUrl || videoUrl || audioUrl);
+  let safeOrigin = (mediaOriginClaim || (hasAnyMedia ? 'unknown' : 'none'));
+  if (!ALLOWED_ORIGIN.has(safeOrigin)) {
+    safeOrigin = hasAnyMedia ? 'unknown' : 'none';
+  }
+  if (!hasAnyMedia && safeOrigin === 'filmed_by_me') safeOrigin = 'none';
+
+  let safeObs = observationType || 'first_hand';
+  if (postingStyle === 'field-note') safeObs = 'field_note';
+  if (!ALLOWED_OBS.has(safeObs)) safeObs = 'first_hand';
+  
 
   // ===== SOFT PHONE VERIFICATION GATE (Mobile-Friendly) =====
   const phoneOk = await isPhoneCircleUser();
@@ -362,6 +383,8 @@ export async function submitTestimony({
       postingStyle: postingStyle === 'field-note' ? 'field-note' : 'citizen',
       fieldNoteRole: postingStyle === 'field-note' ? (fieldNoteRole || null) : null,
       fieldNoteOrg: postingStyle === 'field-note' ? (fieldNoteOrg || null) : null,
+      mediaOriginClaim: safeOrigin,
+      observationType: safeObs,
       evidencePack: firestorePack,
       packCoreHash,
     });
