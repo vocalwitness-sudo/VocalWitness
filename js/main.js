@@ -904,130 +904,194 @@ async function fetchCuratedNews() {
   if (tickerEl.dataset.loading === '1') return;
   tickerEl.dataset.loading = '1';
 
-  const CACHE_KEY = 'vw_ticker_headlines_v2';
-  const CACHE_TTL = 20 * 60 * 1000; // 20 minutes
+  const CACHE_KEY = 'vw_ticker_platform_v2';
+  const CACHE_TTL = 8 * 60 * 1000; // 8 minutes
 
-  // Always enough items so the strip never looks like a stuck pole
+  // Fallback messages (id: null means informational banner, not a specific post)
   const fallbackItems = [
-    '🛡️ VocalWitness Public Square is live • Zero-knowledge ledger online',
-    '🌍 Citizen reporting active across Africa & the world',
-    '⚡ Share what you saw — evidence stays protected',
-    '🔒 Every sealed report is cryptographically timestamped',
-    '🎤 Live Voice carries higher evidence weight',
-    '📜 Immutable Record protects the original forever',
-    '🏛️ DAO governance: quadratic voting is open',
-    '✅ Verify integrity without revealing identity'
+    { id: null, text: '🛡️ VocalWitness Public Square is live • Zero-knowledge ledger online' },
+    { id: null, text: '🌍 Citizen reporting active across Africa & the world' },
+    { id: null, text: '⚡ Share what you saw — evidence stays protected' },
+    { id: null, text: '🔒 Every sealed report is cryptographically timestamped' },
+    { id: null, text: '🎤 Live Voice carries higher evidence weight' },
+    { id: null, text: '📜 Immutable Record protects the original forever' }
   ];
 
-function restartTickerAnimation(duration = 50) {
-  if (!tickerEl) return;
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
-  tickerEl.classList.remove('ticker-running');
-  tickerEl.style.animation = 'none';
-  tickerEl.style.transform = 'translate3d(0,0,0)';   // ← keep this explicit
+  function handleTickerClick(postId) {
+    if (!postId) return;
 
-  // Force reflow
-  void tickerEl.offsetWidth;
+    // 1. If your app has a dedicated post opener, use it first
+    if (typeof window.openPostById === 'function') {
+      window.openPostById(postId);
+      return;
+    }
 
-  tickerEl.style.animationDuration = `${duration}s`;
-  tickerEl.style.animation = '';                     // clear it
-  tickerEl.classList.add('ticker-running');
-}
+    // 2. Otherwise, look for the post card in the DOM and scroll to it
+    const card =
+      document.getElementById(`post-${postId}`) ||
+      document.querySelector(`[data-post-id="${CSS.escape(postId)}"]`);
+
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.add('ring-2', 'ring-amber-400');
+      setTimeout(() => card.classList.remove('ring-2', 'ring-amber-400'), 2200);
+      return;
+    }
+
+    // 3. Fallback: update URL hash/query so feed loader or deep-link handler picks it up
+    window.location.hash = `post-${encodeURIComponent(postId)}`;
+  }
+
+  // Attach delegated click + keyboard listener once
+  if (!tickerEl.dataset.clickBound) {
+    tickerEl.addEventListener('click', (e) => {
+      const item = e.target.closest('.ticker-item[data-post-id]');
+      if (!item) return;
+      e.preventDefault();
+      handleTickerClick(item.dataset.postId);
+    });
+
+    tickerEl.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const item = e.target.closest('.ticker-item[data-post-id]');
+      if (!item) return;
+      e.preventDefault();
+      handleTickerClick(item.dataset.postId);
+    });
+
+    tickerEl.dataset.clickBound = '1';
+  }
+
+  function restartTickerAnimation(duration = 50) {
+    if (!tickerEl) return;
+    tickerEl.classList.remove('ticker-running');
+    tickerEl.style.animation = 'none';
+    tickerEl.style.transform = 'translate3d(0,0,0)';
+    void tickerEl.offsetWidth;
+    tickerEl.style.animationDuration = `${duration}s`;
+    tickerEl.style.animation = '';
+    tickerEl.classList.add('ticker-running');
+  }
+
+  function normalizeItem(entry) {
+    if (!entry) return null;
+    if (typeof entry === 'string') return { id: null, text: entry };
+    if (typeof entry === 'object' && entry.text) {
+      return { id: entry.id || null, text: String(entry.text) };
+    }
+    return null;
+  }
+
   function applyTicker(items) {
-    let list = Array.isArray(items) ? items.filter(Boolean).map(String) : [];
-    if (list.length < 4) list = fallbackItems.slice();
+    let list = Array.isArray(items)
+      ? items.map(normalizeItem).filter(Boolean)
+      : [];
 
-    // Clear separator so it never looks like one long stuck string
+    if (list.length < 4) list = [...list, ...fallbackItems].slice(0, 10);
+
     const doubled = [...list, ...list];
     tickerEl.innerHTML = doubled
-      .map(text => `<span class="ticker-item">${text}</span>`)
+      .map(({ id, text }) => {
+        const safeText = escapeHtml(text);
+        if (id) {
+          const safeId = escapeHtml(id);
+          return `<a href="#post-${safeId}" class="ticker-item ticker-link cursor-pointer hover:underline" data-post-id="${safeId}" role="button">${safeText}</a>`;
+        }
+        return `<span class="ticker-item">${safeText}</span>`;
+      })
       .join('<span class="ticker-separator" aria-hidden="true"> • </span>');
 
-    // Adaptive speed: longer content → slightly longer duration (never too slow)
-    // Base 42s, add ~1.8s per extra headline, capped between 38–70 seconds
     const baseDuration = 42;
     const extra = Math.max(0, list.length - 5) * 1.8;
     const duration = Math.min(70, Math.max(38, baseDuration + extra));
 
-    // Small delay so the browser paints the new content first
     requestAnimationFrame(() => {
       restartTickerAnimation(duration);
     });
 
     tickerEl.dataset.loading = '0';
   }
-  
-  // Never leave "Loading latest headlines…" stuck
-  if (
-    !tickerEl.innerHTML ||
-    tickerEl.innerHTML.length < 40 ||
-    /loading latest/i.test(tickerEl.textContent || '')
-  ) {
-    applyTicker(fallbackItems);
-  }
-  // Paint something immediately (cache or fallback) so UI never freezes
-  let usedCache = false;
+
+  // Show something immediately
   try {
     const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-    if (
-      cached &&
-      Array.isArray(cached.items) &&
-      cached.items.length >= 3 &&
-      Date.now() - (cached.ts || 0) < CACHE_TTL * 3 // allow slightly stale
-    ) {
+    if (cached?.items?.length >= 3 && Date.now() - (cached.ts || 0) < CACHE_TTL * 2) {
       applyTicker(cached.items);
-      usedCache = true;
     } else {
       applyTicker(fallbackItems);
     }
-  } catch (_) {
+  } catch {
     applyTicker(fallbackItems);
   }
 
+  // ===== Load real sealed reports from the platform =====
   try {
-    const FUNCTION_URL =
-      "https://us-central1-vocalwitness-3affa.cloudfunctions.net/getCuratedNews";
+    const { collection, query, where, orderBy, limit, getDocs } = await import(
+      "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js"
+    );
 
-    const res = await fetch(FUNCTION_URL, {
-      method: "GET",
-      signal: AbortSignal.timeout(12000)
+    const db = window.db || (await import('./firebase-config.js?v=2')).db;
+
+    const q = query(
+      collection(db, 'testimonies'),
+      where('visibility', 'in', ['public', null]),
+      orderBy('createdAt', 'desc'),
+      limit(12)
+    );
+
+    const snap = await getDocs(q);
+
+    const platformItems = [];
+
+    snap.forEach(doc => {
+      const d = doc.data();
+      if (d.isDeleted || d.moderationStatus === 'removed' || d.visibility === 'author_hidden') return;
+
+      let title = (d.headline || d.title || d.content || '').trim();
+      if (!title) return;
+
+      if (title.length > 72) title = title.slice(0, 69) + '…';
+
+      const isWitness = (d.channel || '').includes('witness');
+      const prefix = isWitness ? '🔬 ' : '🗣️ ';
+      const sealed = (d.packCoreHash || d.forensicHash || d.evidencePack) ? ' • Sealed' : '';
+
+      platformItems.push({
+        id: doc.id,
+        text: `${prefix}${title}${sealed}`
+      });
     });
 
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-    const data = await res.json();
-    const finalHeadlines = Array.isArray(data.headlines)
-      ? data.headlines.filter((t) => typeof t === "string" && t.trim().length > 12)
-      : [];
-
-    if (finalHeadlines.length >= 3) {
+    if (platformItems.length >= 3) {
       try {
-        localStorage.setItem(
-          CACHE_KEY,
-          JSON.stringify({ ts: Date.now(), items: finalHeadlines })
-        );
-      } catch (_) {}
-      applyTicker(finalHeadlines);
-    } else if (!usedCache) {
-      applyTicker(fallbackItems);
+        localStorage.setItem(CACHE_KEY, JSON.stringify({
+          ts: Date.now(),
+          items: platformItems
+        }));
+      } catch {}
+      applyTicker(platformItems);
     }
   } catch (err) {
-    console.warn("[Ticker] Network path failed, keeping current strip:", err?.message || err);
-    if (!tickerEl.innerHTML || tickerEl.innerHTML.length < 40) {
-      applyTicker(fallbackItems);
-    } else {
-      restartTickerAnimation();
-    }
+    console.warn('[Ticker] Platform reports failed, keeping current strip:', err?.message || err);
   } finally {
-    tickerEl.dataset.loading = "0";
+    tickerEl.dataset.loading = '0';
   }
 }
 
-// Refresh every 15 minutes
+// Refresh every 10–12 minutes
 if (!window.__vwTickerRefresh) {
   window.__vwTickerRefresh = setInterval(() => {
     fetchCuratedNews();
-  }, 15 * 60 * 1000);
+  }, 11 * 60 * 1000);
 }
 /* ====================== UTILITIES ====================== */
 function escapeHtml(str) {
