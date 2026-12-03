@@ -20,6 +20,7 @@ import {
   setDoc,
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+import { getComposerIntegrityFields } from '../composer.js';
 
 /**
  * Canonical UI → seal entry point.
@@ -159,6 +160,10 @@ export async function publishTestimony() {
       );
       return;
     }
+     const hasMedia = !!(imageFile || videoFile || audioFile);
+    const { mediaOriginClaim, observationType } = getComposerIntegrityFields({
+      hasMedia,
+    });
 
     const result = await submitTestimony({
       content,
@@ -170,6 +175,8 @@ export async function publishTestimony() {
       postingStyle: postingStyle === 'field-note' ? 'field-note' : 'citizen',
       fieldNoteRole: postingStyle === 'field-note' ? fieldNoteRole : null,
       fieldNoteOrg: postingStyle === 'field-note' ? fieldNoteOrg : null,
+      mediaOriginClaim, 
+      observationType,      
       onProgress: (p) => {
         if (postBtn && typeof p === 'number') {
           postBtn.innerHTML = `
