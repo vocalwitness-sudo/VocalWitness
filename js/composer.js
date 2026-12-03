@@ -223,6 +223,69 @@ function getSelectedMediaOriginClaim() {
     const claimSelect = document.getElementById('mediaOriginClaim');
     return claimSelect ? claimSelect.value : 'unknown';
 }
+/** Allowed origin claims — keep in sync with server */
+const MEDIA_ORIGIN_CLAIMS = new Set([
+  'filmed_by_me',
+  'received',
+  'unknown',
+  'synthetic',
+  'none',
+]);
+
+/** Allowed observation types — keep in sync with server */
+const OBSERVATION_TYPES = new Set([
+  'first_hand',
+  'field_note',
+  'secondary',
+  'test',
+]);
+
+/**
+ * Safe integrity fields for seal payload.
+ * Never throws; always returns valid allow-listed values.
+ */
+export function getComposerIntegrityFields({ hasMedia = false } = {}) {
+  let claim = 'none';
+  try {
+    if (typeof getSelectedMediaOriginClaim === 'function') {
+      claim = getSelectedMediaOriginClaim() || 'none';
+    } else {
+      const el = document.getElementById('mediaOriginClaim');
+      claim = el?.value || 'none';
+    }
+  } catch (_) {
+    claim = 'none';
+  }
+
+  if (!MEDIA_ORIGIN_CLAIMS.has(claim)) claim = hasMedia ? 'unknown' : 'none';
+  if (!hasMedia && claim === 'filmed_by_me') claim = 'none';
+
+  let observationType = 'first_hand';
+  try {
+    const style =
+      (typeof window !== 'undefined' && window.currentPostingStyle) ||
+      document.getElementById('postingStyleSelect')?.value ||
+      'citizen';
+
+    if (style === 'field-note') {
+      observationType = 'field_note';
+    } else {
+      const obsEl = document.getElementById('observationTypeSelect');
+      if (obsEl && OBSERVATION_TYPES.has(obsEl.value)) {
+        observationType = obsEl.value;
+      }
+    }
+  } catch (_) {
+    observationType = 'first_hand';
+  }
+
+  if (!OBSERVATION_TYPES.has(observationType)) observationType = 'first_hand';
+
+  return {
+    mediaOriginClaim: claim,
+    observationType,
+  };
+}
 
 /**
  * Renders or updates a live quota and provenance badge under the media picker
