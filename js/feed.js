@@ -552,6 +552,10 @@ function ensureSearchAndFilterUI(container) {
                 class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">
           <span aria-hidden="true">👁️</span> ${escapeHTML(t('filterCorroboratedBtn', 'Corroborated'))}
         </button>
+        <button type="button" data-filter="first_hand" data-active="false"
+  class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">
+  👁️ First-hand
+</button>
       </div>
     </div>
 
@@ -644,6 +648,19 @@ function scorePost(post) {
     if (post.isPinned) s += 200;
     if (sealed) s += 40;
     if (hasMedia) s += 80;
+
+    // Provenance / observation (missing fields = neutral, old posts OK)
+    const claim = String(post.mediaOriginClaim || '').toLowerCase();
+    const obs = String(post.observationType || '').toLowerCase();
+
+    if (claim === 'filmed_by_me') s += 40;
+    else if (claim === 'received' || claim === 'unknown') s -= 25;
+    else if (claim === 'synthetic') s -= 50;
+
+    if (obs === 'first_hand') s += 30;
+    else if (obs === 'field_note') s += 15;
+    else if (obs === 'secondary' || obs === 'test') s -= 40;
+
     if (corr >= 1) s += 50 + Math.min(corr, 10) * 5;
     if (phoneCircle) s += 35;
     if (tier && tier !== 'citizen' && tier !== 'unverified') s += 20;
@@ -701,7 +718,7 @@ function applySearchAndFilter(container) {
 
         if (!matchesSearch) return false;
 
-        if (filterType === 'verified') {
+         if (filterType === 'verified') {
             const tierVal = String(post.authorTier || '').toLowerCase();
             return (
                 post.authorPhoneVerified === true ||
@@ -718,8 +735,17 @@ function applySearchAndFilter(container) {
         if (filterType === 'corroborated') {
             return (post.corroborationCount || 0) >= 1;
         }
+        // NEW — First-hand filter
+        if (filterType === 'first_hand') {
+            const claim = String(post.mediaOriginClaim || '').toLowerCase();
+            const obs = String(post.observationType || '').toLowerCase();
+            const hasMedia = !!(post.imageUrl || post.audioUrl || post.videoUrl);
+            return (
+                obs === 'first_hand' ||
+                (claim === 'filmed_by_me' && hasMedia)
+            );
+        }
         return true;
-    });
 
   // Default = Newest first (pinned still win). Quality score only as secondary.
   filtered.sort((a, b) => {
@@ -1025,7 +1051,7 @@ function renderSinglePostDOM(id, data, container) {
         </span>`;
     }
 
-    if (data.postingStyle === 'field-note') {
+   if (data.postingStyle === 'field-note') {
         if (typeof renderFieldNoteBadge === 'function') {
             trustBadgesHTML += renderFieldNoteBadge(data);
         } else {
@@ -1041,17 +1067,64 @@ function renderSinglePostDOM(id, data, container) {
         }
     }
 
-    const claim = data.mediaOriginClaim || data.originType || data.provenanceType || '';
+    const claim = String(
+        data.mediaOriginClaim || data.originType || data.provenanceType || ''
+    ).toLowerCase();
+    const obs = String(data.observationType || '').toLowerCase();
+
     const isSynthetic =
         claim === 'synthetic' ||
         claim === 'synthetic-ai' ||
         data.isSynthetic === true ||
         data.aiGenerated === true ||
         (data.syntheticScore != null && Number(data.syntheticScore) >= 70);
+
+    // Origin claim badges (missing fields = no badge, old posts OK)
+    if (claim === 'filmed_by_me') {
+        trustBadgesHTML += `
+        <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] px-2 py-0.5 rounded flex items-center gap-1"
+              title="Direct capture claimed by author">
+          <span aria-hidden="true">📸</span> Direct capture
+        </span>`;
+    } else if (claim === 'received') {
+        trustBadgesHTML += `
+        <span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded flex items-center gap-1"
+              title="Media was received / forwarded">
+          <span aria-hidden="true">📨</span> Received
+        </span>`;
+    } else if (claim === 'unknown') {
+        trustBadgesHTML += `
+        <span class="bg-zinc-800 text-zinc-400 border border-zinc-700 text-[10px] px-2 py-0.5 rounded flex items-center gap-1"
+              title="Origin unknown">
+          <span aria-hidden="true">❓</span> Unknown origin
+        </span>`;
+    }
+
     if (isSynthetic) {
         trustBadgesHTML += `
         <span class="bg-amber-500/10 text-amber-300 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded flex items-center gap-1"
             title="${escapeHTML(t('syntheticAdvisoryTooltip', 'Synthetic / AI-assisted advisory'))}"><span aria-hidden="true">🤖</span> ${escapeHTML(t('advisoryBadgeLabel', 'Advisory'))}</span>`;
+    }
+
+    // Observation type badges (missing fields = no badge, old posts OK)
+    if (obs === 'first_hand') {
+        trustBadgesHTML += `
+        <span class="bg-zinc-800 text-zinc-300 border border-zinc-700 text-[10px] px-2 py-0.5 rounded flex items-center gap-1"
+              title="Author marked this as first-hand">
+          First-hand
+        </span>`;
+    } else if (obs === 'secondary') {
+        trustBadgesHTML += `
+        <span class="bg-zinc-800 text-zinc-400 border border-zinc-700 text-[10px] px-2 py-0.5 rounded flex items-center gap-1"
+              title="Secondary / news-style context">
+          Secondary
+        </span>`;
+    } else if (obs === 'test') {
+        trustBadgesHTML += `
+        <span class="bg-zinc-800 text-zinc-500 border border-zinc-700 text-[10px] px-2 py-0.5 rounded flex items-center gap-1"
+              title="Test / QA post">
+          Test
+        </span>`;
     }
 
     const trustContainer = trustBadgesHTML
@@ -1109,7 +1182,7 @@ function renderSinglePostDOM(id, data, container) {
     const authorDisplayName = escapeHTML(
         data.author || t('citizenTierBadge', 'Citizen')
     );
-
+    
     let ownerControlsHTML = '';
     if (isOwner) {
         ownerControlsHTML = `
