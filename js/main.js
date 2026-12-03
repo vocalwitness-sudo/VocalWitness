@@ -1041,12 +1041,12 @@ async function fetchCuratedNews() {
 
     const db = window.db || (await import('./firebase-config.js?v=2')).db;
 
-    const q = query(
-      collection(db, 'testimonies'),
-      where('visibility', 'in', ['public', null]),
-      orderBy('createdAt', 'desc'),
-      limit(12)
-    );
+   const q = query(
+  collection(db, 'testimonies'),
+  where('visibility', '==', 'public'),
+  orderBy('createdAt', 'desc'),
+  limit(12)
+);
 
     const snap = await getDocs(q);
 
