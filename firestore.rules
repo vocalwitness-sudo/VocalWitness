@@ -427,7 +427,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-  match /testimonies/{testimonyId} {
+   match /testimonies/{testimonyId} {
       allow read: if true;
       allow create: if false;
 
@@ -442,9 +442,62 @@ service cloud.firestore {
              && isNotBanned()
              && request.resource.data.diff(resource.data).affectedKeys()
                   .hasOnly(['isPinned', 'pinnedAt', 'pinnedBy', 'updatedAt'])
+           )
+        || (
+             // Signed-in users may only increment/decrement the comment counter
+             isAuthenticated()
+             && isNotBanned()
+             && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['commentsCount'])
+             && request.resource.data.commentsCount is int
+             && request.resource.data.commentsCount >= 0
            );
 
       allow delete: if false;
+
+      // Keep these INSIDE this match (do not close testimonies before them)
+      match /comments/{commentId} {
+  allow read: if true;
+
+  allow create: if isNotBanned()
+    && isAuthenticated()
+    && request.resource.data.authorId == request.auth.uid
+    && request.resource.data.keys().hasAll(['content', 'authorId', 'createdAt'])
+    && request.resource.data.content is string
+    && request.resource.data.content.size() > 0
+    && request.resource.data.content.size() <= 1200
+    && (request.resource.data.createdAt is timestamp || request.resource.data.createdAt == request.time);
+
+  allow update: if isNotBanned()
+    && isAuthenticated()
+    && (
+         (
+           resource.data.authorId == request.auth.uid
+           && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['content', 'updatedAt'])
+           && request.resource.data.content is string
+           && request.resource.data.content.size() > 0
+           && request.resource.data.content.size() <= 1200
+         )
+         ||
+         (
+           request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['likes'])
+           && request.resource.data.likes is int
+           && request.resource.data.likes >= 0
+         )
+       );
+
+  allow delete: if isAuthenticated()
+    && (resource.data.authorId == request.auth.uid || isModerator());
+}
+      match /reactions/{uid} {
+        // leave your existing reactions rules unchanged
+      }
+
+      match /corroborations/{uid} {
+        // leave your existing corroborations rules unchanged
+      }
   }
 
       match /comments/{commentId} {
