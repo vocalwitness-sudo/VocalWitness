@@ -40,6 +40,7 @@ let allPostsCache = [];
 let currentChannel = 'citizen-talk';
 let searchDebounceTimer = null;
 let isStewardUserCache = false;
+let currentSortMode = 'newest'; // 'newest' | 'best'
 
 function showNewPostsBanner(count) {
   document.getElementById('new-posts-banner')?.remove();
@@ -519,55 +520,103 @@ export async function initFeed(dbInstance = db, channelType = 'citizen-talk') {
 }
 
 function ensureSearchAndFilterUI(container) {
-    let existingWrapper = document.getElementById('feed-controls-wrapper');
-    if (existingWrapper) existingWrapper.remove();
+  let existingWrapper = document.getElementById('feed-controls-wrapper');
+  if (existingWrapper) existingWrapper.remove();
 
-    const wrapper = document.createElement('div');
-    wrapper.id = 'feed-controls-wrapper';
-    wrapper.className = 'mb-6 flex flex-col sm:flex-row gap-3 items-center justify-between';
+  const wrapper = document.createElement('div');
+  wrapper.id = 'feed-controls-wrapper';
+  wrapper.className = 'mb-6 flex flex-col gap-3';
 
-    wrapper.innerHTML = `
-        <div class="relative w-full sm:w-72">
-            <input type="text" id="feedSearchInput"
-                   placeholder="${escapeHTML(t('searchTestimoniesPlaceholder', '🔍 Search testimonies...'))}"
-                   class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl px-4 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500 transition">
-        </div>
-        <div class="flex gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0" id="filterBtnGroup">
-            <button type="button" data-filter="all" data-active="true" class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition">${escapeHTML(t('filterAllOption', 'All'))}</button>
-            <button type="button" data-filter="verified" data-active="false" class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition"><span aria-hidden="true">🛡️</span> ${escapeHTML(t('filterCircleBtn', 'Circle'))}</button>
-            <button type="button" data-filter="media" data-active="false" class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition"><span aria-hidden="true">📷</span> ${escapeHTML(t('filterMediaBtn', 'Media'))}</button>
-            <button type="button" data-filter="corroborated" data-active="false" class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition"><span aria-hidden="true">👁️</span> ${escapeHTML(t('filterCorroboratedBtn', 'Corroborated'))}</button>
-        </div>
-    `;
+  wrapper.innerHTML = `
+    <div class="flex flex-col sm:flex-row gap-3 items-center justify-between">
+      <div class="relative w-full sm:w-72">
+        <input type="text" id="feedSearchInput"
+               placeholder="${escapeHTML(t('searchTestimoniesPlaceholder', '🔍 Search testimonies...'))}"
+               class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl px-4 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500 transition">
+      </div>
 
-    if (container.parentNode) {
-        container.parentNode.insertBefore(wrapper, container);
-    }
+      <div class="flex gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0" id="filterBtnGroup">
+        <button type="button" data-filter="all" data-active="true"
+                class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition">
+          ${escapeHTML(t('filterAllOption', 'All'))}
+        </button>
+        <button type="button" data-filter="verified" data-active="false"
+                class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">
+          <span aria-hidden="true">🛡️</span> ${escapeHTML(t('filterCircleBtn', 'Circle'))}
+        </button>
+        <button type="button" data-filter="media" data-active="false"
+                class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">
+          <span aria-hidden="true">📷</span> ${escapeHTML(t('filterMediaBtn', 'Media'))}
+        </button>
+        <button type="button" data-filter="corroborated" data-active="false"
+                class="filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">
+          <span aria-hidden="true">👁️</span> ${escapeHTML(t('filterCorroboratedBtn', 'Corroborated'))}
+        </button>
+      </div>
+    </div>
 
-    const searchInput = document.getElementById('feedSearchInput');
-    if (searchInput) {
-        searchInput.addEventListener('input', () => {
-            clearTimeout(searchDebounceTimer);
-            searchDebounceTimer = setTimeout(() => {
-                applySearchAndFilter(container);
-            }, 250);
-        });
-    }
+    <!-- Newest / Best toggle -->
+    <div class="flex items-center gap-2" id="sortBtnGroup">
+      <span class="text-xs text-zinc-500 mr-1">${escapeHTML(t('sortByLabel', 'Sort:'))}</span>
+      <button type="button" data-sort="newest" data-active="true"
+              class="sort-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition">
+        ${escapeHTML(t('sortNewestBtn', 'Newest'))}
+      </button>
+      <button type="button" data-sort="best" data-active="false"
+              class="sort-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">
+        ${escapeHTML(t('sortBestBtn', 'Best'))}
+      </button>
+    </div>
+  `;
 
-    const filterBtns = wrapper.querySelectorAll('.filter-btn');
-    filterBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            filterBtns.forEach(b => {
-                b.setAttribute('data-active', 'false');
-                b.className = "filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition";
-            });
-            const target = e.currentTarget;
-            target.setAttribute('data-active', 'true');
-            target.className = "filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition";
-            applySearchAndFilter(container);
-        });
+  if (container.parentNode) {
+    container.parentNode.insertBefore(wrapper, container);
+  }
+
+  // Search
+  const searchInput = document.getElementById('feedSearchInput');
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        applySearchAndFilter(container);
+      }, 250);
     });
+  }
+
+  // Filter buttons
+  const filterBtns = wrapper.querySelectorAll('.filter-btn');
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      filterBtns.forEach(b => {
+        b.setAttribute('data-active', 'false');
+        b.className = "filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition";
+      });
+      const target = e.currentTarget;
+      target.setAttribute('data-active', 'true');
+      target.className = "filter-btn px-4 py-2 rounded-xl text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition";
+      applySearchAndFilter(container);
+    });
+  });
+
+  // Sort buttons (Newest / Best)
+  const sortBtns = wrapper.querySelectorAll('.sort-btn');
+  sortBtns.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      sortBtns.forEach(b => {
+        b.setAttribute('data-active', 'false');
+        b.className = "sort-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition";
+      });
+      const target = e.currentTarget;
+      target.setAttribute('data-active', 'true');
+      target.className = "sort-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition";
+
+      currentSortMode = target.getAttribute('data-sort') || 'newest';
+      applySearchAndFilter(container);
+    });
+  });
 }
+
 
 function scorePost(post) {
     let s = 0;
@@ -674,9 +723,24 @@ function applySearchAndFilter(container) {
 
   // Default = Newest first (pinned still win). Quality score only as secondary.
 filtered.sort((a, b) => {
-  // 1. Pinned always on top
+  // 1. Pinned always stay on top
   if (a.isPinned && !b.isPinned) return -1;
   if (!a.isPinned && b.isPinned) return 1;
+
+  if (currentSortMode === 'best') {
+    // Best mode → quality score first, then newest
+    const scoreDiff = scorePost(b) - scorePost(a);
+    if (scoreDiff !== 0) return scoreDiff;
+    return postTimeMs(b) - postTimeMs(a);
+  }
+
+  // Default (Newest mode) → newest first, quality only as tie-breaker
+  const timeDiff = postTimeMs(b) - postTimeMs(a);
+  if (timeDiff !== 0) return timeDiff;
+  return scorePost(b) - scorePost(a);
+});
+
+renderFilteredPosts(filtered, container);
 
   // 2. Newest first (primary)
   const timeDiff = postTimeMs(b) - postTimeMs(a);
