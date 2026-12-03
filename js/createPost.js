@@ -68,8 +68,8 @@ function notifyFeedAndComposer({ id, channel, fullPack }) {
 }
 
 /**
- * Canonical publish entry — ALWAYS goes through submitTestimonySecure.
- * Hash is always of the processed bytes that were actually uploaded.
+- Canonical publish entry — ALWAYS goes through submitTestimonySecure.
+- Hash is always of the processed bytes that were actually uploaded.
  */
 export async function submitTestimony({
   content = '',
@@ -83,7 +83,7 @@ export async function submitTestimony({
   postingStyle = 'citizen',
   fieldNoteRole = null,
   fieldNoteOrg = null,
-   mediaOriginClaim = null,
+  mediaOriginClaim = null,
   observationType = null,
 }) {
   const user = auth.currentUser;
@@ -92,24 +92,45 @@ export async function submitTestimony({
     throw new Error("Unauthorized submission attempt.");
   }
 
+  // Resolve legacy single file → typed slots first
+  if (mediaFile && !imageFile && !videoFile && !audioFile) {
+    const mime = (mediaFile.type || '').toLowerCase();
+    if (mime.startsWith('image/')) imageFile = mediaFile;
+    else if (mime.startsWith('video/')) videoFile = mediaFile;
+    else if (mime.startsWith('audio/')) audioFile = mediaFile;
+    else imageFile = mediaFile;
+  }
+
+  // ---- Provenance fields (allow-listed; never break seal path) ----
   const ALLOWED_ORIGIN = new Set([
-    'filmed_by_me', 'received', 'unknown', 'synthetic', 'none',
+    'filmed_by_me',
+    'received',
+    'unknown',
+    'synthetic',
+    'none',
   ]);
   const ALLOWED_OBS = new Set([
-    'first_hand', 'field_note', 'secondary', 'test',
+    'first_hand',
+    'field_note',
+    'secondary',
+    'test',
   ]);
 
-  const hasAnyMedia = !!(imageUrl || videoUrl || audioUrl);
-  let safeOrigin = (mediaOriginClaim || (hasAnyMedia ? 'unknown' : 'none'));
+  const hasAnyMedia = !!(imageFile || videoFile || audioFile);
+
+  let safeOrigin = mediaOriginClaim || (hasAnyMedia ? 'unknown' : 'none');
+  safeOrigin = String(safeOrigin);
   if (!ALLOWED_ORIGIN.has(safeOrigin)) {
     safeOrigin = hasAnyMedia ? 'unknown' : 'none';
   }
-  if (!hasAnyMedia && safeOrigin === 'filmed_by_me') safeOrigin = 'none';
+  if (!hasAnyMedia && safeOrigin === 'filmed_by_me') {
+    safeOrigin = 'none';
+  }
 
   let safeObs = observationType || 'first_hand';
+  safeObs = String(safeObs);
   if (postingStyle === 'field-note') safeObs = 'field_note';
   if (!ALLOWED_OBS.has(safeObs)) safeObs = 'first_hand';
-  
 
   // ===== SOFT PHONE VERIFICATION GATE (Mobile-Friendly) =====
   const phoneOk = await isPhoneCircleUser();
@@ -119,15 +140,6 @@ export async function submitTestimony({
       showToast('Publishing as Citizen. Verify phone later for Citizen Circle badge.', 'info');
     }
     // Non-blocking: publish continues smoothly without interrupting the user
-  }
-
-  // Resolve legacy single file → typed slots
-  if (mediaFile && !imageFile && !videoFile && !audioFile) {
-    const mime = (mediaFile.type || '').toLowerCase();
-    if (mime.startsWith('image/')) imageFile = mediaFile;
-    else if (mime.startsWith('video/')) videoFile = mediaFile;
-    else if (mime.startsWith('audio/')) audioFile = mediaFile;
-    else imageFile = mediaFile;
   }
 
   const hasMedia = !!(imageFile || videoFile || audioFile);
@@ -163,7 +175,7 @@ export async function submitTestimony({
     draft[`${kind}Hash`] = up.hash;
   };
 
-   // AI pre-check — hard-block only on severe signals; otherwise allow + mark for review
+  // AI pre-check — hard-block only on severe signals; otherwise allow + mark for review
   let moderationResult = {
     flagged: false,
     category: 'general',
