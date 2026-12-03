@@ -1535,6 +1535,27 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
       postingStyle === "field-note" && data.fieldNoteOrg
         ? String(data.fieldNoteOrg).slice(0, 120)
         : null;
+     const ALLOWED_ORIGIN = new Set([
+      'filmed_by_me', 'received', 'unknown', 'synthetic', 'none',
+    ]);
+    const ALLOWED_OBS = new Set([
+      'first_hand', 'field_note', 'secondary', 'test',
+    ]);
+
+    let mediaOriginClaim = data.mediaOriginClaim || null;
+    if (mediaOriginClaim != null) {
+      mediaOriginClaim = String(mediaOriginClaim);
+      if (!ALLOWED_ORIGIN.has(mediaOriginClaim)) {
+        mediaOriginClaim = (imageUrl || videoUrl || audioUrl) ? 'unknown' : 'none';
+      }
+    } else {
+      mediaOriginClaim = (imageUrl || videoUrl || audioUrl) ? 'unknown' : 'none';
+    }
+
+    let observationType = data.observationType || 'first_hand';
+    observationType = String(observationType);
+    if (postingStyle === 'field-note') observationType = 'field_note';
+    if (!ALLOWED_OBS.has(observationType)) observationType = 'first_hand';
     const evidencePack = data.evidencePack || null;
     const packCoreHash = data.packCoreHash || null;
 
@@ -1695,6 +1716,8 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
       postingStyle,
       fieldNoteRole,
       fieldNoteOrg,
+      mediaOriginClaim,
+      observationType,
       authorId: uid,
       isAnonymous,
       author: isAnonymous
