@@ -6,9 +6,10 @@ export const menuItems = [
     { id: "citizen-talk", icon: "💬", label: "Citizen Talk", route: "citizen-talk" },
     { id: "witness-voice", icon: "🔬", label: "Witness Voice", route: "witness-voice" },
     { id: "my-circle", icon: "👥", label: "My Circle", route: "my-circle" },
-    { id: "arena", icon: "🏟️", label: "Live Arena", route: "arena" },
-    { id: "audit-log", icon: "📊", label: "Forensic Ledger", route: "audit-log" },
-    { id: "dao", icon: "🏛️", label: "Governance", route: "dao" },
+    // Hidden for now (keep code, just remove from menu)
+    // { id: "arena", icon: "🏟️", label: "Live Arena", route: "arena" },
+    // { id: "audit-log", icon: "📊", label: "Forensic Ledger", route: "audit-log" },
+    // { id: "dao", icon: "🏛️", label: "Governance", route: "dao" },
     { id: "my-testimonies", icon: "📜", label: "My Testimonies", route: "profile" }
 ];
 
