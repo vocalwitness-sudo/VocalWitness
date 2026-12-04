@@ -3,13 +3,11 @@
 
 import {
     collection,
-    addDoc,
     query,
     orderBy,
     onSnapshot,
     doc,
     updateDoc,
-    deleteDoc,
     increment,
     serverTimestamp,
     runTransaction
@@ -18,7 +16,7 @@ import { db, auth } from './firebase-config.js';
 import { showToast } from './utils.js';
 import { renderTierCircle } from './ui-components.js';
 import { hasStewardAccess, getUserTierData } from './tier.js';
-import { t } from './i18n.js';                    // ← fixed
+import { t } from './i18n.js';
 import { logAuditEvent } from './audit.js';
 
 let activeCommentsListener = null;
@@ -315,6 +313,11 @@ async function handleCommentSubmission() {
         return;
     }
 
+    if (!currentPostId) {
+        showToast("Missing target testimony ID.", "error");
+        return;
+    }
+
     const input = document.getElementById('commentInput');
     const anonToggle = document.getElementById('anonCommentToggle');
     const content = input ? input.value.trim() : '';
@@ -352,7 +355,8 @@ async function handleCommentSubmission() {
             createdAt: serverTimestamp()
         };
 
-        // Safe transaction: create comment + increment counter
+        // 1. Create testimonies/{id}/comments/{newId}
+        // 2. Update parent testimonies/{id} with only { commentsCount: increment(1) }
         await runTransaction(db, async (transaction) => {
             const commentRef = doc(collection(db, "testimonies", currentPostId, "comments"));
             transaction.set(commentRef, commentData);
@@ -383,6 +387,7 @@ async function handleCommentSubmission() {
         if (submitBtn) submitBtn.disabled = false;
     }
 }
+
 /**
  * Like handler – any signed-in user can like (rules updated)
  */
@@ -391,7 +396,6 @@ async function handleCommentLike(commentId, btn) {
         return showToast(t('login_required') || "Log in to endorse responses.", "error");
     }
 
-    // Simple client-side guard against rapid re-clicks
     if (btn.dataset.liked === "true") return;
     btn.dataset.liked = "true";
     btn.disabled = true;
