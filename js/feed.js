@@ -1252,30 +1252,17 @@ function renderSinglePostDOM(id, data, container) {
         </div>
       </div>
 
-      <!-- Trust Badges -->
+     <!-- Trust Badges -->
       ${trustContainer ? `
         <div class="mt-3 flex flex-wrap gap-1.5">
           ${trustBadgesHTML}
         </div>
       ` : ''}
-      // First-hand badge
-const obs = String(data.observationType || '').toLowerCase();
-const claim = String(data.mediaOriginClaim || '').toLowerCase();
-const isFirstHand = obs === 'first_hand' || (claim === 'filmed_by_me' && (data.imageUrl || data.videoUrl || data.audioUrl));
-
-if (isFirstHand) {
-  trustBadgesHTML += `
-    <span class="bg-emerald-600/15 text-emerald-300 border border-emerald-500/40 text-[10px] px-2 py-0.5 rounded flex items-center gap-1"
-          title="Marked as first-hand observation by the author">
-      <span aria-hidden="true">👁️</span> First-hand
-    </span>`;
-}
 
       <!-- Title -->
       <h3 class="mt-4 text-lg font-bold text-white leading-snug">
         ${escapeHTML(headline)}
       </h3>
-
       <!-- Content -->
       ${(() => {
           const rawBody = String(data.content || data.text || data.body || '');
