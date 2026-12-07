@@ -1214,6 +1214,20 @@
     <span data-i18n="trustedCircleOnlyLabel">Only my Trusted Circle can see this</span>
   </label>
 </div>
+      <!-- Identity: hidden by default, Bold = show real name -->
+<div class="rounded-xl border border-zinc-700 bg-zinc-900/60 p-3 space-y-2">
+  <label class="flex items-start gap-3 cursor-pointer select-none">
+    <input type="checkbox" id="post-as-bold" class="mt-1 h-4 w-4 rounded accent-emerald-500">
+    <span class="text-sm text-zinc-200">
+      <strong class="text-emerald-400">Be Bold</strong> — show my real name on this report
+    </span>
+  </label>
+  <p id="bold-identity-notice" class="text-xs text-zinc-500 leading-relaxed">
+    Your name is hidden by default. The public will see your @username or “Anonymous Witness”.
+    Turn on Be Bold only if you want your real name on this report. You stay signed in either way.
+  </p>
+</div>
+
 
       <!-- Actions -->
       <div class="flex items-center justify-between gap-3 pt-1">
