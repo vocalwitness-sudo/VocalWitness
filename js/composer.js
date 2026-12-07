@@ -811,6 +811,19 @@ export function initComposer() {
     }
   }
 
+  const boldBox = document.getElementById('post-as-bold');
+  const boldNotice = document.getElementById('bold-identity-notice');
+  if (boldBox && boldNotice && !boldBox.dataset.listenerAttached) {
+    boldBox.dataset.listenerAttached = 'true';
+    const syncBoldNotice = () => {
+      boldNotice.textContent = boldBox.checked
+        ? 'Your real display name will appear on this report.'
+        : 'Your name is hidden. Public will see your @username or “Anonymous Witness”.';
+    };
+    syncBoldNotice();
+    boldBox.addEventListener('change', syncBoldNotice);
+  }
+
   const bodyInput = document.getElementById('mainInput');
   if (bodyInput && !bodyInput.dataset.aiListenerAttached) {
     bodyInput.dataset.aiListenerAttached = 'true';
@@ -845,7 +858,6 @@ export function initComposer() {
 
   console.log('✅ Composer initialized (media handlers isolated, voice left to media.js)');
 }
-
 /**
  * Executes background AI analysis on composer text input
  */
