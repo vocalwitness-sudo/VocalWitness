@@ -1511,10 +1511,31 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
 } else {
   channel = "citizen-talk";
 }
-    const isAnonymous = Boolean(data.isAnonymous);
-    const authorDisplayName = data.authorDisplayName
-      ? String(data.authorDisplayName).slice(0, 80)
-      : null;
+   const isAnonymous = Boolean(data.isAnonymous);
+    const authorDisplayName = isAnonymous
+      ? null
+      : (data.authorDisplayName
+          ? String(data.authorDisplayName).slice(0, 80)
+          : null);
+
+    // Load username for anonymous label
+    let username = null;
+    try {
+      const userSnap = await db.collection("users").doc(uid).get();
+      if (userSnap.exists) {
+        username = userSnap.data()?.username || null;
+      }
+    } catch (_) {}
+
+    const anonymousLabel =
+      username && String(username).trim()
+        ? `@${String(username).trim().replace(/^@/, "")}`
+        : "Anonymous Witness";
+
+    const author = isAnonymous
+      ? anonymousLabel
+      : (authorDisplayName || request?.auth?.token?.name || "Citizen Witness");
+
     const forensicHash = data.forensicHash || null;
     const imageUrl = data.imageUrl || null;
     const videoUrl = data.videoUrl || null;
@@ -1535,7 +1556,7 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
       postingStyle === "field-note" && data.fieldNoteOrg
         ? String(data.fieldNoteOrg).slice(0, 120)
         : null;
-     const ALLOWED_ORIGIN = new Set([
+    const ALLOWED_ORIGIN = new Set([
       'filmed_by_me', 'received', 'unknown', 'synthetic', 'none',
     ]);
     const ALLOWED_OBS = new Set([
@@ -1573,7 +1594,6 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
     if (!allChannels.includes(channel)) {
       throw new HttpsError("invalid-argument", "Invalid channel.");
     }
-
     function isValidMediaUrl(u) {
       if (u == null || u === "") return true;
       if (typeof u !== "string") return false;
@@ -1708,7 +1728,7 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
           : 0;
 
     // Server-owned document (Admin SDK bypasses client rules)
-    const payload = {
+   const payload = {
       content,
       hashtags,
       mentions,
@@ -1720,7 +1740,7 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
       observationType,
       authorId: uid,
       isAnonymous,
-      author: isAnonymous
+      author, // "@username" or "Anonymous Witness" when anonymous; real display name when Bold
         ? "Anonymous Witness"
         : authorDisplayName || user.displayName || "Citizen Witness",
 
