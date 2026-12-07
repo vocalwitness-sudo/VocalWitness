@@ -1015,3 +1015,11 @@ export function resetForm() {
 
   collapseComposer();
 }
+
+export function clearComposer() {
+  resetForm();
+  const charCount = document.getElementById('char-count');
+  if (charCount) charCount.textContent = '0 / 3000';
+}
+
+window.clearComposer = clearComposer;
