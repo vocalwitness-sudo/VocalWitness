@@ -45,6 +45,24 @@ function clearMediaDraft() {
 }
 
 function notifyFeedAndComposer({ id, channel, fullPack }) {
+  // 1. Clear media + inputs
+  if (typeof window.clearComposer === 'function') {
+    window.clearComposer();
+  } else {
+    // fallback
+    if (typeof window.clearAllMedia === 'function') window.clearAllMedia();
+    const main = document.getElementById('mainInput');
+    if (main) main.value = '';
+    const title = document.getElementById('testimonyTitle');
+    if (title) title.value = '';
+  }
+
+  // 2. Collapse the big composer so the feed moves up
+  if (typeof window.collapseComposer === 'function') {
+    window.collapseComposer();
+  }
+
+  // 3. Refresh / prepend the new post
   if (typeof window.refreshPublicSquare === 'function') {
     window.refreshPublicSquare({ prependId: id, channel, highlight: true });
   } else if (typeof window.loadFeed === 'function') {
@@ -62,9 +80,15 @@ function notifyFeedAndComposer({ id, channel, fullPack }) {
     }
   }
 
-  if (typeof window.clearComposer === 'function') {
-    window.clearComposer();
-  }
+  // 4. Scroll feed into view so user sees the new post (not empty space)
+  setTimeout(() => {
+    const feed =
+      document.getElementById('testimonies-feed') ||
+      document.getElementById('feed-container');
+    if (feed) {
+      feed.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, 400);
 }
 
 /**
@@ -442,7 +466,7 @@ export async function submitTestimony({
   if (moderationResult.status === 'pending_review') {
     showToast("⚠️ Testimony submitted (server sealed – pending review).", "warning");
   } else {
-    showToast("🛡️ Testimony cryptographically sealed and published!", "success");
+    showToast("🛡️ Report sealed and protected", "success");
     if (typeof window.showSealSuccess === 'function') {
       window.showSealSuccess({
         title: 'Sealed ✓',
