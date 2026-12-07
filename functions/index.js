@@ -1742,7 +1742,7 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
       isAnonymous,
       author, // "@username" or "Anonymous Witness" when anonymous; real display name when Bold
         ? "Anonymous Witness"
-        : authorDisplayName || user.displayName || "Citizen Witness",
+      
 
       // SERVER ONLY — never trust client for these
       authorTier: tier,
