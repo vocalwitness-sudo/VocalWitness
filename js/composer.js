@@ -812,6 +812,7 @@ export function initComposer() {
   }
 
   const boldBox = document.getElementById('post-as-bold');
+    if (boldBox) boldBox.checked = false;
   const boldNotice = document.getElementById('bold-identity-notice');
   if (boldBox && boldNotice && !boldBox.dataset.listenerAttached) {
     boldBox.dataset.listenerAttached = 'true';
@@ -851,6 +852,12 @@ export function initComposer() {
   if (typeof window.initComposerLiveState === 'function') {
     window.initComposerLiveState();
   }
+    if (isAnonymous) {
+  showToast("Report sealed. Name hidden (@username or Anonymous Witness).", "success");
+} else {
+  showToast("Report sealed. Published with your name (Bold).", "success");
+}
+
 
   window.addEventListener('languageChanged', () => {
     applyTranslations();
