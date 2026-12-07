@@ -82,6 +82,11 @@ function formatTime(ms) {
   return `${m}:${s}`;
 }
 
+function setRecStatus(text) {
+  const el = document.getElementById('rec-status-text');
+  if (el) el.textContent = text || '';
+}
+
 function showRecorderBar(show = true) {
   const bar = document.getElementById('voice-recorder-bar');
   if (bar) bar.classList.toggle('hidden', !show);
@@ -297,6 +302,7 @@ export function resetMediaState() {
 
   stopWaveAndTimer();
   showRecorderBar(false);
+  setRecStatus('Ready to record');
 
   const previewArea = document.getElementById('preview-area');
   if (previewArea) {
@@ -422,6 +428,14 @@ export async function toggleVoiceRecording(voiceBtn) {
       voiceBtn?.classList.add('recording-active', 'animate-pulse');
       showRecorderBar(true);
 
+      // Make sure phone users actually see timer + waveform
+      const bar = document.getElementById('voice-recorder-bar');
+      if (bar) {
+        bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      setRecStatus('Recording… speak clearly');
+
       const pauseBtn = document.getElementById('rec-pause-btn');
       const stopBtn = document.getElementById('rec-stop-btn');
       const replayBtn = document.getElementById('rec-replay-btn');
@@ -491,6 +505,7 @@ export async function toggleVoiceRecording(voiceBtn) {
 
     if (!blob || blob.size === 0) {
       showToast('Recording is empty. Please try again.', 'error');
+      setRecStatus('Recording empty — try again');
       showRecorderBar(false);
       return;
     }
@@ -506,7 +521,21 @@ export async function toggleVoiceRecording(voiceBtn) {
     if (replayBtn) replayBtn.classList.remove('hidden');
 
     showMicPermissionMsg(null);
-    showToast('✅ Recording saved. You can replay or publish.', 'success');
+
+    const duration = formatTime(
+      typeof engineInstance.getElapsedMs === 'function'
+        ? engineInstance.getElapsedMs()
+        : 0
+    );
+    const sizeKb = Math.round((blob.size || 0) / 1024);
+
+    setRecStatus(`Saved · ${duration}`);
+    showToast(`✅ Voice saved (${duration}, ${sizeKb} KB)`, 'success');
+
+    // Show Re-record as well
+    const rerecordBtn = document.getElementById('rec-rerecord-btn');
+    if (rerecordBtn) rerecordBtn.classList.remove('hidden');
+
     window.dispatchEvent(new CustomEvent('media-changed'));
   }
 }
@@ -526,11 +555,13 @@ export function initVoiceControls() {
         engineInstance.resumeVoiceRecording?.();
         pauseBtn.textContent = '⏸ Pause';
         document.getElementById('rec-indicator')?.classList.add('animate-pulse', 'bg-red-500');
+        setRecStatus('Recording… speak clearly');
         startWaveAndTimer();
       } else {
         engineInstance.pauseVoiceRecording?.();
         pauseBtn.textContent = '▶️ Resume';
         document.getElementById('rec-indicator')?.classList.remove('animate-pulse');
+        setRecStatus('Paused');
         stopWaveAndTimer();
         updateTimer();
       }
