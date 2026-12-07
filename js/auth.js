@@ -144,41 +144,41 @@ async function createOrUpdateUser(user) {
     }
 
     // Upsert publicProfiles so Groups / Live Arena can show names
-try {
-  const pubSnap = await getDoc(userRef);
-  const u = pubSnap.exists() ? pubSnap.data() : {};
+    try {
+      const pubSnap = await getDoc(userRef);
+      const u = pubSnap.exists() ? pubSnap.data() : {};
 
-  // Default private if field missing (matches profile.js)
-  const isPrivate = u.hidePublicInfo !== false;
+      // Default private if field missing (matches profile.js)
+      const isPrivate = u.hidePublicInfo !== false;
 
-  const publicDisplayName = isPrivate
-    ? (u.username ? `@${u.username}` : (user.isAnonymous ? 'Anonymous Citizen' : 'Anonymous Witness'))
-    : (u.displayName || safeDisplayName || (user.isAnonymous ? 'Anonymous Citizen' : 'Citizen'));
+      const publicDisplayName = isPrivate
+        ? (u.username ? `@${u.username}` : (user.isAnonymous ? 'Anonymous Citizen' : 'Anonymous Witness'))
+        : (u.displayName || safeDisplayName || (user.isAnonymous ? 'Anonymous Citizen' : 'Citizen'));
 
-  await setDoc(
-    doc(db, 'publicProfiles', user.uid),
-    {
-      uid: user.uid,
-      displayName: publicDisplayName,
-      photoURL: isPrivate ? null : (u.photoURL || safePhotoURL || null),
-      username: u.username || null,
-      bio: isPrivate ? null : (u.bio || null),
-      region: isPrivate ? null : (u.region || null),
-      tierBadge:
-        u.tier === 'citizen_circle' ||
-        u.isPhoneVerified ||
-        u.hasVerifiedPhone
-          ? 'citizen_circle'
-          : 'citizen',
-      isPrivate: isPrivate,
-      updatedAt: serverTimestamp()
-    },
-    { merge: true }
-  );
-  console.log("[auth] publicProfiles upserted successfully for:", user.uid);
-} catch (pubErr) {
-  console.warn('[auth] publicProfiles upsert skipped:', pubErr?.message || pubErr);
-}
+      await setDoc(
+        doc(db, 'publicProfiles', user.uid),
+        {
+          uid: user.uid,
+          displayName: publicDisplayName,
+          photoURL: isPrivate ? null : (u.photoURL || safePhotoURL || null),
+          username: u.username || null,
+          bio: isPrivate ? null : (u.bio || null),
+          region: isPrivate ? null : (u.region || null),
+          tierBadge:
+            u.tier === 'citizen_circle' ||
+            u.isPhoneVerified ||
+            u.hasVerifiedPhone
+              ? 'citizen_circle'
+              : 'citizen',
+          isPrivate: isPrivate,
+          updatedAt: serverTimestamp()
+        },
+        { merge: true }
+      );
+      console.log("[auth] publicProfiles upserted successfully for:", user.uid);
+    } catch (pubErr) {
+      console.warn('[auth] publicProfiles upsert skipped:', pubErr?.message || pubErr);
+    }
 
   } catch (e) {
     console.error("[auth] User document error:", e);
@@ -320,10 +320,18 @@ async function socialLogin(provider, providerName, event) {
   try {
     savePendingDraft();
 
-    // Always local persistence on mobile (sessionStorage breaks redirect recovery)
+    // Always local persistence (sessionStorage breaks redirect recovery on mobile)
     await setPersistence(auth, browserLocalPersistence);
 
-    // ===== TRY POPUP FIRST (desktop + mobile) =====
+    // ===== MOBILE: prefer redirect first (avoids "sign in twice" feeling) =====
+    if (isMobile) {
+      showToast("Opening secure sign-in…", "info");
+      if (btn) btn.innerHTML = 'Redirecting…';
+      await signInWithRedirect(auth, provider);
+      return; // page navigates away
+    }
+
+    // ===== DESKTOP: try popup first =====
     try {
       if (btn) btn.innerHTML = 'Signing in…';
       const result = await signInWithPopup(auth, provider);
@@ -339,6 +347,8 @@ async function socialLogin(provider, providerName, event) {
         showToast(`✅ Signed in with ${providerName}!`, "success");
         closeLoginModal();
         restorePendingDraft();
+        // Ensure header buttons update immediately
+        updateUIForAuthState(result.user);
       }
       return;
     } catch (popupError) {
@@ -349,9 +359,8 @@ async function socialLogin(provider, providerName, event) {
         return;
       }
 
-      // Popup blocked / closed / mobile quirks → fall back to redirect
+      // Popup blocked / closed → fall back to redirect
       const shouldRedirect =
-        isMobile ||
         ['auth/popup-blocked', 'auth/popup-closed-by-user', 'auth/cancelled-popup-request']
           .includes(popupError.code);
 
@@ -438,7 +447,10 @@ export function updateUIForAuthState(userParam = null) {
   const activeUser = userParam || auth.currentUser;
   const isLoggedIn = !!activeUser;
 
+  // ===== Guest / Join buttons – force hide when logged in =====
   const guestSelectors = [
+    '#openAuthModalBtn',
+    '#openAuthModalBtnMobile',
     '#guest-action-btn',
     '#guest-action-btn-mobile',
     '#guest-action-btn-drawer',
@@ -449,19 +461,38 @@ export function updateUIForAuthState(userParam = null) {
     '#openAuthModalBtnMobile'
   ].join(', ');
 
-  document.querySelectorAll(guestSelectors)
-    .forEach((el) => el.classList.toggle('hidden', isLoggedIn));
+  document.querySelectorAll(guestSelectors).forEach((el) => {
+    if (isLoggedIn) {
+      el.classList.add('hidden');
+      el.style.display = 'none';          // force hide even if Tailwind flex fights
+      el.setAttribute('aria-hidden', 'true');
+    } else {
+      el.classList.remove('hidden');
+      el.style.display = '';             // restore natural display
+      el.setAttribute('aria-hidden', 'false');
+    }
+  });
 
+  // ===== Profile buttons =====
   const profileSelectors = [
+    '#userProfileBtn',
+    '#userProfileBtnMobile',
     '#profile-btn',
     '#profile-btn-mobile',
-    '.profile-action-btn',
-    '#userProfileBtn',
-    '#userProfileBtnMobile'
+    '.profile-action-btn'
   ].join(', ');
 
-  document.querySelectorAll(profileSelectors)
-    .forEach((el) => el.classList.toggle('hidden', !isLoggedIn));
+  document.querySelectorAll(profileSelectors).forEach((el) => {
+    if (isLoggedIn) {
+      el.classList.remove('hidden');
+      el.style.display = '';
+      el.setAttribute('aria-hidden', 'false');
+    } else {
+      el.classList.add('hidden');
+      el.style.display = 'none';
+      el.setAttribute('aria-hidden', 'true');
+    }
+  });
 
   document.querySelectorAll('.requires-auth')
     .forEach((el) => el.classList.toggle('hidden', !isLoggedIn));
@@ -703,6 +734,7 @@ export function initAuth() {
         showToast("Signed in successfully!", "success");
         closeLoginModal();
         restorePendingDraft();
+        updateUIForAuthState(result.user);   // ensure header updates after redirect
       }
     })
     .catch((error) => {
