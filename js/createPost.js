@@ -102,7 +102,7 @@ export async function submitTestimony({
   imageFile = null,
   videoFile = null,
   audioFile = null,
-  isAnonymous = false,
+  isAnonymous = undefined,
   onProgress = null,
   postingStyle = 'citizen',
   fieldNoteRole = null,
@@ -114,6 +114,13 @@ export async function submitTestimony({
   if (!user) {
     showToast("Please log in to submit a testimony.", "error");
     throw new Error("Unauthorized submission attempt.");
+  }
+
+  // Resolve Bold vs. Hidden identity when caller does not explicitly pass isAnonymous
+  if (typeof isAnonymous !== 'boolean') {
+    const boldCheckbox = document.getElementById('post-as-bold');
+    const beBoldChecked = !!(boldCheckbox && boldCheckbox.checked);
+    isAnonymous = !beBoldChecked;
   }
 
   // Resolve legacy single file → typed slots first
@@ -331,6 +338,20 @@ export async function submitTestimony({
 
   const forensicHash = imageHash || videoHash || audioHash || bodyHash || null;
 
+  // Resolve public label for this post
+  const beBold = !isAnonymous; // isAnonymous already computed as !beBold
+
+  let authorDisplayName = null;
+
+  if (beBold) {
+    // Bold: real name
+    authorDisplayName = (user.displayName || '').trim() || null;
+  } else {
+    // Hidden: prefer @username on server, else null ("Anonymous Witness")
+    // Do NOT send real displayName when not Bold
+    authorDisplayName = null;
+  }
+
   // ===== EVIDENCE PACK (required for integrity) =====
   let firestorePack = null;
   let packCoreHash = null;
@@ -351,7 +372,7 @@ export async function submitTestimony({
       identity: {
         mode: isAnonymous ? 'ANONYMOUS' : 'IDENTIFIED',
         authorId: user.uid,
-        displayName: isAnonymous ? null : (user.displayName || null),
+        displayName: authorDisplayName,
       },
       channel,
       forensicHash,
@@ -404,7 +425,7 @@ export async function submitTestimony({
       content: cleanedContent || '',
       channel,
       isAnonymous: !!isAnonymous,
-      authorDisplayName: isAnonymous ? null : (user.displayName || null),
+      authorDisplayName,
       authorPhoneVerified,
       forensicHash,
       imageUrl,
