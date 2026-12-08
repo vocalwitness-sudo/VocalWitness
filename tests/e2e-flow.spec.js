@@ -3,6 +3,23 @@ import { test, expect } from '@playwright/test';
 
 const BASE = process.env.E2E_BASE_URL || 'http://localhost:5000';
 
+async function expandComposer(page) {
+  // Wait for the page to be past splash / ready
+  await page.waitForLoadState('domcontentloaded');
+
+  const collapsed = page.locator('#composer-collapsed');
+  const composer = page.getByTestId('composer');
+
+  // Only click if still collapsed
+  if (await collapsed.isVisible().catch(() => false)) {
+    await collapsed.click();
+  }
+
+  // Now the real input must become visible
+  await expect(composer).toBeVisible({ timeout: 10000 });
+  return composer;
+}
+
 /**
  * Optional auth for sealed-path tests.
  * Set one of:
