@@ -29,6 +29,7 @@ import { startWitnessCycle } from './witnessCycle.js';
 import { startPhoneVerification as startPhoneVerificationModule } from './verification.js';
 import { generateAndDownloadPDF } from './pdf.js';
 import './zk-elevation.js';
+import { uploadMedia } from './upload.js';
 
 // ====================== STATE ======================
 let currentUserData = null;
@@ -721,6 +722,33 @@ window.togglePrivacyShield = async function () {
         showToast(t("couldNotUpdatePrivacyToast", "Could not update privacy setting"), "error");
     }
 };
+
+// Convert pending base64 → Blob, then upload
+async function uploadPendingAvatar(uid) {
+  if (!pendingAvatarBase64 || !pendingAvatarBase64.startsWith('data:')) {
+    return null;
+  }
+  const res = await fetch(pendingAvatarBase64);
+  const blob = await res.blob();
+  const file = new File([blob], `avatar-${uid}.jpg`, { type: 'image/jpeg' });
+  // folderPath includes uid handling inside uploadMedia
+  const publicUrl = await uploadMedia(file, 'avatars', (pct) => {
+    // optional: small progress toast
+  });
+  return publicUrl; // https://media.vocalwitness.com/avatars/...
+}
+
+// inside saveProfileChanges, before updateDoc:
+if (pendingAvatarBase64) {
+  try {
+    showToast(t('uploadingAvatarToast', 'Uploading photo…'), 'info');
+    const url = await uploadPendingAvatar(auth.currentUser.uid);
+    if (url) updatePayload.photoURL = url;
+  } catch (e) {
+    showToast(t('avatarUploadFailedToast', 'Photo upload failed. Other changes will still save.'), 'error');
+    // decide: abort entire save or continue without photo
+  }
+}
 
 // ====================== SAFE MODAL OPENERS ======================
 window.openEditProfileSafe = function () {
