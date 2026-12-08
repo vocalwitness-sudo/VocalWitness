@@ -1511,12 +1511,21 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
 } else {
   channel = "citizen-talk";
 }
-   const isAnonymous = Boolean(data.isAnonymous);
-    const authorDisplayName = isAnonymous
-      ? null
-      : (data.authorDisplayName
-          ? String(data.authorDisplayName).slice(0, 80)
-          : null);
+      // Phase 1 identity (per post; independent of Privacy Shield)
+    // Default client: hidden. Bold: real name. Hidden label: @username or "Anonymous Witness"
+    const isAnonymous = Boolean(data.isAnonymous);
+
+    // Only accept a display name when the post is Bold (identified)
+    const clientDisplayName =
+      !isAnonymous && data.authorDisplayName
+        ? String(data.authorDisplayName).slice(0, 80).trim()
+        : null;
+
+    // Optional client hint for @username (server prefers users/{uid}.username)
+    const clientUsername = data.authorUsername
+      ? String(data.authorUsername).replace(/^@/, "").slice(0, 40).trim()
+      : null;
+
 
     // Load username for anonymous label
     let username = null;
@@ -1738,10 +1747,44 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
       fieldNoteOrg,
       mediaOriginClaim,
       observationType,
-      authorId: uid,
+       authorId: uid,
       isAnonymous,
-      author, // "@username" or "Anonymous Witness" when anonymous; real display name when Bold
-      
+
+      // Public label shown in feed
+      // Hidden → @username (from profile, else client hint) or "Anonymous Witness"
+      // Bold   → real display name
+      author: (() => {
+        if (isAnonymous) {
+          const uname = (user.username || clientUsername || "")
+            .toString()
+            .replace(/^@/, "")
+            .trim()
+            .slice(0, 40);
+          return uname ? `@${uname}` : "Anonymous Witness";
+        }
+        return (
+          clientDisplayName ||
+          (user.displayName || "").toString().trim() ||
+          "Citizen Witness"
+        );
+      })(),
+
+      // Store real name only when Bold; never on anonymous posts
+      authorDisplayName: isAnonymous
+        ? null
+        : (clientDisplayName ||
+            (user.displayName || "").toString().trim() ||
+            null),
+
+      // Username snapshot (safe to store; not a real legal name)
+      authorUsername: (() => {
+        const uname = (user.username || clientUsername || "")
+          .toString()
+          .replace(/^@/, "")
+          .trim()
+          .slice(0, 40);
+        return uname || null;
+      })(),
 
       // SERVER ONLY — never trust client for these
       authorTier: tier,
