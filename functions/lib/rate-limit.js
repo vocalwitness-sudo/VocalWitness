@@ -19,27 +19,38 @@ export async function enforceRateLimit(
   { windowMs = 60_000, max = 5, progressive = true } = {}
 ) {
   if (!uid || !action) {
-    throw new HttpsError("invalid-argument", "uid and action are required for rate limiting.");
+    throw new HttpsError(
+      "invalid-argument",
+      "uid and action are required for rate limiting."
+    );
   }
 
   const ref = db().collection("rateLimits").doc(`${uid}_${action}`);
   const now = Date.now();
+
+  let hitLimit = false;
+  let nextViolations = 0;
+  let effectiveWindowMs = windowMs;
 
   await db().runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const data = snap.exists ? snap.data() : {};
     let windowStart = data.windowStart || 0;
     let count = data.count || 0;
-    let violations = data.violations || 0;
+    const violations = data.violations || 0;
 
-    if (now - windowStart >= windowMs) {
+    if (progressive && violations > 0) {
+      effectiveWindowMs = windowMs * Math.min(4, 1 + violations);
+    }
+
+    if (now - windowStart >= effectiveWindowMs) {
       windowStart = now;
       count = 0;
     }
 
     if (count >= max) {
-      // Progressive: increase violations and optionally lengthen next window
-      const nextViolations = violations + 1;
+      hitLimit = true;
+      nextViolations = violations + 1;
       tx.set(
         ref,
         {
@@ -49,24 +60,11 @@ export async function enforceRateLimit(
           action,
           violations: nextViolations,
           lastViolationAt: now,
+          effectiveWindowMs,
         },
         { merge: true }
       );
-
-      // Fire-and-forget audit (outside transaction is fine)
-      writeAuditLog({
-        action: "rate_limit_hit",
-        performedBy: uid,
-        targetId: action,
-        targetType: "rate_limit",
-        details: { max, windowMs, count, violations: nextViolations },
-        severity: nextViolations >= 3 ? "warning" : "info",
-      }).catch(() => {});
-
-      throw new HttpsError(
-        "resource-exhausted",
-        `Rate limit: max ${max} ${action} per ${Math.round(windowMs / 1000)}s.`
-      );
+      return;
     }
 
     tx.set(
@@ -76,9 +74,26 @@ export async function enforceRateLimit(
         count: count + 1,
         lastRequest: now,
         action,
-        violations: data.violations || 0,
+        violations,
+        effectiveWindowMs,
       },
       { merge: true }
     );
   });
+
+  if (hitLimit) {
+    writeAuditLog({
+      action: "rate_limit_hit",
+      performedBy: uid,
+      targetId: action,
+      targetType: "rate_limit",
+      details: { max, windowMs, effectiveWindowMs, violations: nextViolations },
+      severity: nextViolations >= 3 ? "warning" : "info",
+    }).catch(() => {});
+
+    throw new HttpsError(
+      "resource-exhausted",
+      `Rate limit: max ${max} ${action} per ${Math.round(effectiveWindowMs / 1000)}s.`
+    );
+  }
 }
