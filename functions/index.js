@@ -1999,7 +1999,7 @@ export const onTestimonyReactionWriteV2 = onDocumentWritten(
 export const getPresignedUrl = onCall(
   {
     cors: ["https://vocalwitness.com", "https://vocalwitness-3affa.web.app"],
-    consumeAppCheckToken: true, // Enforces Firebase App Check automatically
+    consumeAppCheckToken: true,
     secrets: ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"],
   },
   async (request) => {
@@ -2016,10 +2016,10 @@ export const getPresignedUrl = onCall(
     const now = Date.now();
     const throttleMs = 10000; // 10-second throttle per user
 
-    // 2. Atomic Rate Limiting via Firestore Transaction (Safe for multi-instance scaling)
+    // 2. Atomic Rate Limiting via Firestore Transaction
     await db.runTransaction(async (transaction) => {
       const doc = await transaction.get(rateLimitRef);
-      
+
       if (doc.exists) {
         const lastRequest = doc.data().lastRequest || 0;
         if (now - lastRequest < throttleMs) {
@@ -2029,8 +2029,6 @@ export const getPresignedUrl = onCall(
 
       transaction.set(rateLimitRef, { lastRequest: now }, { merge: true });
     });
-
-    evidencePack: evidencePack || null,
 
     // 3. Generate and return Cloudflare R2 pre-signed URL
     const { fileName, fileType } = request.data;
@@ -2045,12 +2043,11 @@ export const getPresignedUrl = onCall(
       ContentType: fileType,
     });
 
-    const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 300 }); // 5 minutes expiry
+    const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 300 });
 
     return { uploadUrl, fileKey: safeKey };
   }
 );
-
 // 1. Storage Trigger Function
 export const verifyAndTimestampMedia = onObjectFinalized(
   {
