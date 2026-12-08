@@ -1,5 +1,10 @@
 // js/createPost.js - Single secure testimony submission (Cloud Function only)
 // Unified seal path: one hash function + processed-media hash only
+//
+// Identity model (Phase 1):
+// - Default: name hidden → public sees @username or "Anonymous Witness"
+// - Be Bold (#post-as-bold checked): this post shows real display name
+// - Privacy Shield is profile-only; Be Bold controls THIS post only
 
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-functions.js";
 import { auth, app } from './firebase-config.js';
@@ -44,6 +49,63 @@ function clearMediaDraft() {
   delete window.activeSubmissionDraft.audioHash;
 }
 
+/**
+ * Resolve whether THIS post is anonymous (name hidden).
+ * Priority:
+ * 1. Explicit boolean from caller
+ * 2. #post-as-bold checkbox (checked = Bold = identified)
+ * 3. Legacy #post-anonymously / #isAnonymous
+ * 4. Default: anonymous (true) — privacy-first
+ */
+function resolveIsAnonymous(explicit) {
+  if (typeof explicit === 'boolean') return explicit;
+
+  const boldEl =
+    document.getElementById('post-as-bold') ||
+    document.getElementById('beBoldToggle');
+
+  if (boldEl) {
+    // Be Bold ON → show name → not anonymous
+    return !boldEl.checked;
+  }
+
+  const legacyAnon =
+    document.getElementById('post-anonymously') ||
+    document.getElementById('isAnonymous');
+
+  if (legacyAnon) {
+    return !!legacyAnon.checked;
+  }
+
+  // Default: name hidden
+  return true;
+}
+
+/**
+ * Resolve display name for Bold (identified) posts.
+ * Prefer in-app profile over Firebase Auth displayName.
+ */
+function resolveBoldDisplayName(user) {
+  const profile = (typeof window !== 'undefined' && window.currentUserData) || {};
+  const fromProfile = (profile.displayName || '').trim();
+  const fromAuth = (user?.displayName || '').trim();
+  const fromUsername = (profile.username || '').trim();
+
+  if (fromProfile) return fromProfile;
+  if (fromAuth) return fromAuth;
+  if (fromUsername) return `@${fromUsername.replace(/^@/, '')}`;
+  return 'Citizen';
+}
+
+/**
+ * Username hint for anonymous public label (server may use this).
+ */
+function resolveUsernameHint() {
+  const profile = (typeof window !== 'undefined' && window.currentUserData) || {};
+  const u = (profile.username || '').trim().replace(/^@/, '');
+  return u || null;
+}
+
 function notifyFeedAndComposer({ id, channel, fullPack }) {
   // 1. Clear media + inputs
   if (typeof window.clearComposer === 'function') {
@@ -55,6 +117,18 @@ function notifyFeedAndComposer({ id, channel, fullPack }) {
     if (main) main.value = '';
     const title = document.getElementById('testimonyTitle');
     if (title) title.value = '';
+  }
+
+  // Reset Be Bold checkbox so next post defaults to hidden name
+  const boldEl =
+    document.getElementById('post-as-bold') ||
+    document.getElementById('beBoldToggle');
+  if (boldEl) boldEl.checked = false;
+
+  const boldNotice = document.getElementById('bold-identity-notice');
+  if (boldNotice) {
+    boldNotice.textContent =
+      'Your name is hidden. Public will see your @username or “Anonymous Witness”.';
   }
 
   // 2. Collapse the big composer so the feed moves up
@@ -116,12 +190,13 @@ export async function submitTestimony({
     throw new Error("Unauthorized submission attempt.");
   }
 
-  // Resolve Bold vs. Hidden identity when caller does not explicitly pass isAnonymous
-  if (typeof isAnonymous !== 'boolean') {
-    const boldCheckbox = document.getElementById('post-as-bold');
-    const beBoldChecked = !!(boldCheckbox && boldCheckbox.checked);
-    isAnonymous = !beBoldChecked;
-  }
+  // ----- Phase 1 identity: default hidden; Be Bold opts into real name -----
+  isAnonymous = resolveIsAnonymous(isAnonymous);
+  const beBold = !isAnonymous;
+
+  // Bold → real display name; hidden → do not send real name
+  const authorDisplayName = beBold ? resolveBoldDisplayName(user) : null;
+  const authorUsername = resolveUsernameHint();
 
   // Resolve legacy single file → typed slots first
   if (mediaFile && !imageFile && !videoFile && !audioFile) {
@@ -338,20 +413,6 @@ export async function submitTestimony({
 
   const forensicHash = imageHash || videoHash || audioHash || bodyHash || null;
 
-  // Resolve public label for this post
-  const beBold = !isAnonymous; // isAnonymous already computed as !beBold
-
-  let authorDisplayName = null;
-
-  if (beBold) {
-    // Bold: real name
-    authorDisplayName = (user.displayName || '').trim() || null;
-  } else {
-    // Hidden: prefer @username on server, else null ("Anonymous Witness")
-    // Do NOT send real displayName when not Bold
-    authorDisplayName = null;
-  }
-
   // ===== EVIDENCE PACK (required for integrity) =====
   let firestorePack = null;
   let packCoreHash = null;
@@ -372,7 +433,8 @@ export async function submitTestimony({
       identity: {
         mode: isAnonymous ? 'ANONYMOUS' : 'IDENTIFIED',
         authorId: user.uid,
-        displayName: authorDisplayName,
+        // Only include real name when Bold; never leak displayName when anonymous
+        displayName: isAnonymous ? null : authorDisplayName,
       },
       channel,
       forensicHash,
@@ -424,8 +486,11 @@ export async function submitTestimony({
     response = await submitSecure({
       content: cleanedContent || '',
       channel,
+      // Identity for THIS post only (independent of Privacy Shield)
       isAnonymous: !!isAnonymous,
-      authorDisplayName,
+      authorDisplayName: isAnonymous ? null : authorDisplayName,
+      // Optional hint so server can render "@username" when anonymous
+      authorUsername: authorUsername || null,
       authorPhoneVerified,
       forensicHash,
       imageUrl,
@@ -487,11 +552,17 @@ export async function submitTestimony({
   if (moderationResult.status === 'pending_review') {
     showToast("⚠️ Testimony submitted (server sealed – pending review).", "warning");
   } else {
-    showToast("🛡️ Report sealed and protected", "success");
+    if (isAnonymous) {
+      showToast("🛡️ Report sealed. Name hidden (@username or Anonymous Witness).", "success");
+    } else {
+      showToast("🛡️ Report sealed. Published with your name (Bold).", "success");
+    }
     if (typeof window.showSealSuccess === 'function') {
       window.showSealSuccess({
         title: 'Sealed ✓',
-        subtitle: 'Your evidence is now part of the public record',
+        subtitle: isAnonymous
+          ? 'Published with name hidden'
+          : 'Published with your display name (Bold)',
         testimonyId: id,
         pack: fullPack,
       });
@@ -506,5 +577,6 @@ export async function submitTestimony({
     packCoreHash,
     forensicHash,
     channel,
+    isAnonymous: !!isAnonymous,
   };
 }
