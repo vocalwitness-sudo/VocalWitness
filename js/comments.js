@@ -7,6 +7,7 @@ import {
     orderBy,
     onSnapshot,
     doc,
+    getDoc,
     updateDoc,
     increment,
     serverTimestamp,
@@ -18,6 +19,8 @@ import { renderTierCircle } from './ui-components.js';
 import { hasStewardAccess, getUserTierData } from './tier.js';
 import { t } from './i18n.js';
 import { logAuditEvent } from './audit.js';
+import { notifyComment } from './notifications.js';
+import { doc as fsDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
 
 let activeCommentsListener = null;
 let currentPostId = null;
@@ -371,6 +374,18 @@ async function handleCommentSubmission() {
             postId: currentPostId,
             isAnonymous: commentData.isAnonymous
         });
+
+        // Notify report owner (non-fatal; does not block comment success)
+        try {
+            const testimonySnap = await getDoc(doc(db, "testimonies", currentPostId));
+            const ownerId = testimonySnap.exists() ? testimonySnap.data()?.authorId : null;
+            const isReply = !!commentData.parentId;
+            if (ownerId) {
+                await notifyComment(ownerId, user.uid, currentPostId, isReply);
+            }
+        } catch (notifErr) {
+            console.warn("[comments] notifyComment failed (non-fatal):", notifErr);
+        }
 
         if (input) input.value = '';
         cancelReplyTarget();
