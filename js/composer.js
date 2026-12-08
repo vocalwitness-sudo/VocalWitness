@@ -852,10 +852,19 @@ export function initComposer() {
   if (typeof window.initComposerLiveState === 'function') {
     window.initComposerLiveState();
   }
-    if (isAnonymous) {
-  showToast("Report sealed. Name hidden (@username or Anonymous Witness).", "success");
-} else {
-  showToast("Report sealed. Published with your name (Bold).", "success");
+   if (typeof initFieldNoteUI === 'function') {
+    initFieldNoteUI();
+  }
+
+  if (typeof window.initComposerLiveState === 'function') {
+    window.initComposerLiveState();
+  }
+
+  window.addEventListener('languageChanged', () => {
+    applyTranslations();
+  });
+
+  console.log('✅ Composer initialized (media handlers isolated, voice left to media.js)');
 }
 
 
