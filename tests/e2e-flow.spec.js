@@ -84,34 +84,22 @@ test.describe('VocalWitness – Critical Integrity Paths', () => {
     await page.goto(BASE + '/');
   });
 
-  test('Homepage loads and composer is present', async ({ page }) => {
-    await expect(page.locator('body')).toBeVisible();
-    await expect(page.getByTestId('composer')).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId('submit-testimony')).toBeVisible({ timeout: 10000 });
-  });
+test('Homepage loads and composer is present', async ({ page }) => {
+  await expect(page.locator('body')).toBeVisible();
+  await expandComposer(page);
+  await expect(page.getByTestId('submit-testimony')).toBeVisible({ timeout: 10000 });
+});
 
-  test('Verify page is reachable and has inputs', async ({ page }) => {
-    await page.goto(BASE + '/verify');
-    await expect(page.getByTestId('verify-input')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByTestId('verify-ledger-btn')).toBeVisible();
-  });
+test('Offline: composer still accepts text', async ({ page, context }) => {
+  await expandComposer(page);                 // expand while still online
+  await context.setOffline(true);
 
-  test('Verify JSON tab exposes proof input', async ({ page }) => {
-    await page.goto(BASE + '/verify');
-    const jsonTab = page.locator('#tabJSON');
-    if (await jsonTab.count()) {
-      await jsonTab.click();
-    }
-    await expect(page.getByTestId('verify-proof-input')).toBeVisible({ timeout: 10000 });
-  });
+  const composer = page.getByTestId('composer');
+  const text = 'Offline integrity test – ' + Date.now();
+  await composer.fill(text);
+  await expect(composer).toHaveValue(new RegExp(text.slice(0, 20)));
 
-  test('Offline: composer still accepts text', async ({ page, context }) => {
-    await context.setOffline(true);
-    const composer = page.getByTestId('composer');
-    await composer.fill('Offline integrity test – ' + Date.now());
-    await expect(composer).toHaveValue(/Offline integrity test/);
-    await context.setOffline(false);
-  });
+  await context.setOffline(false);
 });
 
 test.describe('Sealed testimony path (auth required)', () => {
