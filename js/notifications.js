@@ -173,13 +173,90 @@ export async function notifyCorroboration(ownerId, corroboratorId, testimonyId) 
       title: t("notifications.corroborationTitle", "New corroboration"),
       message: t("notifications.corroborationMsg", "Someone corroborated your report"),
       testimonyId,
+      entityId: testimonyId,
+      href: buildTestimonyHref(testimonyId),
       fromUid: corroboratorId,
+      senderId: corroboratorId,
       read: false,
       createdAt: serverTimestamp()
     });
-  } catch (err) {
-    console.warn("notifyCorroboration failed:", err);
+
+/**
+ * Build a safe in-app href for a testimony (deep link).
+ */
+export function buildTestimonyHref(testimonyId) {
+  if (!testimonyId) return null;
+  const id = encodeURIComponent(String(testimonyId));
+  // Prefer query the feed/router already understands; adjust later if needed
+  return `/?post=${id}`;
+}
+
+/**
+ * Generic notification writer (client path).
+ * Rules require type in allow-list and fromUid/senderId == auth.uid when client-written.
+ */
+export async function writeUserNotification(ownerId, payload = {}) {
+  if (!ownerId || !auth.currentUser) return;
+  // Never notify yourself
+  if (ownerId === auth.currentUser.uid) return;
+
+  const type = payload.type || "system";
+  const allowed = new Set([
+    "mention",
+    "reply",
+    "vote",
+    "system",
+    "witness_alert",
+    "corroboration",
+  ]);
+  if (!allowed.has(type)) {
+    console.warn("writeUserNotification: type not allowed by rules:", type);
+    return;
   }
+
+  try {
+    const notifRef = doc(collection(db, "users", ownerId, "notifications"));
+    const entityId = payload.entityId || payload.testimonyId || null;
+    const href =
+      payload.href ||
+      (entityId ? buildTestimonyHref(entityId) : null);
+
+    await setDoc(notifRef, {
+      type,
+      title: String(payload.title || "Notification").slice(0, 120),
+      message: String(payload.message || "").slice(0, 300),
+      href: href || null,
+      entityId: entityId || null,
+      testimonyId: payload.testimonyId || entityId || null,
+      fromUid: auth.currentUser.uid,
+      senderId: auth.currentUser.uid,
+      read: false,
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    console.warn("writeUserNotification failed:", err);
+  }
+}
+
+/**
+ * Notify report owner of a new comment or reply.
+ */
+export async function notifyComment(ownerId, fromUid, testimonyId, isReply = false) {
+  if (!ownerId || !fromUid || !testimonyId) return;
+  if (ownerId === fromUid) return;
+
+  await writeUserNotification(ownerId, {
+    type: isReply ? "reply" : "reply", // rules allow "reply"; use reply for both top-level and nested
+    title: isReply
+      ? t("notifications.replyTitle", "New reply")
+      : t("notifications.commentTitle", "New comment"),
+    message: isReply
+      ? t("notifications.replyMsg", "Someone replied on your report")
+      : t("notifications.commentMsg", "Someone commented on your report"),
+    testimonyId,
+    entityId: testimonyId,
+    href: buildTestimonyHref(testimonyId),
+  });
 }
 
 function handleSnapshot(snapshot) {
@@ -231,8 +308,12 @@ function renderNotificationList(notifications) {
       if (!isNaN(parsed.getTime())) timeStr = parsed.toLocaleString();
     }
 
+   const href = item.href || (item.testimonyId ? buildTestimonyHref(item.testimonyId) : "") || "";
     html += `
-      <div data-notif-id="${escapeHTML(item.id)}" class="p-4 hover:bg-zinc-800/40 transition cursor-pointer ${
+      <div data-notif-id="${escapeHTML(item.id)}"
+           data-notif-href="${escapeHTML(href)}"
+           data-entity-id="${escapeHTML(item.entityId || item.testimonyId || "")}"
+           class="p-4 hover:bg-zinc-800/40 transition cursor-pointer ${
         isUnread ? "bg-emerald-950/20 border-l-2 border-emerald-500" : ""
       }">
           <div class="flex items-start justify-between gap-2">
@@ -266,12 +347,32 @@ function setupNotificationEventListeners() {
     const notifId = card.getAttribute("data-notif-id");
     if (!notifId || !auth.currentUser) return;
 
+    const href = card.getAttribute("data-notif-href") || "";
+    const entityId = card.getAttribute("data-entity-id") || "";
+
     try {
       const notifRef = doc(db, "users", auth.currentUser.uid, "notifications", notifId);
       await updateDoc(notifRef, { read: true });
       card.classList.remove("bg-emerald-950/20", "border-l-2", "border-emerald-500");
     } catch (err) {
       console.warn("Failed to mark notification as read:", err);
+    }
+
+    // Deep-link after mark-read (non-blocking if navigation fails)
+    try {
+      if (href && href.startsWith("/")) {
+        if (typeof window.vwOpenPost === "function" && entityId) {
+          window.vwOpenPost(entityId);
+        } else if (typeof window.openCommentModal === "function" && entityId) {
+          window.openCommentModal(entityId);
+        } else {
+          window.location.href = href;
+        }
+      } else if (entityId && typeof window.openCommentModal === "function") {
+        window.openCommentModal(entityId);
+      }
+    } catch (navErr) {
+      console.warn("Notification navigation failed:", navErr);
     }
   });
 }
