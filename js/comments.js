@@ -1,5 +1,5 @@
 // js/comments.js - VocalWitness Forensics & Dynamic Reply Tree Engine
-// Fixed: i18n import, likes allowed for any signed-in user, safer counter updates
+// Fixed: i18n import, likes allowed for any signed-in user, safer counter updates, duplicate getDoc removed
 
 import {
     collection,
@@ -20,7 +20,6 @@ import { hasStewardAccess, getUserTierData } from './tier.js';
 import { t } from './i18n.js';
 import { logAuditEvent } from './audit.js';
 import { notifyComment } from './notifications.js';
-import { doc as fsDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
 
 let activeCommentsListener = null;
 let currentPostId = null;
@@ -35,6 +34,20 @@ function escapeHTML(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
+}
+
+async function safeAuditLog(uid, eventType, metadata = {}) {
+    if (typeof logAuditEvent !== 'function') return;
+    try {
+        // Supports (uid, eventType, metadata); falls back if audit helper takes (eventType, metadata)
+        if (logAuditEvent.length >= 2) {
+            await logAuditEvent(uid, eventType, metadata);
+        } else {
+            await logAuditEvent(eventType, { uid, ...metadata });
+        }
+    } catch (err) {
+        console.warn("[comments] Audit log failed (non-fatal):", err);
+    }
 }
 
 /**
@@ -218,7 +231,7 @@ function renderCommentNodeHTML(node) {
     else if (node.createdAt) dateStr = new Date(node.createdAt).toLocaleString();
 
     const deleteBtn = (isOwner || isStewardCache)
-        ? `<button data-comment-action="delete" data-comment-id="${node.id}" title="${t('delete') || 'Delete'}" class="text-zinc-500 hover:text-red-400 text-xs transition">🗑️</button>`
+        ? `<button data-comment-action="delete" data-comment-id="${escapeHTML(node.id)}" title="${t('delete') || 'Delete'}" class="text-zinc-500 hover:text-red-400 text-xs transition">🗑️</button>`
         : '';
 
     const childrenHTML = node.children.length > 0
@@ -230,7 +243,7 @@ function renderCommentNodeHTML(node) {
         : renderTierCircle(node.authorTier || 'citizen', node.reputation || 0);
 
     return `
-        <div class="comment-node bg-zinc-900/40 border border-zinc-800/80 rounded-2xl p-3 sm:p-3.5 text-xs sm:text-sm" data-node-id="${node.id}">
+        <div class="comment-node bg-zinc-900/40 border border-zinc-800/80 rounded-2xl p-3 sm:p-3.5 text-xs sm:text-sm" data-node-id="${escapeHTML(node.id)}">
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     ${tierCircle}
@@ -239,7 +252,7 @@ function renderCommentNodeHTML(node) {
                             <p class="font-semibold ${isAnon ? 'text-emerald-400 font-mono text-xs' : 'text-zinc-200'}">${authorName}</p>
                             ${node.isSteward ? `<span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[9px] px-1.5 py-0.5 rounded-md uppercase font-mono">Steward</span>` : ''}
                         </div>
-                        <p class="text-[10px] text-zinc-500 font-mono">${dateStr}</p>
+                        <p class="text-[10px] text-zinc-500 font-mono">${escapeHTML(dateStr)}</p>
                     </div>
                 </div>
                 ${deleteBtn}
@@ -248,11 +261,11 @@ function renderCommentNodeHTML(node) {
             <p class="mt-2.5 text-zinc-300 leading-relaxed whitespace-pre-line text-xs sm:text-sm">${escapeHTML(node.content)}</p>
 
             <div class="mt-3 flex items-center gap-4 text-xs text-zinc-400">
-                <button data-comment-action="like" data-comment-id="${node.id}" class="hover:text-emerald-400 transition flex items-center gap-1 font-mono">
+                <button data-comment-action="like" data-comment-id="${escapeHTML(node.id)}" class="hover:text-emerald-400 transition flex items-center gap-1 font-mono">
                     <span>▲</span>
-                    <span>${node.likes || 0}</span>
+                    <span>${Number(node.likes) || 0}</span>
                 </button>
-                <button data-comment-action="reply" data-comment-id="${node.id}" data-author="${authorName}" class="hover:text-emerald-400 transition flex items-center gap-1">
+                <button data-comment-action="reply" data-comment-id="${escapeHTML(node.id)}" data-author="${authorName}" class="hover:text-emerald-400 transition flex items-center gap-1">
                     <span>💬</span>
                     <span>${t('reply') || 'Reply'}</span>
                 </button>
@@ -344,16 +357,19 @@ async function handleCommentSubmission() {
             reputation: 0
         }));
 
+        const isAnonymous = anonToggle ? !!anonToggle.checked : false;
+        const profileName = (typeof window !== 'undefined' && window.currentUserData?.displayName) || '';
+
         const commentData = {
             postId: currentPostId,
             parentId: activeReplyToId || null,
             content: content,
             authorId: user.uid,
-            authorName: user.displayName || "Citizen Witness",
+            authorName: isAnonymous ? null : (profileName.trim() || user.displayName || "Citizen Witness"),
             authorTier: userTierData.tier || "citizen",
             reputation: userTierData.reputation || 0,
             isSteward: isStewardCache,
-            isAnonymous: anonToggle ? anonToggle.checked : false,
+            isAnonymous,
             likes: 0,
             createdAt: serverTimestamp()
         };
@@ -370,7 +386,7 @@ async function handleCommentSubmission() {
             });
         });
 
-        await logAuditEvent("COMMENT_ADDED", {
+        await safeAuditLog(user.uid, "COMMENT_ADDED", {
             postId: currentPostId,
             isAnonymous: commentData.isAnonymous
         });
@@ -446,7 +462,7 @@ async function handleCommentDelete(commentId) {
             });
         });
 
-        await logAuditEvent("COMMENT_DELETED", {
+        await safeAuditLog(auth.currentUser?.uid || null, "COMMENT_DELETED", {
             postId: currentPostId,
             commentId
         });
