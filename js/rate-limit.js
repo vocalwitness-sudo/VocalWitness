@@ -53,5 +53,6 @@ export const RL = {
   group_timeline: { max: 15, windowMs: 10 * 60_000 },
   live_join: { max: 20, windowMs: 5 * 60_000 },
   live_reaction: { max: 12, windowMs: 60_000 },
+  livekit_token: { max: 10, windowMs: 60_000 },  // slightly tighter than server max 12
   upload: { max: 12, windowMs: 10 * 60_000 },
 };
