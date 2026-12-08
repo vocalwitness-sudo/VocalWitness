@@ -873,7 +873,7 @@ export function initComposer() {
   });
 
   console.log('✅ Composer initialized (media handlers isolated, voice left to media.js)');
-}
+
 /**
  * Executes background AI analysis on composer text input
  */
