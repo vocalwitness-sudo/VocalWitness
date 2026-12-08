@@ -505,14 +505,6 @@ service cloud.firestore {
   allow delete: if isAuthenticated()
     && (resource.data.authorId == request.auth.uid || isModerator());
 }
-      match /reactions/{uid} {
-        // leave your existing reactions rules unchanged
-      }
-
-      match /corroborations/{uid} {
-        // leave your existing corroborations rules unchanged
-      }
-  }
 
       match /comments/{commentId} {
         allow read: if true;
@@ -724,27 +716,45 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // ===== Group Discussion Posts & Replies =====
-    match /groups/{groupId}/posts/{postId} {
-      allow read: if true;
+  // ===== Group Discussion Posts & Replies =====
+match /groups/{groupId}/posts/{postId} {
+  allow read: if true;
 
-      allow create: if isAuthenticated()
-        && isNotBanned()
-        && isGroupMember(groupId)
-        && !isGroupBanned(groupId)
-        && request.resource.data.authorId == request.auth.uid
-        && request.resource.data.content is string
-        && request.resource.data.content.size() > 0
-        && request.resource.data.content.size() <= 5000
-        && (request.resource.data.createdAt is timestamp
-            || request.resource.data.createdAt == request.time);
+  allow create: if isAuthenticated()
+    && isNotBanned()
+    && isGroupMember(groupId)
+    && !isGroupBanned(groupId)
+    && request.resource.data.authorId == request.auth.uid
+    && request.resource.data.content is string
+    && request.resource.data.content.size() > 0
+    && request.resource.data.content.size() <= 5000
+    && (request.resource.data.createdAt is timestamp
+        || request.resource.data.createdAt == request.time);
 
-      allow update: if isAuthenticated()
-        && isGroupMember(groupId)
-        && !isGroupBanned(groupId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']);
+  allow update: if isAuthenticated()
+    && isGroupMember(groupId)
+    && !isGroupBanned(groupId)
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']);
 
-      allow delete: if false;
+  allow delete: if false;
+
+  // nested subcollection – must stay INSIDE the posts match
+  match /replies/{replyId} {
+    allow read: if true;
+
+    allow create: if isAuthenticated()
+      && isNotBanned()
+      && isGroupMember(groupId)
+      && !isGroupBanned(groupId)
+      && request.resource.data.authorId == request.auth.uid
+      && request.resource.data.content is string
+      && request.resource.data.content.size() > 0
+      && request.resource.data.content.size() <= 5000
+      && (request.resource.data.createdAt is timestamp
+          || request.resource.data.createdAt == request.time);
+
+    allow update, delete: if false;
+  }
 }
       match /replies/{replyId} {
         allow read: if true;
