@@ -180,6 +180,10 @@ export async function notifyCorroboration(ownerId, corroboratorId, testimonyId) 
       read: false,
       createdAt: serverTimestamp()
     });
+  } catch (err) {
+    console.warn("notifyCorroboration failed:", err);
+  }
+}
 
 /**
  * Build a safe in-app href for a testimony (deep link).
