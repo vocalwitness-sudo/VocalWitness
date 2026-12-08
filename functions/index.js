@@ -715,6 +715,25 @@ export const requestTimestamp = onCall(
 const livekitApiKey = defineSecret("LIVEKIT_API_KEY");
 const livekitApiSecret = defineSecret("LIVEKIT_API_SECRET");
 
+  function stripUndefinedDeep(value) {
+      if (value === undefined) return undefined;
+      if (value === null || typeof value !== "object") return value;
+      // Preserve Firestore sentinels (FieldValue, etc.)
+      if (value.constructor && /FieldValue|Timestamp|GeoPoint|DocumentReference/.test(value.constructor.name)) {
+        return value;
+      }
+      if (Array.isArray(value)) {
+        return value.map(stripUndefinedDeep).filter((v) => v !== undefined);
+      }
+      const out = {};
+      for (const [k, v] of Object.entries(value)) {
+        if (v === undefined) continue;
+        const cleaned = stripUndefinedDeep(v);
+        if (cleaned !== undefined) out[k] = cleaned;
+      }
+      return out;
+    }
+
 export const getLiveKitToken = onCall(
   {
     cors: allowedOrigins,
@@ -1386,7 +1405,7 @@ export const generateZKProof = onCall(
 
 /**
  * Server-side re-hash of media object (fail-closed for high-trust paths).
- * Uses streaming to keep memory low.
+ * Uses arrayBuffer for Node / Cloud Functions reliability.
  */
 async function verifyMediaHashServerSide(
   url,
@@ -1400,11 +1419,12 @@ async function verifyMediaHashServerSide(
     throw new HttpsError("invalid-argument", "Invalid expected hash format.");
   }
 
+  const MAX_REHASH_BYTES = 40 * 1024 * 1024; // 40MB
+
   try {
-    // Prefer R2 direct if we can extract the key, otherwise fall back to public URL fetch
     const res = await fetch(url, {
       method: "GET",
-      headers: { "Accept-Encoding": "identity" }, // avoid compressed body mismatch
+      headers: { "Accept-Encoding": "identity" },
       redirect: "follow",
     });
 
@@ -1415,27 +1435,44 @@ async function verifyMediaHashServerSide(
       );
     }
 
-    const hashSum = crypto.createHash("sha256");
-    const reader = res.body.getReader();
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      hashSum.update(value);
+    const contentLength = Number(res.headers.get("content-length") || 0);
+    if (contentLength > MAX_REHASH_BYTES) {
+      if (strict) {
+        throw new HttpsError(
+          "failed-precondition",
+          "Media too large for server re-hash."
+        );
+      }
+      console.warn("[rehash] skip large media (soft):", url, contentLength);
+      return;
     }
 
-    const serverHash = hashSum.digest("hex");
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > MAX_REHASH_BYTES) {
+      if (strict) {
+        throw new HttpsError(
+          "failed-precondition",
+          "Media too large for server re-hash."
+        );
+      }
+      console.warn("[rehash] skip large media body (soft):", url, buf.length);
+      return;
+    }
+
+    const serverHash = crypto.createHash("sha256").update(buf).digest("hex");
 
     if (serverHash !== cleanExpected) {
-      console.error("[rehash] MISMATCH", { url, expected: cleanExpected, got: serverHash });
+      console.error("[rehash] MISMATCH", {
+        url,
+        expected: cleanExpected,
+        got: serverHash,
+      });
       if (strict) {
         throw new HttpsError(
           "failed-precondition",
           "Media integrity check failed (hash mismatch). Seal aborted."
         );
       }
-
-      // Soft mode: log warning and continue
       await writeAuditLog({
         action: "media_hash_mismatch_soft",
         performedBy: auditContext.performedBy || "system",
@@ -1445,27 +1482,21 @@ async function verifyMediaHashServerSide(
           url,
           expected: cleanExpected,
           got: serverHash,
-          ...auditContext.details,
+          ...(auditContext.details || {}),
         },
         severity: "warning",
       });
     } else if (strict) {
-      // Strict mode verified successfully
       try {
         await writeAuditLog({
           action: "media_rehash_verified",
           performedBy: auditContext.performedBy || "system",
           targetId: auditContext.targetId || "pending",
           targetType: auditContext.targetType || "media",
-          details: {
-            url,
-            ...auditContext.details,
-          },
+          details: { url, ...(auditContext.details || {}) },
           severity: "info",
         });
-      } catch (_) {
-        // Do not fail verification if audit logging encounters a transient error
-      }
+      } catch (_) {}
     }
   } catch (err) {
     if (err instanceof HttpsError) throw err;
@@ -1491,6 +1522,7 @@ export const submitTestimonySecure = onCall(
     maxInstances: 30,
   },
   async (request) => {
+    try {
     // With enforceAppCheck: true, Firebase already rejects missing/invalid tokens
     // before your code runs. The check below is just extra safety.
 
@@ -1666,31 +1698,45 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
     }
 
     // --- Media existence + server-side re-hash ---
-    const isHighTrustChannel =
+  const isHighTrustChannel =
       witnessChannels.includes(channel) ||
       channel === "witness-voice" ||
       channel === "witness_circle";
 
-    const strictRehash = isHighTrustChannel; // start strict only on Witness path
+    const strictRehash = isHighTrustChannel; // Witness fail-closed; citizen soft
 
-    if (imageUrl) {
-      await assertMediaExists(imageUrl);
-      if (imageHash) {
-        await verifyMediaHashServerSide(imageUrl, imageHash, { strict: strictRehash });
+    async function safeMediaGate(url, hash) {
+      if (!url) return;
+      try {
+        await assertMediaExists(url);
+      } catch (err) {
+        if (strictRehash) throw err;
+        console.warn(
+          "[submitTestimonySecure] media HEAD soft-fail:",
+          url,
+          err?.message || err
+        );
+        return;
+      }
+      if (!hash) return;
+      try {
+        await verifyMediaHashServerSide(url, hash, {
+          strict: strictRehash,
+          auditContext: { performedBy: uid, targetType: "media" },
+        });
+      } catch (err) {
+        if (strictRehash) throw err;
+        console.warn(
+          "[submitTestimonySecure] rehash soft-fail:",
+          url,
+          err?.message || err
+        );
       }
     }
-    if (videoUrl) {
-      await assertMediaExists(videoUrl);
-      if (videoHash) {
-        await verifyMediaHashServerSide(videoUrl, videoHash, { strict: strictRehash });
-      }
-    }
-    if (audioUrl) {
-      await assertMediaExists(audioUrl);
-      if (audioHash) {
-        await verifyMediaHashServerSide(audioUrl, audioHash, { strict: strictRehash });
-      }
-    }
+
+    await safeMediaGate(imageUrl, imageHash);
+    await safeMediaGate(videoUrl, videoHash);
+    await safeMediaGate(audioUrl, audioHash);
 
     // --- Load user: ban + tier + throttle ---
     const userRef = db.collection("users").doc(uid);
@@ -1737,7 +1783,7 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
           : 0;
 
     // Server-owned document (Admin SDK bypasses client rules)
-   const payload = {
+    const payload = {
       content,
       hashtags,
       mentions,
@@ -1747,12 +1793,12 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
       fieldNoteOrg,
       mediaOriginClaim,
       observationType,
-       authorId: uid,
+      authorId: uid,
       isAnonymous,
 
       // Public label shown in feed
-      // Hidden → @username (from profile, else client hint) or "Anonymous Witness"
-      // Bold   → real display name
+      // Hidden -> @username (from profile, else client hint) or "Anonymous Witness"
+      // Bold   -> real display name
       author: (() => {
         if (isAnonymous) {
           const uname = (user.username || clientUsername || "")
@@ -1794,7 +1840,7 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
       moderationFlags: [],
       aiCategory: "general",
       feedVisibility: channel,
-       visibility: "public",
+      visibility: "public",
 
       forensicHash: forensicHash || null,
       imageUrl: imageUrl || null,
@@ -1819,7 +1865,9 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     };
 
-    const docRef = await db.collection("testimonies").add(payload);
+   const docRef = await db
+      .collection("testimonies")
+      .add(stripUndefinedDeep(payload));
 
     // Mark uploaded media as sealed
     try {
@@ -1853,10 +1901,22 @@ if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
       // non-fatal
     }
 
-    return { success: true, id: docRef.id };
+   return { success: true, id: docRef.id };
+  } catch (err) {
+    if (err instanceof HttpsError) throw err;
+    console.error("[submitTestimonySecure] UNHANDLED", {
+      message: err?.message,
+      stack: err?.stack,
+      code: err?.code,
+      name: err?.name,
+    });
+    throw new HttpsError(
+      "internal",
+      err?.message || "Seal failed on server. Please retry."
+    );
+  }
   }
 );
-
 // ======================================================
 // BATCH 2.3 — REACTION COUNTERS (server-owned)
 // Path: testimonies/{testimonyId}/reactions/{uid}
@@ -1969,6 +2029,8 @@ export const getPresignedUrl = onCall(
 
       transaction.set(rateLimitRef, { lastRequest: now }, { merge: true });
     });
+
+    evidencePack: evidencePack || null,
 
     // 3. Generate and return Cloudflare R2 pre-signed URL
     const { fileName, fileType } = request.data;
