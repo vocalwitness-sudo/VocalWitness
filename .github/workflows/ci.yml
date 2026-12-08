@@ -48,3 +48,26 @@ jobs:
 
       - name: i18n audit (must pass)
         run: npm run audit:i18n
+
+      - name: Build production assets
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Serve dist and run E2E
+        env:
+          E2E_BASE_URL: http://127.0.0.1:5000
+          # Optional — add these as repo secrets to enable sealed-path test:
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          E2E_CUSTOM_TOKEN: ${{ secrets.E2E_CUSTOM_TOKEN }}
+        run: |
+          npx --yes serve dist -l 5000 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5000/ >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          npx playwright test --project=chromium
