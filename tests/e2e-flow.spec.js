@@ -3,6 +3,61 @@ import { test, expect } from '@playwright/test';
 
 const BASE = process.env.E2E_BASE_URL || 'http://localhost:5000';
 
+/**
+ * Optional auth for sealed-path tests.
+ * Set one of:
+ *   E2E_EMAIL + E2E_PASSWORD  (Firebase email/password test user)
+ *   E2E_CUSTOM_TOKEN          (Firebase custom token; signed in via client SDK on page)
+ * If none are set, sealed tests are skipped (public UI tests still run).
+ */
+async function loginAsTestUser(page) {
+  const email = process.env.E2E_EMAIL;
+  const password = process.env.E2E_PASSWORD;
+  const customToken = process.env.E2E_CUSTOM_TOKEN;
+
+  if (!email && !password && !customToken) {
+    test.skip(true, 'Set E2E_EMAIL/E2E_PASSWORD or E2E_CUSTOM_TOKEN to run sealed path');
+  }
+
+  await page.goto(BASE + '/');
+
+  if (customToken) {
+    // Assumes Firebase is on window (same as production app). Adjust if your app exposes a different API.
+    await page.evaluate(async (token) => {
+      const { getAuth, signInWithCustomToken } = await import(
+        'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js'
+      );
+      const auth = getAuth();
+      await signInWithCustomToken(auth, token);
+    }, customToken);
+    await page.waitForTimeout(1500);
+    return;
+  }
+
+  // UI login path — selectors may need a one-line tweak to match your Sign in modal
+  const signIn = page.getByRole('button', { name: /sign in|join|log in/i }).first();
+  if (await signIn.isVisible({ timeout: 5000 }).catch(() => false)) {
+    await signIn.click();
+  }
+
+  const emailInput = page.locator(
+    'input[type="email"], input[name="email"], input[autocomplete="email"]'
+  ).first();
+  const passwordInput = page.locator(
+    'input[type="password"], input[name="password"]'
+  ).first();
+
+  await expect(emailInput).toBeVisible({ timeout: 15000 });
+  await emailInput.fill(email);
+  await passwordInput.fill(password);
+
+  const submit = page.getByRole('button', { name: /sign in|log in|continue/i }).last();
+  await submit.click();
+
+  // Wait until composer is usable as a signed-in user (or profile control appears)
+  await expect(page.getByTestId('composer')).toBeVisible({ timeout: 20000 });
+}
+
 test.describe('VocalWitness – Critical Integrity Paths', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/paystack.co/**', (route) =>
@@ -43,11 +98,19 @@ test.describe('VocalWitness – Critical Integrity Paths', () => {
 });
 
 test.describe('Sealed testimony path (auth required)', () => {
-  test.skip('Seal text testimony → success UI → Evidence Pack', async ({ page }) => {
-    await page.goto(BASE + '/');
-    // TODO: loginAsTestUser(page)
+  test('Seal text testimony → success UI → Evidence Pack', async ({ page }) => {
+    await page.route('**/paystack.co/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
+    );
+    await page.route('**/static.cloudflareinsights.com/**', (route) => route.abort());
 
-    await page.getByTestId('composer').fill('E2E sealed testimony ' + Date.now());
+    await loginAsTestUser(page);
+
+    await page.goto(BASE + '/');
+    await expect(page.getByTestId('composer')).toBeVisible({ timeout: 15000 });
+
+    const body = 'E2E sealed testimony ' + Date.now();
+    await page.getByTestId('composer').fill(body);
     await page.getByTestId('submit-testimony').click();
 
     await expect(
