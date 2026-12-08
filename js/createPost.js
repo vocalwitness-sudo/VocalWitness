@@ -13,6 +13,7 @@ import { analyzeReportContent } from './moderation.js';
 import { processAndUploadMedia } from './media-pipeline.js';
 import { parsePostMetadata } from './utils/parser.js';
 import { createEvidencePack } from './evidence-pack.js';
+import { assertRateLimit, RL } from './rate-limit.js';
 
 async function isPhoneCircleUser() {
   const user = auth.currentUser;
@@ -188,6 +189,14 @@ export async function submitTestimony({
   if (!user) {
     showToast("Please log in to submit a testimony.", "error");
     throw new Error("Unauthorized submission attempt.");
+  }
+    try {
+    assertRateLimit('testimony', RL.testimony);
+  } catch (err) {
+    if (err.code === 'rate-limited') {
+      showToast(err.message, 'error');
+    }
+    throw err;
   }
 
   // ----- Phase 1 identity: default hidden; Be Bold opts into real name -----
