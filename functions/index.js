@@ -58,6 +58,7 @@ setGlobalOptions({
   cpu: 0.5,
   memory: "512MiB",
 });
+
 // ======================================================
 // SECRETS
 // ======================================================
@@ -135,7 +136,6 @@ async function enqueueBackgroundTask(functionName, payload, delaySeconds = 0) {
   const [response] = await tasksClient.createTask({ parent, task });
   return response.name;
 }
-
 
 export const evaluateTrustTier = createEvaluateTrustTier({ allowedOrigins, db });
 export const moderatedDelete = createModeratedDelete({ allowedOrigins, db });
@@ -235,6 +235,7 @@ export const moderatePostContent = createModeratePostContent({
   allowedOrigins,
   geminiApiKey,
 });
+
 // ======================================================
 // 6. PAYSTACK — ONE-TIME SUPPORT (extracted)
 // ======================================================
@@ -253,7 +254,6 @@ export const paystackWebhook = createPaystackWebhook({
 // ======================================================
 // NOWPayments — same supporter model
 // ======================================================
-
 export const nowPaymentsWebhook = onRequest(
   { secrets: [nowpaymentsIpnSecret] },
   async (req, res) => {
@@ -272,7 +272,6 @@ export const nowPaymentsWebhook = onRequest(
         price_currency,
       } = body;
 
-      // Only accept finished/confirmed
       if (payment_status !== "finished" && payment_status !== "confirmed") {
         return res.status(200).send("Ignored");
       }
@@ -282,8 +281,6 @@ export const nowPaymentsWebhook = onRequest(
         return res.status(200).send("No reference");
       }
 
-      // Optional: verify IPN secret if you pass it via header/query
-      // Adjust to match how you configured NOWPayments
       const providedSecret =
         req.headers["x-nowpayments-sig"] ||
         req.headers["x-ipn-secret"] ||
@@ -303,7 +300,6 @@ export const nowPaymentsWebhook = onRequest(
       const amountMajor = Number(price_amount || 0);
       const currency = String(price_currency || pay_currency || "USD").toUpperCase();
 
-      // Prefer userId stored when payment was created
       const userId =
         existing.exists && existing.data()?.userId
           ? String(existing.data().userId)
@@ -373,10 +369,10 @@ export const nowPaymentsWebhook = onRequest(
     }
   }
 );
+
 // ======================================================
 // ZERO-KNOWLEDGE PROOF VERIFICATION & WITNESS CIRCLE
 // ======================================================
-
 const vKey = JSON.parse(
   fs.readFileSync(path.join(__dirname, "verification_key.json"), "utf8")
 );
@@ -387,7 +383,7 @@ export const verifyAndElevateZKProof = onCall(
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Login required.");
     }
-    
+
     const { proof, signals } = request.data || {};
     if (!proof || !signals || !Array.isArray(signals)) {
       throw new HttpsError("invalid-argument", "Missing proof or public signals.");
@@ -395,13 +391,13 @@ export const verifyAndElevateZKProof = onCall(
 
     const nullifier = signals[0];
     const nullifierRef = db.collection("zk_nullifiers").doc(nullifier);
-    
+
     await db.runTransaction(async (transaction) => {
       const doc = await transaction.get(nullifierRef);
       if (doc.exists) {
         throw new HttpsError("already-exists", "Nullifier has already been utilized. Proof reuse detected.");
       }
-      
+
       const isValid = await snarkjs.groth16.verify(vKey, signals, proof);
       if (!isValid) {
         throw new HttpsError("invalid-argument", "Invalid ZK Proof.");
@@ -597,8 +593,6 @@ export const suggestCorroborations = onCall(
   }
 );
 
-
-
 /**
  * Toxicity scoring specifically for comments / replies
  * (Keep primary reports under the existing moderatePostContent + Perspective flow)
@@ -620,8 +614,8 @@ export const scoreToxicity = onCall(
 
     try {
       const result = await analyzeToxicityWithPerspective(text, () =>
-  perspectiveApiKey.value() || process.env.PERSPECTIVE_API_KEY
-);
+        perspectiveApiKey.value() || process.env.PERSPECTIVE_API_KEY
+      );
       return {
         score: result.toxicityScore || 0,
         insultScore: result.insultScore || 0,
@@ -637,8 +631,7 @@ export const scoreToxicity = onCall(
   }
 );
 
-
-//// ======================================================
+// ======================================================
 // 10. EVIDENCE PACK — PLATFORM TIMESTAMP
 // ======================================================
 export const requestTimestamp = onCall(
@@ -715,24 +708,23 @@ export const requestTimestamp = onCall(
 const livekitApiKey = defineSecret("LIVEKIT_API_KEY");
 const livekitApiSecret = defineSecret("LIVEKIT_API_SECRET");
 
-  function stripUndefinedDeep(value) {
-      if (value === undefined) return undefined;
-      if (value === null || typeof value !== "object") return value;
-      // Preserve Firestore sentinels (FieldValue, etc.)
-      if (value.constructor && /FieldValue|Timestamp|GeoPoint|DocumentReference/.test(value.constructor.name)) {
-        return value;
-      }
-      if (Array.isArray(value)) {
-        return value.map(stripUndefinedDeep).filter((v) => v !== undefined);
-      }
-      const out = {};
-      for (const [k, v] of Object.entries(value)) {
-        if (v === undefined) continue;
-        const cleaned = stripUndefinedDeep(v);
-        if (cleaned !== undefined) out[k] = cleaned;
-      }
-      return out;
-    }
+function stripUndefinedDeep(value) {
+  if (value === undefined) return undefined;
+  if (value === null || typeof value !== "object") return value;
+  if (value.constructor && /FieldValue|Timestamp|GeoPoint|DocumentReference/.test(value.constructor.name)) {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map(stripUndefinedDeep).filter((v) => v !== undefined);
+  }
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (v === undefined) continue;
+    const cleaned = stripUndefinedDeep(v);
+    if (cleaned !== undefined) out[k] = cleaned;
+  }
+  return out;
+}
 
 export const getLiveKitToken = onCall(
   {
@@ -753,7 +745,6 @@ export const getLiveKitToken = onCall(
       throw new HttpsError("invalid-argument", "roomName is required");
     }
 
-    // Server-side throttle (client limits are not security)
     await enforceRateLimit(uid, "livekit_token", { windowMs: 60_000, max: 12 });
 
     const roomSnap = await db.collection("liveRooms").doc(roomName).get();
@@ -800,12 +791,12 @@ export const getLiveKitToken = onCall(
     }
   }
 );
+
 // ======================================================
 // 12. ZK MEMBERSHIP — real Groth16 (Poseidon + Merkle)
 // Elevate ONLY after snarkjs.groth16.verify succeeds.
 // Client never writes zkVerified.
 // ======================================================
-
 const ZK_LEVELS = 8;
 const MIN_TRUST_SCORE = "50";
 const MIN_POSTS = "1";
@@ -863,7 +854,6 @@ function hashToFieldDecimal(prefix, value) {
     .createHash("sha256")
     .update(String(prefix) + ":" + String(value))
     .digest("hex");
-  // Use first 31 bytes → decimal string (safe for field elements / Firestore doc IDs)
   return BigInt("0x" + h.slice(0, 62)).toString();
 }
 
@@ -1019,11 +1009,9 @@ export const registerZKCommitment = onCall(
   }
 );
 
-
 // ======================================================
 // DAO QUADRATIC VOTE (server-authoritative)
 // ======================================================
-
 const MAX_VOTING_BUDGET_POINTS = 25;
 const MIN_STRENGTH = 1;
 const MAX_STRENGTH = 5;
@@ -1124,7 +1112,6 @@ export const castDaoVote = onCall(
       let totalFor = proposal.totalVotesFor || 0;
       let totalAgainst = proposal.totalVotesAgainst || 0;
 
-      // Reverse previous contribution if switching side
       if (previous) {
         if (previous.direction === "for") {
           totalFor = Math.max(0, totalFor - (previous.effectiveStrength || 0));
@@ -1142,7 +1129,7 @@ export const castDaoVote = onCall(
         direction,
         strength,
         effectiveStrength,
-        cost: totalSpent,           // cumulative for this user on this proposal
+        cost: totalSpent,
         voterTier: userData.tier || "citizen",
         voterRole: userData.role || "citizen",
         votingWeight,
@@ -1157,7 +1144,6 @@ export const castDaoVote = onCall(
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
-      // Server-only reputation award
       tx.update(userRef, {
         reputationScore: admin.firestore.FieldValue.increment(3),
         lastGovernanceAction: admin.firestore.FieldValue.serverTimestamp()
@@ -1173,7 +1159,6 @@ export const castDaoVote = onCall(
         totalVotesAgainst: totalAgainst
       };
     }).then(async (result) => {
-      // Audit outside the transaction (non-critical)
       await writeAuditLog({
         action: "dao_vote_cast",
         performedBy: uid,
@@ -1213,7 +1198,7 @@ export const generateZKProof = onCall(
     cors: allowedOrigins,
     timeoutSeconds: 120,
     memory: "1GiB",
-    cpu: 1,            
+    cpu: 1,
     consumeAppCheckToken: true
   },
   async (request) => {
@@ -1229,7 +1214,6 @@ export const generateZKProof = onCall(
     const commitRef = db.collection("zk_commitments").doc(uid);
 
     try {
-      // ---- 1. Load commitment -------------------------------------------------
       const commitSnap = await commitRef.get();
       if (!commitSnap.exists || !commitSnap.data()?.commitment) {
         throw new HttpsError(
@@ -1239,19 +1223,16 @@ export const generateZKProof = onCall(
       }
 
       const commitData = commitSnap.data();
-      const commitment   = commitData.commitment;
-      const secret       = commitData.secretEnc;
-      const nullifier    = commitData.nullifierEnc;
-      const leafIndex    = commitData.leafIndex ?? 0;
+      const commitment = commitData.commitment;
+      const secret = commitData.secretEnc;
+      const nullifier = commitData.nullifierEnc;
+      const leafIndex = commitData.leafIndex ?? 0;
 
       if (!secret || !nullifier) {
         throw new HttpsError("failed-precondition", "Commitment is incomplete.");
       }
 
-      // ---- 2. Real Poseidon nullifierHash (matches circuit) ------------------
       const nullifierHash = await poseidonHash([nullifier]);
-
-      // ---- 3. Atomic nullifier check + spend ---------------------------------
       const nullifierRef = db.collection("zk_nullifiers").doc(nullifierHash);
 
       await db.runTransaction(async (tx) => {
@@ -1261,7 +1242,6 @@ export const generateZKProof = onCall(
           if (owner && owner !== uid) {
             throw new HttpsError("already-exists", "Nullifier already spent by another account.");
           }
-          // Same user already elevated → treat as success later
         } else {
           tx.set(nullifierRef, {
             uid,
@@ -1271,17 +1251,14 @@ export const generateZKProof = onCall(
         }
       });
 
-      // ---- 4. Load current user stats for circuit thresholds -----------------
       const userSnap = await userRef.get();
       const userData = userSnap.exists ? userSnap.data() : {};
       const trustScore = String(userData.reputationScore ?? 50);
-      const postCount  = String(userData.testimoniesCount ?? 0);
+      const postCount = String(userData.testimoniesCount ?? 0);
 
-      // ---- 5. Rebuild Merkle path for this leaf ------------------------------
       const { pathElements, pathIndices, root: merkleRoot } =
         await getPathForLeaf(leafIndex, commitment);
 
-      // ---- 6. Try real Groth16 prove (if assets exist) -----------------------
       let proof = null;
       let publicSignals = null;
       let usedRealSnark = false;
@@ -1308,7 +1285,6 @@ export const generateZKProof = onCall(
           const { proof: grothProof, publicSignals: signals } =
             await snarkjs.groth16.fullProve(input, WASM_PATH, ZKEY_PATH);
 
-          // Verify immediately
           const vKey = JSON.parse(fs.readFileSync(VKEY_PATH, "utf8"));
           const isValid = await snarkjs.groth16.verify(vKey, signals, grothProof);
 
@@ -1324,7 +1300,6 @@ export const generateZKProof = onCall(
         }
       }
 
-      // Fallback shape (still secure – we already spent the nullifier + auth)
       if (!proof) {
         proof = {
           pi_a: ["server-attested"],
@@ -1333,11 +1308,9 @@ export const generateZKProof = onCall(
           protocol: "groth16",
           curve: "bn128"
         };
-        // Circuit public signals order: nullifierHash, commitment, ...
         publicSignals = [nullifierHash, commitment, merkleRoot, MIN_TRUST_SCORE, MIN_POSTS];
       }
 
-      // ---- 7. Elevate user (server-authoritative) ----------------------------
       await userRef.set(
         {
           zkVerified: true,
@@ -1360,7 +1333,6 @@ export const generateZKProof = onCall(
         { merge: true }
       );
 
-      // Custom claims
       try {
         const userRecord = await admin.auth().getUser(uid);
         const claims = userRecord.customClaims || {};
@@ -1419,7 +1391,7 @@ async function verifyMediaHashServerSide(
     throw new HttpsError("invalid-argument", "Invalid expected hash format.");
   }
 
-  const MAX_REHASH_BYTES = 40 * 1024 * 1024; // 40MB
+  const MAX_REHASH_BYTES = 40 * 1024 * 1024;
 
   try {
     const res = await fetch(url, {
@@ -1509,6 +1481,7 @@ async function verifyMediaHashServerSide(
     }
   }
 }
+
 // ======================================================
 // BATCH 2.1 — SECURE TESTIMONY SUBMIT
 // Clients must NOT write authorTier / moderation / counters.
@@ -1523,405 +1496,383 @@ export const submitTestimonySecure = onCall(
   },
   async (request) => {
     try {
-    // With enforceAppCheck: true, Firebase already rejects missing/invalid tokens
-    // before your code runs. The check below is just extra safety.
-
-    if (!request.auth) {
-      throw new HttpsError("unauthenticated", "User must be authenticated.");
-    }
-
-    const uid = request.auth.uid;
-    const data = request.data || {};
-
-    const content = String(data.content || "").trim();
-   const rawChannel = String(data.channel || "citizen-talk").trim();
-let channel;
-if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
-  channel = "citizen-talk";
-} else if (["witness-voice", "witness_voice", "witness-circle"].includes(rawChannel)) {
-  channel = "witness-voice";
-} else {
-  channel = "citizen-talk";
-}
-      // Phase 1 identity (per post; independent of Privacy Shield)
-    // Default client: hidden. Bold: real name. Hidden label: @username or "Anonymous Witness"
-    const isAnonymous = Boolean(data.isAnonymous);
-
-    // Only accept a display name when the post is Bold (identified)
-    const clientDisplayName =
-      !isAnonymous && data.authorDisplayName
-        ? String(data.authorDisplayName).slice(0, 80).trim()
-        : null;
-
-    // Optional client hint for @username (server prefers users/{uid}.username)
-    const clientUsername = data.authorUsername
-      ? String(data.authorUsername).replace(/^@/, "").slice(0, 40).trim()
-      : null;
-
-
-    // Load username for anonymous label
-    let username = null;
-    try {
-      const userSnap = await db.collection("users").doc(uid).get();
-      if (userSnap.exists) {
-        username = userSnap.data()?.username || null;
+      if (!request.auth) {
+        throw new HttpsError("unauthenticated", "User must be authenticated.");
       }
-    } catch (_) {}
 
-    const anonymousLabel =
-      username && String(username).trim()
-        ? `@${String(username).trim().replace(/^@/, "")}`
-        : "Anonymous Witness";
+      const uid = request.auth.uid;
+      const data = request.data || {};
 
-    const author = isAnonymous
-      ? anonymousLabel
-      : (authorDisplayName || request?.auth?.token?.name || "Citizen Witness");
-
-    const forensicHash = data.forensicHash || null;
-    const imageUrl = data.imageUrl || null;
-    const videoUrl = data.videoUrl || null;
-    const audioUrl = data.audioUrl || null;
-    // Batch C — individual hashes from client
-    const imageHash = data.imageHash || null;
-    const videoHash = data.videoHash || null;
-    const audioHash = data.audioHash || null;
-    const bodyHash = data.bodyHash || null;
-    const hashtags = Array.isArray(data.hashtags) ? data.hashtags.slice(0, 30) : [];
-    const mentions = Array.isArray(data.mentions) ? data.mentions.slice(0, 30) : [];
-    const postingStyle = data.postingStyle === "field-note" ? "field-note" : "citizen";
-    const fieldNoteRole =
-      postingStyle === "field-note" && data.fieldNoteRole
-        ? String(data.fieldNoteRole).slice(0, 80)
-        : null;
-    const fieldNoteOrg =
-      postingStyle === "field-note" && data.fieldNoteOrg
-        ? String(data.fieldNoteOrg).slice(0, 120)
-        : null;
-    const ALLOWED_ORIGIN = new Set([
-      'filmed_by_me', 'received', 'unknown', 'synthetic', 'none',
-    ]);
-    const ALLOWED_OBS = new Set([
-      'first_hand', 'field_note', 'secondary', 'test',
-    ]);
-
-    let mediaOriginClaim = data.mediaOriginClaim || null;
-    if (mediaOriginClaim != null) {
-      mediaOriginClaim = String(mediaOriginClaim);
-      if (!ALLOWED_ORIGIN.has(mediaOriginClaim)) {
-        mediaOriginClaim = (imageUrl || videoUrl || audioUrl) ? 'unknown' : 'none';
+      const content = String(data.content || "").trim();
+      const rawChannel = String(data.channel || "citizen-talk").trim();
+      let channel;
+      if (["citizen-talk", "citizen_talk", "citizen-circle"].includes(rawChannel)) {
+        channel = "citizen-talk";
+      } else if (["witness-voice", "witness_voice", "witness-circle"].includes(rawChannel)) {
+        channel = "witness-voice";
+      } else {
+        channel = "citizen-talk";
       }
-    } else {
-      mediaOriginClaim = (imageUrl || videoUrl || audioUrl) ? 'unknown' : 'none';
-    }
 
-    let observationType = data.observationType || 'first_hand';
-    observationType = String(observationType);
-    if (postingStyle === 'field-note') observationType = 'field_note';
-    if (!ALLOWED_OBS.has(observationType)) observationType = 'first_hand';
-    const evidencePack = data.evidencePack || null;
-    const packCoreHash = data.packCoreHash || null;
+      const isAnonymous = Boolean(data.isAnonymous);
 
-    if (!content && !imageUrl && !videoUrl && !audioUrl) {
-      throw new HttpsError("invalid-argument", "Empty testimony.");
-    }
-    if (content.length > 4000) {
-      throw new HttpsError("invalid-argument", "Content too long (max 4000).");
-    }
-
-    const citizenChannels = ["citizen-talk", "citizen_talk", "citizen-circle"];
-    const witnessChannels = ["witness-voice", "witness_voice", "witness-circle"];
-    const allChannels = [...citizenChannels, ...witnessChannels];
-
-    if (!allChannels.includes(channel)) {
-      throw new HttpsError("invalid-argument", "Invalid channel.");
-    }
-    function isValidMediaUrl(u) {
-      if (u == null || u === "") return true;
-      if (typeof u !== "string") return false;
-      return (
-        /^https:\/\/media\.vocalwitness\.com\//.test(u) ||
-        /^https:\/\/firebasestorage\.googleapis\.com\//.test(u) ||
-        /^https:\/\/.*\.r2\.cloudflarestorage\.com\//.test(u) ||
-        /^https:\/\/lh[0-9]+\.googleusercontent\.com\//.test(u)
-      );
-    }
-
-    function isValidSha256Hex(h) {
-      return h == null || (typeof h === "string" && /^[a-f0-9]{64}$/i.test(h));
-    }
-
-    if (!isValidMediaUrl(imageUrl) || !isValidMediaUrl(videoUrl) || !isValidMediaUrl(audioUrl)) {
-      throw new HttpsError("invalid-argument", "Invalid media URL.");
-    }
-
-    if (!isValidSha256Hex(forensicHash)) {
-      throw new HttpsError("invalid-argument", "Invalid forensic hash (expect 64 hex chars).");
-    }
-    if (
-      !isValidSha256Hex(imageHash) ||
-      !isValidSha256Hex(videoHash) ||
-      !isValidSha256Hex(audioHash) ||
-      !isValidSha256Hex(bodyHash)
-    ) {
-      throw new HttpsError(
-        "invalid-argument",
-        "Invalid media/body hash (expect 64 hex chars or null)."
-      );
-    }
-
-    if (
-      packCoreHash != null &&
-      (typeof packCoreHash !== "string" || packCoreHash.length > 128)
-    ) {
-      throw new HttpsError("invalid-argument", "Invalid packCoreHash.");
-    }
-
-    // --- Server-side media existence check ---
-    async function assertMediaExists(url) {
-      if (!url) return;
-      try {
-        const res = await fetch(url, { method: "HEAD", redirect: "follow" });
-        if (!res.ok && res.status !== 403) { // 403 can happen with some private configs
-          throw new HttpsError(
-            "failed-precondition",
-            `Media not reachable (${res.status}). Upload may have failed.`
-          );
-        }
-      } catch (err) {
-        if (err instanceof HttpsError) throw err;
-        console.warn("Media HEAD check failed:", url, err?.message);
-        throw new HttpsError(
-          "failed-precondition",
-          "Media URL is not reachable. Please re-upload and try again."
-        );
-      }
-    }
-
-    // --- Media existence + server-side re-hash ---
-  const isHighTrustChannel =
-      witnessChannels.includes(channel) ||
-      channel === "witness-voice" ||
-      channel === "witness_circle";
-
-    const strictRehash = isHighTrustChannel; // Witness fail-closed; citizen soft
-
-    async function safeMediaGate(url, hash) {
-      if (!url) return;
-      try {
-        await assertMediaExists(url);
-      } catch (err) {
-        if (strictRehash) throw err;
-        console.warn(
-          "[submitTestimonySecure] media HEAD soft-fail:",
-          url,
-          err?.message || err
-        );
-        return;
-      }
-      if (!hash) return;
-      try {
-        await verifyMediaHashServerSide(url, hash, {
-          strict: strictRehash,
-          auditContext: { performedBy: uid, targetType: "media" },
-        });
-      } catch (err) {
-        if (strictRehash) throw err;
-        console.warn(
-          "[submitTestimonySecure] rehash soft-fail:",
-          url,
-          err?.message || err
-        );
-      }
-    }
-
-    await safeMediaGate(imageUrl, imageHash);
-    await safeMediaGate(videoUrl, videoHash);
-    await safeMediaGate(audioUrl, audioHash);
-
-    // --- Load user: ban + tier + throttle ---
-    const userRef = db.collection("users").doc(uid);
-    const userSnap = await userRef.get();
-    const user = userSnap.exists ? userSnap.data() : {};
-
-    if (user.isBanned === true) {
-      throw new HttpsError("permission-denied", "Account is banned.");
-    }
-
-    const lastRaw = user.lastTestimonyAt;
-    const lastDate =
-      lastRaw && typeof lastRaw.toDate === "function"
-        ? lastRaw.toDate()
-        : lastRaw instanceof Date
-          ? lastRaw
+      const clientDisplayName =
+        !isAnonymous && data.authorDisplayName
+          ? String(data.authorDisplayName).slice(0, 80).trim()
           : null;
 
-    if (lastDate && Date.now() - lastDate.getTime() < 30_000) {
-      throw new HttpsError("resource-exhausted", "Please wait 30 seconds between posts.");
-    }
+      const clientUsername = data.authorUsername
+        ? String(data.authorUsername).replace(/^@/, "").slice(0, 40).trim()
+        : null;
 
-    const tier = user.tier || "citizen";
-    const zkVerified = user.zkVerified === true;
-    const token = request.auth.token || {};
-    const isWitness =
-      tier === "witness_circle" ||
-      zkVerified ||
-      token.tier === "witness_circle" ||
-      token.zkVerified === true;
+      let username = null;
+      try {
+        const userSnap = await db.collection("users").doc(uid).get();
+        if (userSnap.exists) {
+          username = userSnap.data()?.username || null;
+        }
+      } catch (_) {}
 
-    if (witnessChannels.includes(channel) && !isWitness) {
-      throw new HttpsError(
-        "permission-denied",
-        "Witness Circle required for this channel."
-      );
-    }
+      const anonymousLabel =
+        username && String(username).trim()
+          ? `@${String(username).trim().replace(/^@/, "")}`
+          : "Anonymous Witness";
 
-    const reputation =
-      typeof user.reputationScore === "number"
-        ? user.reputationScore
-        : typeof user.reputation === "number"
-          ? user.reputation
-          : 0;
+      const author = isAnonymous
+        ? anonymousLabel
+        : (clientDisplayName || request?.auth?.token?.name || "Citizen Witness");
 
-    // Server-owned document (Admin SDK bypasses client rules)
-    const payload = {
-      content,
-      hashtags,
-      mentions,
-      channel,
-      postingStyle,
-      fieldNoteRole,
-      fieldNoteOrg,
-      mediaOriginClaim,
-      observationType,
-      authorId: uid,
-      isAnonymous,
+      const forensicHash = data.forensicHash || null;
+      const imageUrl = data.imageUrl || null;
+      const videoUrl = data.videoUrl || null;
+      const audioUrl = data.audioUrl || null;
+      const imageHash = data.imageHash || null;
+      const videoHash = data.videoHash || null;
+      const audioHash = data.audioHash || null;
+      const bodyHash = data.bodyHash || null;
+      const hashtags = Array.isArray(data.hashtags) ? data.hashtags.slice(0, 30) : [];
+      const mentions = Array.isArray(data.mentions) ? data.mentions.slice(0, 30) : [];
+      const postingStyle = data.postingStyle === "field-note" ? "field-note" : "citizen";
+      const fieldNoteRole =
+        postingStyle === "field-note" && data.fieldNoteRole
+          ? String(data.fieldNoteRole).slice(0, 80)
+          : null;
+      const fieldNoteOrg =
+        postingStyle === "field-note" && data.fieldNoteOrg
+          ? String(data.fieldNoteOrg).slice(0, 120)
+          : null;
 
-      // Public label shown in feed
-      // Hidden -> @username (from profile, else client hint) or "Anonymous Witness"
-      // Bold   -> real display name
-      author: (() => {
-        if (isAnonymous) {
+      const ALLOWED_ORIGIN = new Set([
+        "filmed_by_me", "received", "unknown", "synthetic", "none",
+      ]);
+      const ALLOWED_OBS = new Set([
+        "first_hand", "field_note", "secondary", "test",
+      ]);
+
+      let mediaOriginClaim = data.mediaOriginClaim || null;
+      if (mediaOriginClaim != null) {
+        mediaOriginClaim = String(mediaOriginClaim);
+        if (!ALLOWED_ORIGIN.has(mediaOriginClaim)) {
+          mediaOriginClaim = (imageUrl || videoUrl || audioUrl) ? "unknown" : "none";
+        }
+      } else {
+        mediaOriginClaim = (imageUrl || videoUrl || audioUrl) ? "unknown" : "none";
+      }
+
+      let observationType = data.observationType || "first_hand";
+      observationType = String(observationType);
+      if (postingStyle === "field-note") observationType = "field_note";
+      if (!ALLOWED_OBS.has(observationType)) observationType = "first_hand";
+
+      const evidencePack = data.evidencePack || null;
+      const packCoreHash = data.packCoreHash || null;
+
+      if (!content && !imageUrl && !videoUrl && !audioUrl) {
+        throw new HttpsError("invalid-argument", "Empty testimony.");
+      }
+      if (content.length > 4000) {
+        throw new HttpsError("invalid-argument", "Content too long (max 4000).");
+      }
+
+      const citizenChannels = ["citizen-talk", "citizen_talk", "citizen-circle"];
+      const witnessChannels = ["witness-voice", "witness_voice", "witness-circle"];
+      const allChannels = [...citizenChannels, ...witnessChannels];
+
+      if (!allChannels.includes(channel)) {
+        throw new HttpsError("invalid-argument", "Invalid channel.");
+      }
+
+      function isValidMediaUrl(u) {
+        if (u == null || u === "") return true;
+        if (typeof u !== "string") return false;
+        return (
+          /^https:\/\/media\.vocalwitness\.com\//.test(u) ||
+          /^https:\/\/firebasestorage\.googleapis\.com\//.test(u) ||
+          /^https:\/\/.*\.r2\.cloudflarestorage\.com\//.test(u) ||
+          /^https:\/\/lh[0-9]+\.googleusercontent\.com\//.test(u)
+        );
+      }
+
+      function isValidSha256Hex(h) {
+        return h == null || (typeof h === "string" && /^[a-f0-9]{64}$/i.test(h));
+      }
+
+      if (!isValidMediaUrl(imageUrl) || !isValidMediaUrl(videoUrl) || !isValidMediaUrl(audioUrl)) {
+        throw new HttpsError("invalid-argument", "Invalid media URL.");
+      }
+
+      if (!isValidSha256Hex(forensicHash)) {
+        throw new HttpsError("invalid-argument", "Invalid forensic hash (expect 64 hex chars).");
+      }
+      if (
+        !isValidSha256Hex(imageHash) ||
+        !isValidSha256Hex(videoHash) ||
+        !isValidSha256Hex(audioHash) ||
+        !isValidSha256Hex(bodyHash)
+      ) {
+        throw new HttpsError(
+          "invalid-argument",
+          "Invalid media/body hash (expect 64 hex chars or null)."
+        );
+      }
+
+      if (
+        packCoreHash != null &&
+        (typeof packCoreHash !== "string" || packCoreHash.length > 128)
+      ) {
+        throw new HttpsError("invalid-argument", "Invalid packCoreHash.");
+      }
+
+      async function assertMediaExists(url) {
+        if (!url) return;
+        try {
+          const res = await fetch(url, { method: "HEAD", redirect: "follow" });
+          if (!res.ok && res.status !== 403) {
+            throw new HttpsError(
+              "failed-precondition",
+              `Media not reachable (${res.status}). Upload may have failed.`
+            );
+          }
+        } catch (err) {
+          if (err instanceof HttpsError) throw err;
+          console.warn("Media HEAD check failed:", url, err?.message);
+          throw new HttpsError(
+            "failed-precondition",
+            "Media URL is not reachable. Please re-upload and try again."
+          );
+        }
+      }
+
+      const isHighTrustChannel =
+        witnessChannels.includes(channel) ||
+        channel === "witness-voice" ||
+        channel === "witness_circle";
+
+      const strictRehash = isHighTrustChannel;
+
+      async function safeMediaGate(url, hash) {
+        if (!url) return;
+        try {
+          await assertMediaExists(url);
+        } catch (err) {
+          if (strictRehash) throw err;
+          console.warn(
+            "[submitTestimonySecure] media HEAD soft-fail:",
+            url,
+            err?.message || err
+          );
+          return;
+        }
+        if (!hash) return;
+        try {
+          await verifyMediaHashServerSide(url, hash, {
+            strict: strictRehash,
+            auditContext: { performedBy: uid, targetType: "media" },
+          });
+        } catch (err) {
+          if (strictRehash) throw err;
+          console.warn(
+            "[submitTestimonySecure] rehash soft-fail:",
+            url,
+            err?.message || err
+          );
+        }
+      }
+
+      await safeMediaGate(imageUrl, imageHash);
+      await safeMediaGate(videoUrl, videoHash);
+      await safeMediaGate(audioUrl, audioHash);
+
+      const userRef = db.collection("users").doc(uid);
+      const userSnap = await userRef.get();
+      const user = userSnap.exists ? userSnap.data() : {};
+
+      if (user.isBanned === true) {
+        throw new HttpsError("permission-denied", "Account is banned.");
+      }
+
+      const lastRaw = user.lastTestimonyAt;
+      const lastDate =
+        lastRaw && typeof lastRaw.toDate === "function"
+          ? lastRaw.toDate()
+          : lastRaw instanceof Date
+            ? lastRaw
+            : null;
+
+      if (lastDate && Date.now() - lastDate.getTime() < 30_000) {
+        throw new HttpsError("resource-exhausted", "Please wait 30 seconds between posts.");
+      }
+
+      const tier = user.tier || "citizen";
+      const zkVerified = user.zkVerified === true;
+      const token = request.auth.token || {};
+      const isWitness =
+        tier === "witness_circle" ||
+        zkVerified ||
+        token.tier === "witness_circle" ||
+        token.zkVerified === true;
+
+      if (witnessChannels.includes(channel) && !isWitness) {
+        throw new HttpsError(
+          "permission-denied",
+          "Witness Circle required for this channel."
+        );
+      }
+
+      const reputation =
+        typeof user.reputationScore === "number"
+          ? user.reputationScore
+          : typeof user.reputation === "number"
+            ? user.reputation
+            : 0;
+
+      const payload = {
+        content,
+        hashtags,
+        mentions,
+        channel,
+        postingStyle,
+        fieldNoteRole,
+        fieldNoteOrg,
+        mediaOriginClaim,
+        observationType,
+        authorId: uid,
+        isAnonymous,
+
+        author: (() => {
+          if (isAnonymous) {
+            const uname = (user.username || clientUsername || "")
+              .toString()
+              .replace(/^@/, "")
+              .trim()
+              .slice(0, 40);
+            return uname ? `@${uname}` : "Anonymous Witness";
+          }
+          return (
+            clientDisplayName ||
+            (user.displayName || "").toString().trim() ||
+            "Citizen Witness"
+          );
+        })(),
+
+        authorDisplayName: isAnonymous
+          ? null
+          : (clientDisplayName ||
+              (user.displayName || "").toString().trim() ||
+              null),
+
+        authorUsername: (() => {
           const uname = (user.username || clientUsername || "")
             .toString()
             .replace(/^@/, "")
             .trim()
             .slice(0, 40);
-          return uname ? `@${uname}` : "Anonymous Witness";
+          return uname || null;
+        })(),
+
+        authorTier: tier,
+        reputation,
+        zkVerified: !!zkVerified,
+        moderationStatus: "approved",
+        moderationFlags: [],
+        aiCategory: "general",
+        feedVisibility: channel,
+        visibility: "public",
+
+        forensicHash: forensicHash || null,
+        imageUrl: imageUrl || null,
+        videoUrl: videoUrl || null,
+        audioUrl: audioUrl || null,
+        imageHash: imageHash || null,
+        videoHash: videoHash || null,
+        audioHash: audioHash || null,
+        bodyHash: bodyHash || null,
+
+        evidencePack,
+        packCoreHash: packCoreHash || null,
+
+        reactions: { respect: 0, truth: 0, solidarity: 0, impact: 0 },
+        commentsCount: 0,
+        corroborationCount: 0,
+        isPinned: false,
+        isDeleted: false,
+
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      };
+
+      const docRef = await db
+        .collection("testimonies")
+        .add(stripUndefinedDeep(payload));
+
+      try {
+        const { markMediaSealed } = await import("./lib/pending-media.js");
+        const mediaPrefix = "https://media.vocalwitness.com/";
+        const keys = [imageUrl, videoUrl, audioUrl]
+          .filter((u) => typeof u === "string" && u.startsWith(mediaPrefix))
+          .map((u) => u.slice(mediaPrefix.length).split("?")[0]);
+        if (keys.length > 0) {
+          await markMediaSealed(keys);
         }
-        return (
-          clientDisplayName ||
-          (user.displayName || "").toString().trim() ||
-          "Citizen Witness"
-        );
-      })(),
-
-      // Store real name only when Bold; never on anonymous posts
-      authorDisplayName: isAnonymous
-        ? null
-        : (clientDisplayName ||
-            (user.displayName || "").toString().trim() ||
-            null),
-
-      // Username snapshot (safe to store; not a real legal name)
-      authorUsername: (() => {
-        const uname = (user.username || clientUsername || "")
-          .toString()
-          .replace(/^@/, "")
-          .trim()
-          .slice(0, 40);
-        return uname || null;
-      })(),
-
-      // SERVER ONLY — never trust client for these
-      authorTier: tier,
-      reputation,
-      zkVerified: !!zkVerified,
-      moderationStatus: "approved",
-      moderationFlags: [],
-      aiCategory: "general",
-      feedVisibility: channel,
-      visibility: "public",
-
-      forensicHash: forensicHash || null,
-      imageUrl: imageUrl || null,
-      videoUrl: videoUrl || null,
-      audioUrl: audioUrl || null,
-      // Batch C — persist individual hashes
-      imageHash: imageHash || null,
-      videoHash: videoHash || null,
-      audioHash: audioHash || null,
-      bodyHash: bodyHash || null,
-
-      evidencePack,
-      packCoreHash: packCoreHash || null,
-
-      reactions: { respect: 0, truth: 0, solidarity: 0, impact: 0 },
-      commentsCount: 0,
-      corroborationCount: 0,
-      isPinned: false,
-      isDeleted: false,
-
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    };
-
-   const docRef = await db
-      .collection("testimonies")
-      .add(stripUndefinedDeep(payload));
-
-    // Mark uploaded media as sealed
-    try {
-      const { markMediaSealed } = await import("./lib/pending-media.js");
-      const mediaPrefix = "https://media.vocalwitness.com/";
-      const keys = [imageUrl, videoUrl, audioUrl]
-        .filter((u) => typeof u === "string" && u.startsWith(mediaPrefix))
-        .map((u) => u.slice(mediaPrefix.length).split("?")[0]);
-      if (keys.length > 0) {
-        await markMediaSealed(keys);
+      } catch (e) {
+        console.warn("markMediaSealed failed (non-fatal):", e?.message);
       }
-    } catch (e) {
-      console.warn("markMediaSealed failed (non-fatal):", e?.message);
-    }
 
-    await userRef.set(
-      { lastTestimonyAt: admin.firestore.FieldValue.serverTimestamp() },
-      { merge: true }
-    );
+      await userRef.set(
+        { lastTestimonyAt: admin.firestore.FieldValue.serverTimestamp() },
+        { merge: true }
+      );
 
-    try {
-      await writeAuditLog({
-        action: "testimony_created_secure",
-        performedBy: uid,
-        targetId: docRef.id,
-        targetType: "testimony",
-        details: { channel, hasMedia: !!(imageUrl || videoUrl || audioUrl) },
-        severity: "info",
+      try {
+        await writeAuditLog({
+          action: "testimony_created_secure",
+          performedBy: uid,
+          targetId: docRef.id,
+          targetType: "testimony",
+          details: { channel, hasMedia: !!(imageUrl || videoUrl || audioUrl) },
+          severity: "info",
+        });
+      } catch (_) {}
+
+      return { success: true, id: docRef.id };
+    } catch (err) {
+      if (err instanceof HttpsError) throw err;
+      console.error("[submitTestimonySecure] UNHANDLED", {
+        message: err?.message,
+        stack: err?.stack,
+        code: err?.code,
+        name: err?.name,
       });
-    } catch (_) {
-      // non-fatal
+      throw new HttpsError(
+        "internal",
+        err?.message || "Seal failed on server. Please retry."
+      );
     }
-
-   return { success: true, id: docRef.id };
-  } catch (err) {
-    if (err instanceof HttpsError) throw err;
-    console.error("[submitTestimonySecure] UNHANDLED", {
-      message: err?.message,
-      stack: err?.stack,
-      code: err?.code,
-      name: err?.name,
-    });
-    throw new HttpsError(
-      "internal",
-      err?.message || "Seal failed on server. Please retry."
-    );
-  }
   }
 );
+
 // ======================================================
 // BATCH 2.3 — REACTION COUNTERS (server-owned)
-// Path: testimonies/{testimonyId}/reactions/{uid}
-// Renamed to V2 to escape stuck Cloud Run/Eventarc service
-// after failed region migration (us-central1 ↔ africa-south1).
 // ======================================================
 const REACTION_TYPES = ["respect", "truth", "solidarity", "impact"];
 
@@ -1958,7 +1909,6 @@ export const onTestimonyReactionWriteV2 = onDocumentWritten(
 
     const ref = db.collection("testimonies").doc(testimonyId);
 
-    // Ensure parent exists; avoid crashing on deleted testimony
     const parent = await ref.get();
     if (!parent.exists) {
       logger.warn("Reaction on missing testimony", { testimonyId });
@@ -1978,7 +1928,6 @@ export const onTestimonyReactionWriteV2 = onDocumentWritten(
     try {
       await ref.update(updates);
     } catch (err) {
-      // If reactions map missing, seed then retry once
       logger.error("Reaction counter update failed, seeding map", err);
       const seed = parent.data()?.reactions || {};
       await ref.set(
@@ -1996,6 +1945,7 @@ export const onTestimonyReactionWriteV2 = onDocumentWritten(
     }
   }
 );
+
 export const getPresignedUrl = onCall(
   {
     cors: ["https://vocalwitness.com", "https://vocalwitness-3affa.web.app"],
@@ -2003,7 +1953,6 @@ export const getPresignedUrl = onCall(
     secrets: ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"],
   },
   async (request) => {
-    // 1. Validate Authentication & App Check
     if (!request.app) {
       throw new HttpsError("unauthenticated", "Unauthorized: Missing or invalid App Check token.");
     }
@@ -2014,9 +1963,8 @@ export const getPresignedUrl = onCall(
     const uid = request.auth.uid;
     const rateLimitRef = db.collection("rateLimits").doc(uid);
     const now = Date.now();
-    const throttleMs = 10000; // 10-second throttle per user
+    const throttleMs = 10000;
 
-    // 2. Atomic Rate Limiting via Firestore Transaction
     await db.runTransaction(async (transaction) => {
       const doc = await transaction.get(rateLimitRef);
 
@@ -2030,7 +1978,6 @@ export const getPresignedUrl = onCall(
       transaction.set(rateLimitRef, { lastRequest: now }, { merge: true });
     });
 
-    // 3. Generate and return Cloudflare R2 pre-signed URL
     const { fileName, fileType } = request.data;
     if (!fileName || !fileType) {
       throw new HttpsError("invalid-argument", "Missing fileName or fileType.");
@@ -2048,6 +1995,7 @@ export const getPresignedUrl = onCall(
     return { uploadUrl, fileKey: safeKey };
   }
 );
+
 // 1. Storage Trigger Function
 export const verifyAndTimestampMedia = onObjectFinalized(
   {
@@ -2064,7 +2012,6 @@ export const verifyAndTimestampMedia = onObjectFinalized(
       return;
     }
 
-    // Extract UID from the path structure: uploads/{uid}/{filename}
     const pathParts = filePath.split("/");
     const uid = pathParts[1];
 
@@ -2074,9 +2021,8 @@ export const verifyAndTimestampMedia = onObjectFinalized(
       const bucket = admin.storage().bucket(fileBucket);
       const file = bucket.file(filePath);
 
-      // 1. Stream and compute SHA-256 hash server-side
       const hashSum = crypto.createHash("sha256");
-      
+
       await new Promise((resolve, reject) => {
         const stream = file.createReadStream();
         stream.on("data", (chunk) => hashSum.update(chunk));
@@ -2089,7 +2035,6 @@ export const verifyAndTimestampMedia = onObjectFinalized(
 
       let rfc3161TokenHex = null;
 
-      // 2. Optional: Request RFC3161 timestamp from Free TSA
       try {
         const hashBuffer = Buffer.from(serverHash, "hex");
         const tsaResponse = await axios.post("https://freetsa.org/tsr", hashBuffer, {
@@ -2103,7 +2048,6 @@ export const verifyAndTimestampMedia = onObjectFinalized(
         console.warn("RFC3161 timestamp request failed (non-fatal):", tsaErr.message);
       }
 
-      // 3. Save verification metadata back to Firestore
       const timestampData = {
         mediaPath: filePath,
         sha256Hash: serverHash,
@@ -2136,16 +2080,16 @@ export const verifyAndTimestampMedia = onObjectFinalized(
         });
         console.log("Created standalone media_verifications audit record.");
       }
-
     } catch (error) {
       console.error(`Error verifying media for ${filePath}:`, error);
       throw error;
     }
   }
 );
+
 export const heavyProcessingTask = onRequest(
   {
-    concurrency: 10,   // was 80
+    concurrency: 10,
     cpu: 1,
     memory: "512MiB",
     timeoutSeconds: 60,
@@ -2159,7 +2103,6 @@ export const heavyProcessingTask = onRequest(
 export const ogPost = onRequest(
   { cors: true, invoker: "public", memory: "256MiB" },
   async (req, res) => {
-    // Support /p/{id}, /share/{id}, ?id=
     const pathParts = (req.path || "").split("/").filter(Boolean);
     const id =
       req.query.id ||
@@ -2193,14 +2136,12 @@ export const ogPost = onRequest(
         "https://vocalwitness.com/logo.png";
 
       if (post.videoUrl && !post.imageUrl) {
-        image = "https://vocalwitness.com/og-video-fallback.png"; // ensure this asset exists
+        image = "https://vocalwitness.com/og-video-fallback.png";
       }
 
-      // Canonical share URL for crawlers
       const canonicalUrl = `https://vocalwitness.com/p/${id}`;
-      // Where real users land
-    const humanUrl = `https://vocalwitness.com/report/${encodeURIComponent(id)}`;
-      
+      const humanUrl = `https://vocalwitness.com/report/${encodeURIComponent(id)}`;
+
       const sealedBadge = post.forensicHash || post.packCoreHash ? "Sealed" : "Report";
       const fullTitle = `${title} • ${sealedBadge} • VocalWitness`;
 
@@ -2269,10 +2210,9 @@ export const sitemap = onRequest(
   { cors: true, invoker: "public", memory: "256MiB" },
   async (req, res) => {
     try {
-      // Recent public sealed reports (adjust field names to your schema)
       const snap = await db
         .collection("testimonies")
-        .where("visibility", "in", ["public", "author_hidden"]) // or whatever you use
+        .where("visibility", "in", ["public", "author_hidden"])
         .orderBy("createdAt", "desc")
         .limit(200)
         .get();
@@ -2324,22 +2264,18 @@ const newsParser = new Parser({
   }
 });
 
-// Curated feeds
 const NEWS_FEEDS = [
-  // Africa focused
   { name: "BBC Africa", url: "https://feeds.bbci.co.uk/news/world/africa/rss.xml", weight: 6 },
   { name: "Guardian Africa", url: "https://www.theguardian.com/world/africa/rss", weight: 5 },
   { name: "DW Africa", url: "https://rss.dw.com/rdf/rss-en-africa", weight: 4 },
   { name: "Al Jazeera", url: "https://www.aljazeera.com/xml/rss/all.xml", weight: 4 },
-
-  // Global
   { name: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml", weight: 5 },
   { name: "Guardian World", url: "https://www.theguardian.com/world/rss", weight: 4 },
   { name: "France24", url: "https://www.france24.com/en/rss", weight: 3 },
 ];
 
 const NEWS_CACHE_DOC = "cache/curatedNews";
-const NEWS_CACHE_TTL_MS = 18 * 60 * 1000; // 18 minutes
+const NEWS_CACHE_TTL_MS = 18 * 60 * 1000;
 
 async function fetchOneFeed(feed) {
   try {
@@ -2386,7 +2322,7 @@ async function buildHeadlines() {
  */
 export const getCuratedNews = onRequest(
   {
-    cors: true,                 // ← Change this
+    cors: true,
     invoker: "public",
     memory: "256MiB",
     timeoutSeconds: 45,
@@ -2395,7 +2331,6 @@ export const getCuratedNews = onRequest(
     cpu: 0.25,
   },
   async (req, res) => {
-    // Always handle OPTIONS explicitly
     if (req.method === "OPTIONS") {
       res.set("Access-Control-Allow-Origin", "*");
       res.set("Access-Control-Allow-Methods", "GET, OPTIONS");
@@ -2407,7 +2342,6 @@ export const getCuratedNews = onRequest(
       return res.status(405).json({ error: "Method Not Allowed" });
     }
 
-    // Set CORS header on every response
     res.set("Access-Control-Allow-Origin", "*");
 
     try {
@@ -2448,7 +2382,6 @@ export const getCuratedNews = onRequest(
         });
       }
 
-      // Return stale cache if available
       if (snap.exists && Array.isArray(snap.data()?.headlines)) {
         return res.status(200).json({
           ok: true,
@@ -2474,6 +2407,7 @@ export const getCuratedNews = onRequest(
     }
   }
 );
+
 export const cleanupExpiredPendingMedia = onSchedule(
   {
     schedule: "every 2 hours",
@@ -2511,7 +2445,6 @@ export const cleanupExpiredPendingMedia = onSchedule(
       const data = doc.data() || {};
       const key = data.key;
 
-      // Safety: only pending (never sealed)
       if (key && data.status === "pending") {
         try {
           await deleteR2Object({
@@ -2521,7 +2454,6 @@ export const cleanupExpiredPendingMedia = onSchedule(
           });
           deletedObjects++;
         } catch (err) {
-          // Object may already be gone — still remove Firestore record
           console.warn(
             `R2 delete failed for key=${key}:`,
             err?.message || err
@@ -2551,6 +2483,7 @@ export const cleanupExpiredPendingMedia = onSchedule(
     } catch (_) {}
   }
 );
+
 export const tickerHeadlines = onRequest(
   {
     cors: allowedOrigins,
@@ -2558,7 +2491,7 @@ export const tickerHeadlines = onRequest(
     memory: "256MiB",
     timeoutSeconds: 30,
     maxInstances: 2,
-    concurrency: 1,          // ← important
+    concurrency: 1,
     cpu: 0.25,
   },
   async (req, res) => {
@@ -2572,7 +2505,6 @@ export const tickerHeadlines = onRequest(
       const data = snap.exists ? snap.data() : null;
       const headlines = Array.isArray(data?.headlines) ? data.headlines : [];
 
-      // Shape expected by current client: { items: string[] }
       if (headlines.length >= 3) {
         res.set("Cache-Control", "public, max-age=300, s-maxage=600");
         return res.status(200).json({
@@ -2581,7 +2513,6 @@ export const tickerHeadlines = onRequest(
         });
       }
 
-      // Cache cold → build once (same path as getCuratedNews)
       const fresh = await buildHeadlines();
       if (fresh.length >= 3) {
         const now = Date.now();
@@ -2595,18 +2526,17 @@ export const tickerHeadlines = onRequest(
         return res.status(200).json({ items: fresh, ts: now });
       }
 
-      // Never 500 for empty news — let client use fallbacks
       return res.status(200).json({ items: [], ts: Date.now() });
     } catch (err) {
       logger.error("tickerHeadlines failed", {
         message: err?.message,
         stack: err?.stack,
       });
-      // Prefer 200 + empty over 500 so the ticker stays quiet
       return res.status(200).json({ items: [], error: "ticker_failed", ts: Date.now() });
     }
   }
 );
+
 export { dailyAnchor, triggerAnchorNow };
 export { dailyIntegrityHealth, runIntegrityHealthNow } from "./integrity-health.js";
 export { operationalCleanup } from "./cleanup.js";
@@ -2655,10 +2585,11 @@ export const warmCuratedNews = onSchedule(
   async () => {
     const headlines = await buildHeadlines();
     if (headlines.length >= 3) {
+      const now = Date.now();
       await db.doc(NEWS_CACHE_DOC).set({
         headlines,
-        updatedAtMs: Date.now(),
-        updatedAtIso: new Date().toISOString()
+        updatedAtMs: now,
+        updatedAtIso: new Date(now).toISOString()
       }, { merge: true });
       logger.info("Curated news cache warmed", { count: headlines.length });
     }
