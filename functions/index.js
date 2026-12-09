@@ -2600,7 +2600,7 @@ export const warmCuratedNews = onSchedule(
  * Keep liveRooms.participantCount in sync from the participants subcollection.
  * Clients must NOT increment/decrement participantCount.
  */
-export const onLiveRoomParticipantWrite = onDocumentWritten(
+export const onLiveRoomParticipantWriteV2 = onDocumentWritten(
   {
     document: "liveRooms/{roomId}/participants/{participantId}",
     region: "us-central1",
