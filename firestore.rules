@@ -78,7 +78,6 @@ service cloud.firestore {
           (getUserData().tier == 'witness_circle' || getUserData().zkVerified == true))
       );
     }
-
     function isNotSensitiveWriteThrottled(seconds) {
       let u = getUserData();
       return !('lastSensitiveWriteAt' in u)
@@ -229,30 +228,41 @@ service cloud.firestore {
           && request.time < resource.data.createdAt + duration.value(30, 'm');
 
       let immutableCore = [
-        'forensicHash', 'packCoreHash', 'evidencePack',
-        'imageUrl', 'videoUrl', 'audioUrl', 'mediaUrl', 'mediaUrls',
-        'imageHash', 'videoHash', 'audioHash', 'bodyHash',
-        'authorId', 'author', 'isAnonymous',
-        'channel', 'postingStyle', 'fieldNoteRole', 'fieldNoteOrg',
-        'mediaOriginClaim', 'observationType',
-        'createdAt',
-        'authorTier', 'reputation', 'zkVerified',
-        'moderationStatus', 'toxicityScore', 'autoFlaggedReasons',
-        'isSynthetic', 'syntheticScore', 'moderationFlags', 'aiCategory',
-        'reviewedBy', 'reviewedAt', 'reviewNotes',
-        'c2paStatus', 'c2paManifest',
-        'reactions', 'corroborationCount', 'corroborationScore',
-        'commentsCount', 'isPinned', 'pinnedAt', 'pinnedBy',
-        'feedVisibility', 'integrity'
-      ];
-
+  'forensicHash', 'packCoreHash', 'evidencePack',
+  'imageUrl', 'videoUrl', 'audioUrl', 'mediaUrl', 'mediaUrls',
+  'imageHash', 'videoHash', 'audioHash', 'bodyHash',
+  'authorId', 'author', 'isAnonymous',
+  'channel', 'postingStyle', 'fieldNoteRole', 'fieldNoteOrg',
+  'createdAt',
+  'authorTier', 'reputation', 'zkVerified',
+  'moderationStatus', 'toxicityScore', 'autoFlaggedReasons',
+  'isSynthetic', 'syntheticScore', 'moderationFlags', 'aiCategory',
+  'reviewedBy', 'reviewedAt', 'reviewNotes',
+  'c2paStatus', 'c2paManifest',
+  'reactions', 'corroborationCount', 'corroborationScore',
+  'commentsCount', 'isPinned', 'pinnedAt', 'pinnedBy',
+  'feedVisibility', 'integrity',  'forensicHash', 'packCoreHash', 'evidencePack',
+  'imageUrl', 'videoUrl', 'audioUrl', 'mediaUrl', 'mediaUrls',
+  'imageHash', 'videoHash', 'audioHash', 'bodyHash',
+  'authorId', 'author', 'isAnonymous',
+  'channel', 'postingStyle', 'fieldNoteRole', 'fieldNoteOrg',
+  'mediaOriginClaim', 'observationType',   // NEW — sealed at create
+  'createdAt',
+  'authorTier', 'reputation', 'zkVerified',
+  'moderationStatus', 'toxicityScore', 'autoFlaggedReasons',
+  'isSynthetic', 'syntheticScore', 'moderationFlags', 'aiCategory',
+  'reviewedBy', 'reviewedAt', 'reviewNotes',
+  'c2paStatus', 'c2paManifest',
+  'reactions', 'corroborationCount', 'corroborationScore',
+  'commentsCount', 'isPinned', 'pinnedAt', 'pinnedBy',
+  'feedVisibility', 'integrity'
+];
       let hideFields = [
         'visibility', 'isDeleted', 'hiddenAt', 'hiddenBy', 'hiddenReason', 'updatedAt'
       ];
 
       let hasNoImmutableChanges = !changed.hasAny(immutableCore);
-      let notModeratorHidden = !('visibility' in request.resource.data)
-        || request.resource.data.visibility != 'moderator_hidden';
+      let notModeratorHidden = !('visibility' in request.resource.data) || request.resource.data.visibility != 'moderator_hidden';
 
       let onlyHide =
           changed.hasOnly(hideFields)
@@ -333,7 +343,6 @@ service cloud.firestore {
     match /cache/{docId} {
       allow read, write: if false;
     }
-
     match /pendingMedia/{id} {
       allow read, write: if false;   // only Admin SDK / Functions
     }
@@ -432,7 +441,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    match /testimonies/{testimonyId} {
+   match /testimonies/{testimonyId} {
       allow read: if true;
       allow create: if false;
 
@@ -460,9 +469,45 @@ service cloud.firestore {
 
       allow delete: if false;
 
+      // Keep these INSIDE this match (do not close testimonies before them)
+      match /comments/{commentId} {
+  allow read: if true;
+
+  allow create: if isNotBanned()
+    && isAuthenticated()
+    && request.resource.data.authorId == request.auth.uid
+    && request.resource.data.keys().hasAll(['content', 'authorId', 'createdAt'])
+    && request.resource.data.content is string
+    && request.resource.data.content.size() > 0
+    && request.resource.data.content.size() <= 1200
+    && (request.resource.data.createdAt is timestamp || request.resource.data.createdAt == request.time);
+
+  allow update: if isNotBanned()
+    && isAuthenticated()
+    && (
+         (
+           resource.data.authorId == request.auth.uid
+           && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['content', 'updatedAt'])
+           && request.resource.data.content is string
+           && request.resource.data.content.size() > 0
+           && request.resource.data.content.size() <= 1200
+         )
+         ||
+         (
+           request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['likes'])
+           && request.resource.data.likes is int
+           && request.resource.data.likes >= 0
+         )
+       );
+
+  allow delete: if isAuthenticated()
+    && (resource.data.authorId == request.auth.uid || isModerator());
+}
+
       match /comments/{commentId} {
         allow read: if true;
-
         allow create: if isNotBanned()
           && isAuthenticated()
           && request.resource.data.authorId == request.auth.uid
@@ -470,34 +515,17 @@ service cloud.firestore {
           && request.resource.data.content is string
           && request.resource.data.content.size() > 0
           && request.resource.data.content.size() <= 1200
-          && (request.resource.data.createdAt is timestamp
-              || request.resource.data.createdAt == request.time);
-
+          && (request.resource.data.createdAt is timestamp || request.resource.data.createdAt == request.time);
         allow update: if isNotBanned()
           && isAuthenticated()
-          && (
-               (
-                 resource.data.authorId == request.auth.uid
-                 && (!('visibility' in resource.data) || resource.data.visibility == 'public')
-                 && (!('isDeleted' in resource.data) || resource.data.isDeleted == false)
-                 && request.resource.data.diff(resource.data).affectedKeys()
-                      .hasOnly(['content', 'updatedAt'])
-                 && request.resource.data.content is string
-                 && request.resource.data.content.size() > 0
-                 && request.resource.data.content.size() <= 1200
-                 && (!('updatedAt' in request.resource.data)
-                     || request.resource.data.updatedAt is timestamp
-                     || request.resource.data.updatedAt == request.time)
-               )
-               ||
-               (
-                 request.resource.data.diff(resource.data).affectedKeys()
-                      .hasOnly(['likes'])
-                 && request.resource.data.likes is int
-                 && request.resource.data.likes >= 0
-               )
-             );
-
+          && resource.data.authorId == request.auth.uid
+          && (!('visibility' in resource.data) || resource.data.visibility == 'public')
+          && (!('isDeleted' in resource.data) || resource.data.isDeleted == false)
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['content', 'updatedAt'])
+          && request.resource.data.content is string
+          && request.resource.data.content.size() > 0
+          && request.resource.data.content.size() <= 1200;
         allow delete: if isAuthenticated()
           && (resource.data.authorId == request.auth.uid || isModerator());
       }
@@ -594,56 +622,12 @@ service cloud.firestore {
             ||
             (request.auth.uid in request.resource.data.get('pendingMembers', [])
               && !(request.auth.uid in resource.data.get('pendingMembers', [])))
-            ||
-            (!(request.auth.uid in request.resource.data.get('pendingMembers', []))
-              && request.auth.uid in resource.data.get('pendingMembers', []))
           )
         )
       );
 
       allow delete: if isNotBanned()
         && resource.data.creatorId == request.auth.uid;
-
-      // ===== Group Discussion Posts & Replies =====
-      match /posts/{postId} {
-        allow read: if true;
-
-        allow create: if isAuthenticated()
-          && isNotBanned()
-          && isGroupMember(groupId)
-          && !isGroupBanned(groupId)
-          && request.resource.data.authorId == request.auth.uid
-          && request.resource.data.content is string
-          && request.resource.data.content.size() > 0
-          && request.resource.data.content.size() <= 5000
-          && (request.resource.data.createdAt is timestamp
-              || request.resource.data.createdAt == request.time);
-
-        allow update: if isAuthenticated()
-          && isGroupMember(groupId)
-          && !isGroupBanned(groupId)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']);
-
-        allow delete: if false;
-
-        // nested subcollection – must stay INSIDE the posts match
-        match /replies/{replyId} {
-          allow read: if true;
-
-          allow create: if isAuthenticated()
-            && isNotBanned()
-            && isGroupMember(groupId)
-            && !isGroupBanned(groupId)
-            && request.resource.data.authorId == request.auth.uid
-            && request.resource.data.content is string
-            && request.resource.data.content.size() > 0
-            && request.resource.data.content.size() <= 5000
-            && (request.resource.data.createdAt is timestamp
-                || request.resource.data.createdAt == request.time);
-
-          allow update, delete: if false;
-        }
-      }
     }
 
     match /group_attestations/{docId} {
@@ -732,6 +716,64 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+  // ===== Group Discussion Posts & Replies =====
+match /groups/{groupId}/posts/{postId} {
+  allow read: if true;
+
+  allow create: if isAuthenticated()
+    && isNotBanned()
+    && isGroupMember(groupId)
+    && !isGroupBanned(groupId)
+    && request.resource.data.authorId == request.auth.uid
+    && request.resource.data.content is string
+    && request.resource.data.content.size() > 0
+    && request.resource.data.content.size() <= 5000
+    && (request.resource.data.createdAt is timestamp
+        || request.resource.data.createdAt == request.time);
+
+  allow update: if isAuthenticated()
+    && isGroupMember(groupId)
+    && !isGroupBanned(groupId)
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']);
+
+  allow delete: if false;
+
+  // nested subcollection – must stay INSIDE the posts match
+  match /replies/{replyId} {
+    allow read: if true;
+
+    allow create: if isAuthenticated()
+      && isNotBanned()
+      && isGroupMember(groupId)
+      && !isGroupBanned(groupId)
+      && request.resource.data.authorId == request.auth.uid
+      && request.resource.data.content is string
+      && request.resource.data.content.size() > 0
+      && request.resource.data.content.size() <= 5000
+      && (request.resource.data.createdAt is timestamp
+          || request.resource.data.createdAt == request.time);
+
+    allow update, delete: if false;
+  }
+}
+      match /replies/{replyId} {
+        allow read: if true;
+
+        allow create: if isAuthenticated()
+          && isNotBanned()
+          && isGroupMember(groupId)
+          && !isGroupBanned(groupId)
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.content is string
+          && request.resource.data.content.size() > 0
+          && request.resource.data.content.size() <= 2000
+          && (request.resource.data.createdAt is timestamp
+              || request.resource.data.createdAt == request.time);
+
+        allow update, delete: if false;
+      }
+    }
+
     match /corroborations/{corrId} {
       allow read: if true;
       allow create: if isNotBanned()
@@ -788,7 +830,7 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // POSTS, DAO, LIVE ROOMS & AUDIT LOGS
+  // POSTS, DAO, LIVE ROOMS & AUDIT LOGS
     match /posts/{postId} {
       allow read: if resource.data.visibilityDoor == 'public_square' ||
                     (resource.data.visibilityDoor == 'citizen_circle' && isAuthenticated()) ||
@@ -806,6 +848,7 @@ service cloud.firestore {
       );
       allow delete: if false;
 
+      // ← comments must be inside the posts match
       match /comments/{commentId} {
         allow read: if true;
         allow create: if isNotBanned()
@@ -823,8 +866,7 @@ service cloud.firestore {
         allow delete: if isAuthenticated()
           && (resource.data.authorId == request.auth.uid || isModerator());
       }
-    }
-
+    }   // ← only one closing brace here for /posts/{postId}
     match /reports/{reportId} {
       allow read: if isModerator() || isAdmin();
       allow create: if isNotBanned() && isAuthenticated()
@@ -950,8 +992,8 @@ service cloud.firestore {
         )
         ||
         (
-          request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['participants', 'pendingRequests', 'speakers', 'lastActivityAt'])
+         request.resource.data.diff(resource.data).affectedKeys()
+      .hasOnly(['participants', 'pendingRequests', 'speakers', 'lastActivityAt'])
           && request.resource.data.bannedUsers == resource.data.bannedUsers
           && request.resource.data.isLive == resource.data.isLive
           && request.resource.data.participantCount == resource.data.participantCount
