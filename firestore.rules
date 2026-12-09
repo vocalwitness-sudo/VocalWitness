@@ -830,7 +830,7 @@ match /groups/{groupId}/posts/{postId} {
       allow update, delete: if false;
     }
 
-    // POSTS, DAO, LIVE ROOMS & AUDIT LOGS
+  // POSTS, DAO, LIVE ROOMS & AUDIT LOGS
     match /posts/{postId} {
       allow read: if resource.data.visibilityDoor == 'public_square' ||
                     (resource.data.visibilityDoor == 'citizen_circle' && isAuthenticated()) ||
@@ -847,7 +847,8 @@ match /groups/{groupId}/posts/{postId} {
         && isSafeAuthorPostUpdate()
       );
       allow delete: if false;
-}
+
+      // ← comments must be inside the posts match
       match /comments/{commentId} {
         allow read: if true;
         allow create: if isNotBanned()
@@ -865,8 +866,7 @@ match /groups/{groupId}/posts/{postId} {
         allow delete: if isAuthenticated()
           && (resource.data.authorId == request.auth.uid || isModerator());
       }
-    }
-
+    }   // ← only one closing brace here for /posts/{postId}
     match /reports/{reportId} {
       allow read: if isModerator() || isAdmin();
       allow create: if isNotBanned() && isAuthenticated()
