@@ -469,8 +469,7 @@ service cloud.firestore {
 
       allow delete: if false;
 
-      // Keep these INSIDE this match (do not close testimonies before them)
-      match /comments/{commentId} {
+     match /comments/{commentId} {
   allow read: if true;
 
   allow create: if isNotBanned()
@@ -480,18 +479,24 @@ service cloud.firestore {
     && request.resource.data.content is string
     && request.resource.data.content.size() > 0
     && request.resource.data.content.size() <= 1200
-    && (request.resource.data.createdAt is timestamp || request.resource.data.createdAt == request.time);
+    && (request.resource.data.createdAt is timestamp
+        || request.resource.data.createdAt == request.time);
 
   allow update: if isNotBanned()
     && isAuthenticated()
     && (
          (
            resource.data.authorId == request.auth.uid
+           && (!('visibility' in resource.data) || resource.data.visibility == 'public')
+           && (!('isDeleted' in resource.data) || resource.data.isDeleted == false)
            && request.resource.data.diff(resource.data).affectedKeys()
                 .hasOnly(['content', 'updatedAt'])
            && request.resource.data.content is string
            && request.resource.data.content.size() > 0
            && request.resource.data.content.size() <= 1200
+           && (!('updatedAt' in request.resource.data)
+               || request.resource.data.updatedAt is timestamp
+               || request.resource.data.updatedAt == request.time)
          )
          ||
          (
@@ -506,240 +511,109 @@ service cloud.firestore {
     && (resource.data.authorId == request.auth.uid || isModerator());
 }
 
-      match /comments/{commentId} {
-        allow read: if true;
-        allow create: if isNotBanned()
-          && isAuthenticated()
-          && request.resource.data.authorId == request.auth.uid
-          && request.resource.data.keys().hasAll(['content', 'authorId', 'createdAt'])
-          && request.resource.data.content is string
-          && request.resource.data.content.size() > 0
-          && request.resource.data.content.size() <= 1200
-          && (request.resource.data.createdAt is timestamp || request.resource.data.createdAt == request.time);
-        allow update: if isNotBanned()
-          && isAuthenticated()
-          && resource.data.authorId == request.auth.uid
-          && (!('visibility' in resource.data) || resource.data.visibility == 'public')
-          && (!('isDeleted' in resource.data) || resource.data.isDeleted == false)
-          && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['content', 'updatedAt'])
-          && request.resource.data.content is string
-          && request.resource.data.content.size() > 0
-          && request.resource.data.content.size() <= 1200;
-        allow delete: if isAuthenticated()
-          && (resource.data.authorId == request.auth.uid || isModerator());
-      }
-
-      match /reactions/{uid} {
-        allow read: if true;
-        allow create: if isNotBanned()
-          && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['type', 'createdAt'])
-          && request.resource.data.type is string
-          && request.resource.data.type in ['respect', 'truth', 'solidarity', 'impact']
-          && (request.resource.data.createdAt is timestamp
-              || request.resource.data.createdAt == request.time);
-        allow update: if isNotBanned()
-          && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['type', 'updatedAt'])
-          && request.resource.data.type in ['respect', 'truth', 'solidarity', 'impact'];
-        allow delete: if isNotBanned() && request.auth.uid == uid;
-      }
-
-      match /corroborations/{uid} {
-        allow read: if true;
-        allow create: if isNotBanned()
-          && request.auth.uid == uid
-          && request.resource.data.keys().hasAll(['weight', 'createdAt'])
-          && request.resource.data.weight is number
-          && request.resource.data.weight >= 1
-          && request.resource.data.weight <= 5
-          && (request.resource.data.createdAt is timestamp
-              || request.resource.data.createdAt == request.time)
-          && (!('note' in request.resource.data)
-              || (request.resource.data.note is string
-                  && request.resource.data.note.size() <= 280));
-        allow update, delete: if false;
-      }
-    }
-
-    match /groups/{groupId} {
-      allow read: if true;
-
-      allow create: if isNotBanned()
-        && isAuthenticated()
-        && request.resource.data.creatorId == request.auth.uid
-        && request.resource.data.keys().hasAll([
-             'name', 'creatorId', 'visibility', 'createdAt', 'members', 'memberCount'
-           ])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 60
-        && request.resource.data.visibility in [
-             'public', 'network', 'citizen_circle', 'witness_circle'
-           ]
-        && request.resource.data.members is list
-        && request.resource.data.members.size() == 1
-        && request.auth.uid in request.resource.data.members
-        && request.resource.data.memberCount is number
-        && request.resource.data.memberCount == 1
-        && (!('bannedMembers' in request.resource.data)
-            || request.resource.data.bannedMembers.size() == 0)
-        && (!('pendingMembers' in request.resource.data)
-            || request.resource.data.pendingMembers.size() == 0);
-
-      allow update: if isNotBanned() && isAuthenticated() && (
-        (
-          (resource.data.creatorId == request.auth.uid
-            || request.auth.uid in resource.data.get('admins', []))
-          && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly([
-                 'members', 'memberCount', 'pendingMembers', 'bannedMembers',
-                 'admins', 'suspendedMembers', 'inviteCode', 'updatedAt',
-                 'description', 'name'
-               ])
-          && request.resource.data.name is string
-          && request.resource.data.name.size() > 0
-          && request.resource.data.name.size() <= 60
-          && request.resource.data.memberCount is number
-          && request.resource.data.members is list
-          && request.resource.data.memberCount == request.resource.data.members.size()
-        )
-        ||
-        (
-          !isGroupBanned(groupId)
-          && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['members', 'memberCount', 'pendingMembers'])
-          && request.resource.data.members is list
-          && request.resource.data.memberCount is number
-          && request.resource.data.memberCount == request.resource.data.members.size()
-          && (
-            (request.auth.uid in request.resource.data.members
-              && !(request.auth.uid in resource.data.get('members', [])))
-            ||
-            (!(request.auth.uid in request.resource.data.members)
-              && request.auth.uid in resource.data.get('members', []))
-            ||
-            (request.auth.uid in request.resource.data.get('pendingMembers', [])
-              && !(request.auth.uid in resource.data.get('pendingMembers', [])))
-          )
-        )
-      );
-
-      allow delete: if isNotBanned()
-        && resource.data.creatorId == request.auth.uid;
-    }
-
-    match /group_attestations/{docId} {
-      allow read: if isAuthenticated();
-      allow create: if isNotBanned()
-        && isAuthenticated()
-        && request.resource.data.groupId is string
-        && isGroupMember(request.resource.data.groupId)
-        && !isGroupBanned(request.resource.data.groupId)
-        && request.resource.data.signedBy == request.auth.uid
-        && request.resource.data.statement is string
-        && request.resource.data.statement.size() > 0
-        && request.resource.data.statement.size() <= 1000
-        && (request.resource.data.createdAt is timestamp
-            || request.resource.data.createdAt == request.time);
-      allow update, delete: if false;
-    }
-
-    match /group_timeline/{docId} {
-      allow read: if isAuthenticated();
-      allow create: if isNotBanned()
-        && isAuthenticated()
-        && request.resource.data.groupId is string
-        && isGroupMember(request.resource.data.groupId)
-        && !isGroupBanned(request.resource.data.groupId)
-        && request.resource.data.addedBy == request.auth.uid
-        && request.resource.data.description is string
-        && request.resource.data.description.size() > 0
-        && request.resource.data.description.size() <= 500
-        && (request.resource.data.eventTime is timestamp
-            || request.resource.data.eventTime == request.time)
-        && (request.resource.data.createdAt is timestamp
-            || request.resource.data.createdAt == request.time);
-      allow update, delete: if false;
-    }
-
-    match /witnessCycles/{cycleId} {
-      allow read: if isAuthenticated();
-      allow create: if isNotBanned()
-        && isWitnessCircle()
-        && request.resource.data.witnessId == request.auth.uid
-        && request.resource.data.status is string
-        && request.resource.data.status in ['active', 'ended']
-        && (request.resource.data.createdAt is timestamp
-            || request.resource.data.createdAt == request.time);
-      allow update: if isNotBanned()
-        && resource.data.witnessId == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['status', 'endedAt', 'updatedAt']);
-      allow delete: if false;
-    }
-
-    match /group_evidence/{docId} {
-      allow read: if isAuthenticated();
-
-      allow create: if isNotBanned()
-        && isAuthenticated()
-        && request.resource.data.groupId is string
-        && isGroupMember(request.resource.data.groupId)
-        && !isGroupBanned(request.resource.data.groupId)
-        && request.resource.data.depositedBy == request.auth.uid
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 240
-        && request.resource.data.keys().hasAll([
-             'groupId', 'name', 'depositedBy', 'createdAt'
-           ])
-        && (
-             (
-               request.resource.data.hash is string
-               && isValidSha256(request.resource.data.hash)
-               && request.resource.data.hashAlg == 'SHA-256'
-             )
-             ||
-             (
-               (!('hash' in request.resource.data) || request.resource.data.hash == null)
-               && (!('url' in request.resource.data) || request.resource.data.url == null)
-             )
-           )
-        && (!('url' in request.resource.data)
-            || request.resource.data.url == null
-            || isValidMediaUrl(request.resource.data.url))
-        && (request.resource.data.createdAt is timestamp
-            || request.resource.data.createdAt == request.time);
-
-      allow update, delete: if false;
-    }
-
-  // ===== Group Discussion Posts & Replies =====
-match /groups/{groupId}/posts/{postId} {
+match /reactions/{uid} {
   allow read: if true;
-
-  allow create: if isAuthenticated()
-    && isNotBanned()
-    && isGroupMember(groupId)
-    && !isGroupBanned(groupId)
-    && request.resource.data.authorId == request.auth.uid
-    && request.resource.data.content is string
-    && request.resource.data.content.size() > 0
-    && request.resource.data.content.size() <= 5000
+  allow create: if isNotBanned()
+    && request.auth.uid == uid
+    && request.resource.data.keys().hasOnly(['type', 'createdAt'])
+    && request.resource.data.type is string
+    && request.resource.data.type in ['respect', 'truth', 'solidarity', 'impact']
     && (request.resource.data.createdAt is timestamp
         || request.resource.data.createdAt == request.time);
+  allow update: if isNotBanned()
+    && request.auth.uid == uid
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['type', 'updatedAt'])
+    && request.resource.data.type in ['respect', 'truth', 'solidarity', 'impact'];
+  allow delete: if isNotBanned() && request.auth.uid == uid;
+}
 
-  allow update: if isAuthenticated()
-    && isGroupMember(groupId)
-    && !isGroupBanned(groupId)
-    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']);
+match /corroborations/{uid} {
+  allow read: if true;
+  allow create: if isNotBanned()
+    && request.auth.uid == uid
+    && request.resource.data.keys().hasAll(['weight', 'createdAt'])
+    && request.resource.data.weight is number
+    && request.resource.data.weight >= 1
+    && request.resource.data.weight <= 5
+    && (request.resource.data.createdAt is timestamp
+        || request.resource.data.createdAt == request.time)
+    && (!('note' in request.resource.data)
+        || (request.resource.data.note is string
+            && request.resource.data.note.size() <= 280));
+  allow update, delete: if false;
+}
 
-  allow delete: if false;
+match /groups/{groupId} {
+  allow read: if true;
 
-  // nested subcollection – must stay INSIDE the posts match
-  match /replies/{replyId} {
+  allow create: if isNotBanned()
+    && isAuthenticated()
+    && request.resource.data.creatorId == request.auth.uid
+    && request.resource.data.keys().hasAll([
+         'name', 'creatorId', 'visibility', 'createdAt', 'members', 'memberCount'
+       ])
+    && request.resource.data.name is string
+    && request.resource.data.name.size() > 0
+    && request.resource.data.name.size() <= 60
+    && request.resource.data.visibility in [
+         'public', 'network', 'citizen_circle', 'witness_circle'
+       ]
+    && request.resource.data.members is list
+    && request.resource.data.members.size() == 1
+    && request.auth.uid in request.resource.data.members
+    && request.resource.data.memberCount is number
+    && request.resource.data.memberCount == 1
+    && (!('bannedMembers' in request.resource.data)
+        || request.resource.data.bannedMembers.size() == 0)
+    && (!('pendingMembers' in request.resource.data)
+        || request.resource.data.pendingMembers.size() == 0);
+
+  allow update: if isNotBanned() && isAuthenticated() && (
+    (
+      (resource.data.creatorId == request.auth.uid
+        || request.auth.uid in resource.data.get('admins', []))
+      && request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly([
+             'members', 'memberCount', 'pendingMembers', 'bannedMembers',
+             'admins', 'suspendedMembers', 'inviteCode', 'updatedAt',
+             'description', 'name'
+           ])
+      && request.resource.data.name is string
+      && request.resource.data.name.size() > 0
+      && request.resource.data.name.size() <= 60
+      && request.resource.data.memberCount is number
+      && request.resource.data.members is list
+      && request.resource.data.memberCount == request.resource.data.members.size()
+    )
+    ||
+    (
+      !isGroupBanned(groupId)
+      && request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['members', 'memberCount', 'pendingMembers'])
+      && request.resource.data.members is list
+      && request.resource.data.memberCount is number
+      && request.resource.data.memberCount == request.resource.data.members.size()
+      && (
+        (request.auth.uid in request.resource.data.members
+          && !(request.auth.uid in resource.data.get('members', [])))
+        ||
+        (!(request.auth.uid in request.resource.data.members)
+          && request.auth.uid in resource.data.get('members', []))
+        ||
+        (request.auth.uid in request.resource.data.get('pendingMembers', [])
+          && !(request.auth.uid in resource.data.get('pendingMembers', [])))
+        ||
+        (!(request.auth.uid in request.resource.data.get('pendingMembers', []))
+          && request.auth.uid in resource.data.get('pendingMembers', []))
+      )
+    )
+  );
+
+  allow delete: if isNotBanned()
+    && resource.data.creatorId == request.auth.uid;
+
+  // ===== Group Discussion Posts & Replies =====
+  match /posts/{postId} {
     allow read: if true;
 
     allow create: if isAuthenticated()
@@ -753,82 +627,174 @@ match /groups/{groupId}/posts/{postId} {
       && (request.resource.data.createdAt is timestamp
           || request.resource.data.createdAt == request.time);
 
-    allow update, delete: if false;
-  }
-}
-      match /replies/{replyId} {
-        allow read: if true;
+    allow update: if isAuthenticated()
+      && isGroupMember(groupId)
+      && !isGroupBanned(groupId)
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']);
 
-        allow create: if isAuthenticated()
-          && isNotBanned()
-          && isGroupMember(groupId)
-          && !isGroupBanned(groupId)
-          && request.resource.data.authorId == request.auth.uid
-          && request.resource.data.content is string
-          && request.resource.data.content.size() > 0
-          && request.resource.data.content.size() <= 2000
-          && (request.resource.data.createdAt is timestamp
-              || request.resource.data.createdAt == request.time);
+    allow delete: if false;
 
-        allow update, delete: if false;
-      }
-    }
-
-    match /corroborations/{corrId} {
+    // nested subcollection – must stay INSIDE the posts match
+    match /replies/{replyId} {
       allow read: if true;
-      allow create: if isNotBanned()
+
+      allow create: if isAuthenticated()
+        && isNotBanned()
+        && isGroupMember(groupId)
+        && !isGroupBanned(groupId)
         && request.resource.data.authorId == request.auth.uid
-        && request.resource.data.keys().hasAll(['testimonyId', 'authorId', 'weight', 'createdAt'])
-        && request.resource.data.testimonyId is string
-        && request.resource.data.authorId is string
-        && request.resource.data.weight is number
-        && request.resource.data.weight >= 1
-        && request.resource.data.weight <= 5
-        && (request.resource.data.createdAt is timestamp || request.resource.data.createdAt == request.time)
-        && (!('note' in request.resource.data) ||
-            (request.resource.data.note is string && request.resource.data.note.size() <= 280));
-      allow update, delete: if false;
-    }
-
-    match /forensic_ledger/{ledgerId} {
-      allow read: if true;
-      allow create: if isNotBanned()
-        && isWitnessCircle()
-        && request.resource.data.authorId == request.auth.uid
-        && request.resource.data.hash is string
-        && request.resource.data.hash.size() == 64;
-      allow update, delete: if false;
-    }
-
-    match /ledger_anchors/{date} {
-      allow read: if true;
-      allow create, update, delete: if false;
-    }
-
-    match /verifiable_docs/{docId} {
-      allow get: if true;
-      allow list: if false;
-      allow create: if isNotBanned()
-        && request.resource.data.keys().hasAll(['userId', 'type', 'createdAt', 'status'])
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.type in ['standard', 'premium']
-        && request.resource.data.status == 'active'
-        && (request.resource.data.createdAt is timestamp
-            || request.resource.data.createdAt == request.time);
-      allow update, delete: if false;
-    }
-
-    match /dao_comments/{commentId} {
-      allow read: if true;
-      allow create: if isNotBanned()
-        && request.resource.data.authorId == request.auth.uid
-        && request.resource.data.proposalId is string
         && request.resource.data.content is string
         && request.resource.data.content.size() > 0
-        && request.resource.data.content.size() <= 400
-        && request.resource.data.createdAt is timestamp;
+        && request.resource.data.content.size() <= 5000
+        && (request.resource.data.createdAt is timestamp
+            || request.resource.data.createdAt == request.time);
+
       allow update, delete: if false;
     }
+  }
+}
+
+match /group_attestations/{docId} {
+  allow read: if isAuthenticated();
+  allow create: if isNotBanned()
+    && isAuthenticated()
+    && request.resource.data.groupId is string
+    && isGroupMember(request.resource.data.groupId)
+    && !isGroupBanned(request.resource.data.groupId)
+    && request.resource.data.signedBy == request.auth.uid
+    && request.resource.data.statement is string
+    && request.resource.data.statement.size() > 0
+    && request.resource.data.statement.size() <= 1000
+    && (request.resource.data.createdAt is timestamp
+        || request.resource.data.createdAt == request.time);
+  allow update, delete: if false;
+}
+
+match /group_timeline/{docId} {
+  allow read: if isAuthenticated();
+  allow create: if isNotBanned()
+    && isAuthenticated()
+    && request.resource.data.groupId is string
+    && isGroupMember(request.resource.data.groupId)
+    && !isGroupBanned(request.resource.data.groupId)
+    && request.resource.data.addedBy == request.auth.uid
+    && request.resource.data.description is string
+    && request.resource.data.description.size() > 0
+    && request.resource.data.description.size() <= 500
+    && (request.resource.data.eventTime is timestamp
+        || request.resource.data.eventTime == request.time)
+    && (request.resource.data.createdAt is timestamp
+        || request.resource.data.createdAt == request.time);
+  allow update, delete: if false;
+}
+
+match /witnessCycles/{cycleId} {
+  allow read: if isAuthenticated();
+  allow create: if isNotBanned()
+    && isWitnessCircle()
+    && request.resource.data.witnessId == request.auth.uid
+    && request.resource.data.status is string
+    && request.resource.data.status in ['active', 'ended']
+    && (request.resource.data.createdAt is timestamp
+        || request.resource.data.createdAt == request.time);
+  allow update: if isNotBanned()
+    && resource.data.witnessId == request.auth.uid
+    && request.resource.data.diff(resource.data).affectedKeys()
+         .hasOnly(['status', 'endedAt', 'updatedAt']);
+  allow delete: if false;
+}
+
+match /group_evidence/{docId} {
+  allow read: if isAuthenticated();
+
+  allow create: if isNotBanned()
+    && isAuthenticated()
+    && request.resource.data.groupId is string
+    && isGroupMember(request.resource.data.groupId)
+    && !isGroupBanned(request.resource.data.groupId)
+    && request.resource.data.depositedBy == request.auth.uid
+    && request.resource.data.name is string
+    && request.resource.data.name.size() > 0
+    && request.resource.data.name.size() <= 240
+    && request.resource.data.keys().hasAll([
+         'groupId', 'name', 'depositedBy', 'createdAt'
+       ])
+    && (
+         (
+           request.resource.data.hash is string
+           && isValidSha256(request.resource.data.hash)
+           && request.resource.data.hashAlg == 'SHA-256'
+         )
+         ||
+         (
+           (!('hash' in request.resource.data) || request.resource.data.hash == null)
+           && (!('url' in request.resource.data) || request.resource.data.url == null)
+         )
+       )
+    && (!('url' in request.resource.data)
+        || request.resource.data.url == null
+        || isValidMediaUrl(request.resource.data.url))
+    && (request.resource.data.createdAt is timestamp
+        || request.resource.data.createdAt == request.time);
+
+  allow update, delete: if false;
+}
+
+match /corroborations/{corrId} {
+  allow read: if true;
+  allow create: if isNotBanned()
+    && request.resource.data.authorId == request.auth.uid
+    && request.resource.data.keys().hasAll(['testimonyId', 'authorId', 'weight', 'createdAt'])
+    && request.resource.data.testimonyId is string
+    && request.resource.data.authorId is string
+    && request.resource.data.weight is number
+    && request.resource.data.weight >= 1
+    && request.resource.data.weight <= 5
+    && (request.resource.data.createdAt is timestamp || request.resource.data.createdAt == request.time)
+    && (!('note' in request.resource.data) ||
+        (request.resource.data.note is string && request.resource.data.note.size() <= 280));
+  allow update, delete: if false;
+}
+
+match /forensic_ledger/{ledgerId} {
+  allow read: if true;
+  allow create: if isNotBanned()
+    && isWitnessCircle()
+    && request.resource.data.authorId == request.auth.uid
+    && request.resource.data.hash is string
+    && request.resource.data.hash.size() == 64;
+  allow update, delete: if false;
+}
+
+match /ledger_anchors/{date} {
+  allow read: if true;
+  allow create, update, delete: if false;
+}
+
+match /verifiable_docs/{docId} {
+  allow get: if true;
+  allow list: if false;
+  allow create: if isNotBanned()
+    && request.resource.data.keys().hasAll(['userId', 'type', 'createdAt', 'status'])
+    && request.resource.data.userId == request.auth.uid
+    && request.resource.data.type in ['standard', 'premium']
+    && request.resource.data.status == 'active'
+    && (request.resource.data.createdAt is timestamp
+        || request.resource.data.createdAt == request.time);
+  allow update, delete: if false;
+}
+
+match /dao_comments/{commentId} {
+  allow read: if true;
+  allow create: if isNotBanned()
+    && request.resource.data.authorId == request.auth.uid
+    && request.resource.data.proposalId is string
+    && request.resource.data.content is string
+    && request.resource.data.content.size() > 0
+    && request.resource.data.content.size() <= 400
+    && request.resource.data.createdAt is timestamp;
+  allow update, delete: if false;
+}
 
   // POSTS, DAO, LIVE ROOMS & AUDIT LOGS
     // POSTS, DAO, LIVE ROOMS & AUDIT LOGS
