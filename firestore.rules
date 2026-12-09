@@ -1046,7 +1046,7 @@ match /groups/{groupId}/posts/{postId} {
         allow update, delete: if isModerator();
       }
 
-      match /evidenceDrops/{dropId} {
+       match /evidenceDrops/{dropId} {
         allow read: if true;
         allow create: if isNotBanned() && isAuthenticated()
           && request.resource.data.droppedBy == request.auth.uid;
