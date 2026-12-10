@@ -47,6 +47,15 @@ jobs:
             --force \
             --non-interactive
 
+      # Deploy HTTP functions referenced by firebase.json rewrites before Hosting
+      - name: Deploy Cloud Functions (http required by hosting rewrites)
+        run: |
+          firebase deploy \
+            --only functions:sitemap,functions:ogPost,functions:getCuratedNews,functions:tickerHeadlines,functions:getSystemHealth \
+            --project vocalwitness-3affa \
+            --force \
+            --non-interactive
+
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
@@ -76,16 +85,11 @@ jobs:
             --force \
             --non-interactive
 
-      # Stage 2 — public HTTP + webhooks
+      # Stage 2 — webhooks + payments + heavy tasks
       - name: Deploy Cloud Functions (http)
         run: |
           firebase deploy \
             --only \
-            functions:ogPost,\
-            functions:sitemap,\
-            functions:getCuratedNews,\
-            functions:tickerHeadlines,\
-            functions:getSystemHealth,\
             functions:paystackWebhook,\
             functions:nowPaymentsWebhook,\
             functions:initializePaystack,\
@@ -155,3 +159,4 @@ jobs:
             | head -c 400
           echo ""
         continue-on-error: true
+
