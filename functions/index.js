@@ -52,12 +52,16 @@ import { createPaystackWebhook } from "./http/paystackWebhook.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// ======================================================
+// GLOBAL OPTIONS (keep light — heavy work stays per-function)
+// ======================================================
 setGlobalOptions({
   region: "us-central1",
-  maxInstances: 20,
+  maxInstances: 10,   // was 20
   cpu: 0.5,
   memory: "512MiB",
 });
+
 
 // ======================================================
 // SECRETS
@@ -135,6 +139,22 @@ async function enqueueBackgroundTask(functionName, payload, delaySeconds = 0) {
 
   const [response] = await tasksClient.createTask({ parent, task });
   return response.name;
+}
+// ======================================================
+// ZERO-KNOWLEDGE — LAZY verification key (do NOT read at module load)
+// ======================================================
+let _vKey = null;
+function getVKey() {
+  if (_vKey) return _vKey;
+  const keyPath = path.join(__dirname, "verification_key.json");
+  if (!fs.existsSync(keyPath)) {
+    throw new HttpsError(
+      "failed-precondition",
+      "verification_key.json missing on server"
+    );
+  }
+  _vKey = JSON.parse(fs.readFileSync(keyPath, "utf8"));
+  return _vKey;
 }
 
 export const evaluateTrustTier = createEvaluateTrustTier({ allowedOrigins, db });
@@ -370,13 +390,6 @@ export const nowPaymentsWebhook = onRequest(
   }
 );
 
-// ======================================================
-// ZERO-KNOWLEDGE PROOF VERIFICATION & WITNESS CIRCLE
-// ======================================================
-const vKey = JSON.parse(
-  fs.readFileSync(path.join(__dirname, "verification_key.json"), "utf8")
-);
-
 export const verifyAndElevateZKProof = onCall(
   { cors: allowedOrigins },
   async (request) => {
@@ -398,7 +411,7 @@ export const verifyAndElevateZKProof = onCall(
         throw new HttpsError("already-exists", "Nullifier has already been utilized. Proof reuse detected.");
       }
 
-      const isValid = await snarkjs.groth16.verify(vKey, signals, proof);
+const isValid = await snarkjs.groth16.verify(getVKey(), signals, proof);
       if (!isValid) {
         throw new HttpsError("invalid-argument", "Invalid ZK Proof.");
       }
@@ -916,6 +929,15 @@ async function insertLeafAndGetPath(commitment) {
   });
 }
 
+async function getSnarkjs() {
+  const mod = await import("snarkjs");
+  return mod.default || mod;
+}
+
+// usage:
+const snark = await getSnarkjs();
+const isValid = await snark.groth16.verify(getVKey(), signals, proof);
+
 async function getPathForLeaf(leafIndex, commitment) {
   const zeros = await getZeroHashes();
   const pathElements = [];
@@ -1286,7 +1308,7 @@ export const generateZKProof = onCall(
             await snarkjs.groth16.fullProve(input, WASM_PATH, ZKEY_PATH);
 
           const vKey = JSON.parse(fs.readFileSync(VKEY_PATH, "utf8"));
-          const isValid = await snarkjs.groth16.verify(vKey, signals, grothProof);
+          const isValid = await snarkjs.groth16.verify(getVKey(), signals, grothProof);
 
           if (!isValid) {
             throw new Error("Generated proof failed verification");
