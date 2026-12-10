@@ -72,10 +72,14 @@ async function sampleAndVerify(limit = 8) {
   }
 
   // Check latest ledger root exists
+  // Check latest ledger root exists
   const today = new Date().toISOString().slice(0, 10);
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  const rootSnap = await db.collection("ledger_roots").doc(today).get()
-    || await db.collection("ledger_roots").doc(yesterday).get();
+
+  let rootSnap = await db.collection("ledger_roots").doc(today).get();
+  if (!rootSnap.exists) {
+    rootSnap = await db.collection("ledger_roots").doc(yesterday).get();
+  }
 
   const rootOk = rootSnap.exists;
 
