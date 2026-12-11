@@ -57,11 +57,11 @@ const __dirname = path.dirname(__filename);
 // ======================================================
 setGlobalOptions({
   region: "us-central1",
-  maxInstances: 10,   // was 20
+  maxInstances: 5,        // drop from 10 → 5
   cpu: 0.5,
   memory: "512MiB",
+  concurrency: 80,        // optional but helpful
 });
-
 
 // ======================================================
 // SECRETS
@@ -1212,6 +1212,7 @@ export const generateZKProof = onCall(
     timeoutSeconds: 120,
     memory: "1GiB",
     cpu: 1,
+    maxInstances: 3,    // add this
     consumeAppCheckToken: true
   },
   async (request) => {
@@ -1505,7 +1506,7 @@ export const submitTestimonySecure = onCall(
     enforceAppCheck: true,
     memory: "512MiB",
     timeoutSeconds: 60,
-    maxInstances: 30,
+   maxInstances: 10,   // was 30
   },
   async (request) => {
     try {
