@@ -929,15 +929,6 @@ async function insertLeafAndGetPath(commitment) {
   });
 }
 
-async function getSnarkjs() {
-  const mod = await import("snarkjs");
-  return mod.default || mod;
-}
-
-// usage:
-const snark = await getSnarkjs();
-const isValid = await snark.groth16.verify(getVKey(), signals, proof);
-
 async function getPathForLeaf(leafIndex, commitment) {
   const zeros = await getZeroHashes();
   const pathElements = [];
