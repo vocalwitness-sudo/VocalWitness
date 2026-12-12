@@ -36,7 +36,7 @@ jobs:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
       - name: Install Firebase Tools
-        run: npm install -g firebase-tools@latest
+        run: npm install -g firebase-tools@15.30.0
 
       # Rules + indexes first (source of truth = repo)
       - name: Deploy Firestore rules, indexes, and Storage rules
@@ -86,11 +86,29 @@ jobs:
             --force \
             --non-interactive
 
-      # Stage 3 — schedulers, triggers, ZK, admin
-      - name: Deploy Cloud Functions (jobs + zk + admin)
+       # Stage 3a — jobs / schedulers / integrity
+      - name: Deploy Cloud Functions (jobs + integrity)
         run: |
           firebase deploy \
-            --only "functions:cleanupExpiredPendingMedia,functions:operationalCleanup,functions:warmCuratedNews,functions:dailyAnchor,functions:triggerAnchorNow,functions:dailyIntegrityHealth,functions:runIntegrityHealthNow,functions:onTestimonyReactionWriteV2,functions:onLiveRoomParticipantWriteV2,functions:verifyAndTimestampMedia,functions:generateZKProof,functions:verifyAndElevateZKProof,functions:registerZKCommitment,functions:getLiveKitToken,functions:banUser,functions:unbanUser,functions:moderatedDelete,functions:restoreHiddenContent,functions:evaluateTrustTier,functions:translateTestimony,functions:transcribeAudioWitness,functions:summarizeReport,functions:detectSyntheticMedia,functions:checkContentConsistency,functions:suggestCorroborations,functions:scoreToxicity,functions:requestTimestamp,functions:castDaoVote" \
+            --only "functions:cleanupExpiredPendingMedia,functions:operationalCleanup,functions:warmCuratedNews,functions:dailyAnchor,functions:triggerAnchorNow,functions:dailyIntegrityHealth,functions:runIntegrityHealthNow,functions:verifyAndTimestampMedia" \
+            --project vocalwitness-3affa \
+            --force \
+            --non-interactive
+
+      # Stage 3b — triggers + LiveKit + ZK
+      - name: Deploy Cloud Functions (triggers + zk)
+        run: |
+          firebase deploy \
+            --only "functions:onTestimonyReactionWriteV2,functions:onLiveRoomParticipantWriteV2,functions:generateZKProof,functions:verifyAndElevateZKProof,functions:registerZKCommitment,functions:getLiveKitToken,functions:requestTimestamp,functions:castDaoVote" \
+            --project vocalwitness-3affa \
+            --force \
+            --non-interactive
+
+      # Stage 3c — admin + AI tools
+      - name: Deploy Cloud Functions (admin + ai)
+        run: |
+          firebase deploy \
+            --only "functions:banUser,functions:unbanUser,functions:moderatedDelete,functions:restoreHiddenContent,functions:evaluateTrustTier,functions:translateTestimony,functions:transcribeAudioWitness,functions:summarizeReport,functions:detectSyntheticMedia,functions:checkContentConsistency,functions:suggestCorroborations,functions:scoreToxicity" \
             --project vocalwitness-3affa \
             --force \
             --non-interactive
