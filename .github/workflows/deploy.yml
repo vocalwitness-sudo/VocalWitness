@@ -66,7 +66,7 @@ jobs:
         env:
           FIREBASE_CLI_EXPERIMENTS: webframeworks
 
-      # ---------- Cloud Functions: staged (avoids mass health-check failures) ----------
+      # ---------- Cloud Functions: staged (avoids mass health-check + CPU quota failures) ----------
 
       # Stage 1 — core product path (publish / upload / phone / moderation)
       - name: Deploy Cloud Functions (core)
@@ -86,7 +86,7 @@ jobs:
             --force \
             --non-interactive
 
-       # Stage 3a — jobs / schedulers / integrity
+      # Stage 3a — jobs / schedulers / integrity
       - name: Deploy Cloud Functions (jobs + integrity)
         run: |
           firebase deploy \
@@ -104,11 +104,20 @@ jobs:
             --force \
             --non-interactive
 
-      # Stage 3c — admin + AI tools
-      - name: Deploy Cloud Functions (admin + ai)
+      # Stage 3c — admin functions
+      - name: Deploy Cloud Functions (admin)
         run: |
           firebase deploy \
-            --only "functions:banUser,functions:unbanUser,functions:moderatedDelete,functions:restoreHiddenContent,functions:evaluateTrustTier,functions:translateTestimony,functions:transcribeAudioWitness,functions:summarizeReport,functions:detectSyntheticMedia,functions:checkContentConsistency,functions:suggestCorroborations,functions:scoreToxicity" \
+            --only "functions:banUser,functions:unbanUser,functions:moderatedDelete,functions:restoreHiddenContent,functions:evaluateTrustTier" \
+            --project vocalwitness-3affa \
+            --force \
+            --non-interactive
+
+      # Stage 3d — AI tools
+      - name: Deploy Cloud Functions (ai tools)
+        run: |
+          firebase deploy \
+            --only "functions:translateTestimony,functions:transcribeAudioWitness,functions:summarizeReport,functions:detectSyntheticMedia,functions:checkContentConsistency,functions:suggestCorroborations,functions:scoreToxicity" \
             --project vocalwitness-3affa \
             --force \
             --non-interactive
