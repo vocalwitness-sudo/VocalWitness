@@ -57,10 +57,10 @@ const __dirname = path.dirname(__filename);
 // ======================================================
 setGlobalOptions({
   region: "us-central1",
-  maxInstances: 5,        // drop from 10 → 5
+  maxInstances: 5,        // keep low to avoid CPU quota issues
   cpu: 0.5,
   memory: "512MiB",
-  concurrency: 80,        // optional but helpful
+  concurrency: 1,         // ← REQUIRED when cpu < 1
 });
 
 // ======================================================
