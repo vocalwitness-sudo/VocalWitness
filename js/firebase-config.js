@@ -108,28 +108,18 @@ try {
 let db = null;
 
 try {
+  // Prefer the already-initialized instance if it exists
+  db = getFirestore(app);
+  console.log("[firebase-config] Firestore ready (reused existing instance)");
+} catch (_) {
+  // First time only
   db = initializeFirestore(app, {
     localCache: persistentLocalCache({
       tabManager: persistentMultipleTabManager()
-      // Optional: limit cache size (in bytes). 40 MB is a good balance.
-      // cacheSizeBytes: 40 * 1024 * 1024
     }),
     experimentalAutoDetectLongPolling: true
-    // Keep force only if you still see WebChannel problems on specific networks:
-    // experimentalForceLongPolling: true
   });
   console.log("[firebase-config] Firestore ready (persistent + auto long-polling)");
-} catch (e) {
-  console.warn(
-    "[firebase-config] Firestore initialize warning, reusing or getting instance:",
-    e?.message || e
-  );
-  try {
-    db = getFirestore(app);
-  } catch (dbErr) {
-    console.warn("[firebase-config] Firestore unavailable:", dbErr?.message || dbErr);
-    db = null;
-  }
 }
 
 /* ------------------------------------------------------------------ */
