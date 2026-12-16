@@ -57,10 +57,10 @@ const __dirname = path.dirname(__filename);
 // ======================================================
 setGlobalOptions({
   region: "us-central1",
-  maxInstances: 2,        // lower to stay under regional CPU quota
+  maxInstances: 2,
   cpu: 0.5,
-  memory: "512MiB",
-  concurrency: 1,         // required when cpu < 1
+  memory: "256MiB",   // lower default
+  concurrency: 1,
 });
 // ======================================================
 // SECRETS
@@ -1891,10 +1891,12 @@ const REACTION_TYPES = ["respect", "truth", "solidarity", "impact"];
 
 export const onTestimonyReactionWriteV2 = onDocumentWritten(
   {
-    document: "testimonies/{testimonyId}/reactions/{uid}",
+    document: "testimonies/{id}/reactions/{reactionId}", // adjust path if needed
     region: "us-central1",
+    cpu: 0.5,           // or 1 if 0.5 is not allowed for this trigger
     memory: "256MiB",
-    maxInstances: 3,
+    maxInstances: 2,
+    concurrency: 1,
   },
   async (event) => {
     const testimonyId = event.params.testimonyId;
