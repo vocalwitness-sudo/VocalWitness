@@ -2592,24 +2592,12 @@ export const warmCuratedNews = onSchedule(
   {
     schedule: "every 15 minutes",
     region: "us-central1",
-    memory: "256MiB",
-    timeoutSeconds: 45,
+    memory: "512MiB",
+    timeoutSeconds: 60,
     maxInstances: 1,
-    cpu: 0.25,
+    cpu: 1,               // must be at least 1 when concurrency is allowed
   },
   async () => {
-    const headlines = await buildHeadlines();
-    if (headlines.length >= 3) {
-      const now = Date.now();
-      await db.doc(NEWS_CACHE_DOC).set({
-        headlines,
-        updatedAtMs: now,
-        updatedAtIso: new Date(now).toISOString()
-      }, { merge: true });
-      logger.info("Curated news cache warmed", { count: headlines.length });
-    }
-  }
-);
 
 /**
  * Keep liveRooms.participantCount in sync from the participants subcollection.
