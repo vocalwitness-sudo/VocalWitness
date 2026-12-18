@@ -57,10 +57,10 @@ const __dirname = path.dirname(__filename);
 // ======================================================
 setGlobalOptions({
   region: "us-central1",
-  maxInstances: 5,          // or whatever you need
+  maxInstances: 5,
   cpu: 0.5,
   memory: "256MiB",
-  concurrency: 1,           // MUST be 1 when cpu < 1
+  concurrency: 1,           // REQUIRED when cpu < 1
 });
 // ======================================================
 // SECRETS
