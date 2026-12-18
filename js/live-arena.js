@@ -168,20 +168,23 @@ export function initLiveArena() {
           const grid = document.getElementById('liveRoomsGrid');
           if (grid) {
             const needIndex = /index/i.test(err2?.message || err?.message || '');
-            grid.innerHTML = `
-              <div class="col-span-full py-16 text-center text-red-400">
-                <p class="font-medium">${escapeHTML(t('couldNotLoadLiveRoomsTitle', 'Could not load live rooms'))}</p>
-                <p class="text-sm text-zinc-500 mt-1">
-                  ${escapeHTML(
-                    needIndex
-                      ? t(
-                          'missingCompositeIndexHint',
-                          'Firestore index missing for isLive + participantCount. Deploy indexes or use the link in the browser console.'
-                        )
-                      : err2?.message || t('checkConnectionPermissionsHint', 'Check connection or permissions, then refresh.')
-                  )}
-                </p>
-              </div>`;
+           grid.innerHTML = `
+  <div class="col-span-full py-16 sm:py-20 text-center">
+    <div class="text-6xl mb-5 opacity-80" aria-hidden="true">🏟️</div>
+    <h3 class="text-2xl font-bold text-white mb-2">
+      No live rooms yet
+    </h3>
+    <p class="text-zinc-400 max-w-md mx-auto mb-8">
+      Be the <span class="text-sky-400 font-semibold">first citizen</span> to open a stage.
+      Start a room for traffic, safety, elections, or anything happening right now.
+    </p>
+    <button type="button" id="arena-empty-create"
+      class="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 px-6 py-3.5 text-base font-bold text-white shadow-xl shadow-sky-500/30 hover:brightness-110 active:scale-95 transition">
+      <span aria-hidden="true">🎙️</span>
+      Be the first to start a room
+    </button>
+    <p class="mt-4 text-xs text-zinc-500">Takes less than 10 seconds • Requires sign-in</p>
+  </div>`;
           }
         }
       );
@@ -326,16 +329,20 @@ function renderRooms(rooms) {
   if (!grid) return;
 
   if (!rooms.length) {
-    grid.innerHTML = `
-      <div class="col-span-full py-20 text-center text-zinc-500">
-        <div class="text-6xl mb-5 opacity-70" aria-hidden="true">🌍</div>
-        <p class="text-xl font-medium text-zinc-300">${escapeHTML(t('noLiveRoomsYetTitle', 'No live rooms yet'))}</p>
-        <p class="text-sm mt-2 text-zinc-500">${escapeHTML(t('noLiveRoomsYetSubtitle', 'Be the first to open a stage for the world'))}</p>
-        <button type="button" id="arena-empty-create"
-          class="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-sky-500/25 hover:brightness-110 active:scale-95">
-          ${escapeHTML(t('startARoomBtn', '+ Start a Room'))}
-        </button>
-      </div>`;
+   grid.innerHTML = `
+  <div class="col-span-full py-16 text-center text-red-400">
+    <p class="font-medium">${escapeHTML(t('couldNotLoadLiveRoomsTitle', 'Could not load live rooms'))}</p>
+    <p class="text-sm text-zinc-500 mt-1">
+      ${escapeHTML(
+        needIndex
+          ? t(
+              'missingCompositeIndexHint',
+              'Firestore index missing for isLive + participantCount. Deploy indexes or use the link in the browser console.'
+            )
+          : err2?.message || t('checkConnectionPermissionsHint', 'Check connection or permissions, then refresh.')
+      )}
+    </p>
+  </div>`;
     document.getElementById('arena-empty-create')?.addEventListener('click', () => {
       document.getElementById('createRoomBtn')?.click();
     });
