@@ -57,10 +57,10 @@ const __dirname = path.dirname(__filename);
 // ======================================================
 setGlobalOptions({
   region: "us-central1",
-  maxInstances: 5,          // was 20 — main quota saver
-  cpu: 0.5,                 // was 1
-  memory: "256MiB",         // raise per-function only where needed
-  concurrency: 40,          // optional; lower if you keep cpu: 1
+  maxInstances: 5,          // or whatever you need
+  cpu: 0.5,
+  memory: "256MiB",
+  concurrency: 1,           // MUST be 1 when cpu < 1
 });
 // ======================================================
 // SECRETS
