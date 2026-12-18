@@ -22,8 +22,8 @@ export function createGetUploadUrl({
       secrets: [r2AccessKeyId, r2SecretAccessKey],
       memory: "512MiB",
       timeoutSeconds: 60,
-      maxInstances: 10, // keep ≤ remaining quota
-      // cpu: 0.5,
+      maxInstances: 3,          // lowered for CPU quota
+      // cpu: 0.5,              // inherits global 0.5 + concurrency: 1
     },
     (req, res) => {
       corsHandler(req, res, async () => {
