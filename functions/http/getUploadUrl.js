@@ -17,13 +17,14 @@ export function createGetUploadUrl({
   r2SecretAccessKey,
 }) {
    return onRequest(
-    {
-      cors: allowedOrigins,
-      secrets: [r2AccessKeyId, r2SecretAccessKey],
-      memory: "512MiB",
-      timeoutSeconds: 60,
-      maxInstances: 30,
-    },
+   {
+  cors: allowedOrigins,
+  secrets: [r2AccessKeyId, r2SecretAccessKey],
+  memory: "512MiB",
+  timeoutSeconds: 60,
+  maxInstances: 10,         // was 30 — must be ≤ remaining quota
+  // cpu: 0.5,              // optional explicit override
+}
     (req, res) => {
       corsHandler(req, res, async () => {
         if (req.method === "OPTIONS") return res.status(204).send("");
