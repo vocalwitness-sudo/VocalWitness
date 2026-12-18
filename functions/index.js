@@ -57,10 +57,10 @@ const __dirname = path.dirname(__filename);
 // ======================================================
 setGlobalOptions({
   region: "us-central1",
-  maxInstances: 5,
+  maxInstances: 3,        // lower further
   cpu: 0.5,
   memory: "256MiB",
-  concurrency: 1,           // REQUIRED when cpu < 1
+  concurrency: 1,         // critical
 });
 // ======================================================
 // SECRETS
@@ -1891,15 +1891,15 @@ const REACTION_TYPES = ["respect", "truth", "solidarity", "impact"];
 
 export const onTestimonyReactionWriteV2 = onDocumentWritten(
   {
-    document: "testimonies/{id}/reactions/{reactionId}", // adjust path if needed
+    document: "testimonies/{testimonyId}/reactions/{reactionId}", // also fix the param name
     region: "us-central1",
-    cpu: 0.5,           // or 1 if 0.5 is not allowed for this trigger
+    cpu: 0.25,            // or keep 0.5
     memory: "256MiB",
-    maxInstances: 2,
+    maxInstances: 1,      // was 2
     concurrency: 1,
   },
   async (event) => {
-    const testimonyId = event.params.testimonyId;
+    const testimonyId = event.params.testimonyId; // now matches
     if (!testimonyId) return;
 
     const before = event.data?.before?.exists ? event.data.before.data() : null;
