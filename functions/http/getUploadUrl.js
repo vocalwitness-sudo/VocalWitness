@@ -16,21 +16,15 @@ export function createGetUploadUrl({
   r2AccessKeyId,
   r2SecretAccessKey,
 }) {
- return onRequest(
-  {
-    cors: allowedOrigins,
-    secrets: [r2AccessKeyId, r2SecretAccessKey],
-    memory: "512MiB",
-    timeoutSeconds: 60,
-    maxInstances: 10,         // or 30 if quota allows
-    // cpu: 0.5,
-  },                          // ← comma is required
-  (req, res) => {
-    corsHandler(req, res, async () => {
-      // ... rest of the function
-    });
-  }
-);
+  return onRequest(
+    {
+      cors: allowedOrigins,
+      secrets: [r2AccessKeyId, r2SecretAccessKey],
+      memory: "512MiB",
+      timeoutSeconds: 60,
+      maxInstances: 10, // keep ≤ remaining quota
+      // cpu: 0.5,
+    },
     (req, res) => {
       corsHandler(req, res, async () => {
         if (req.method === "OPTIONS") return res.status(204).send("");
