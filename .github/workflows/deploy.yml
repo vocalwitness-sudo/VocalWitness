@@ -47,38 +47,34 @@ jobs:
             --force \
             --non-interactive
 
-      # ---------- Split HTTP functions (avoids CPU quota on health-check) ----------
+      # ---------- HTTP functions required by hosting rewrites (split) ----------
       - name: Deploy sitemap + ogPost
         run: |
           firebase deploy \
             --only "functions:sitemap,functions:ogPost" \
             --project vocalwitness-3affa \
-            --force \
-            --non-interactive
+            --force --non-interactive
 
       - name: Deploy getSystemHealth
         run: |
           firebase deploy \
             --only "functions:getSystemHealth" \
             --project vocalwitness-3affa \
-            --force \
-            --non-interactive
+            --force --non-interactive
 
       - name: Deploy getCuratedNews
         run: |
           firebase deploy \
             --only "functions:getCuratedNews" \
             --project vocalwitness-3affa \
-            --force \
-            --non-interactive
+            --force --non-interactive
 
       - name: Deploy tickerHeadlines
         run: |
           firebase deploy \
             --only "functions:tickerHeadlines" \
             --project vocalwitness-3affa \
-            --force \
-            --non-interactive
+            --force --non-interactive
 
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
@@ -90,70 +86,187 @@ jobs:
         env:
           FIREBASE_CLI_EXPERIMENTS: webframeworks
 
-      # ---------- Cloud Functions: staged (avoids mass health-check + CPU quota failures) ----------
-
-      # Stage 1 — core product path (publish / upload / phone / moderation)
-      - name: Deploy Cloud Functions (core)
+      # ---------- Stage 1 — core product path (split) ----------
+      - name: Deploy submitTestimonySecure
         run: |
           firebase deploy \
-            --only "functions:submitTestimonySecure,functions:getUploadUrl,functions:getPresignedUrl,functions:confirmPhoneVerification,functions:moderatePostContent,functions:setUserClaims,functions:analyzeToxicity,functions:initializeCitizenProfile" \
+            --only "functions:submitTestimonySecure" \
             --project vocalwitness-3affa \
-            --force \
-            --non-interactive
+            --force --non-interactive
 
-      # Stage 2 — webhooks + payments + heavy tasks
-      - name: Deploy Cloud Functions (http)
+      - name: Deploy getUploadUrl + getPresignedUrl
         run: |
           firebase deploy \
-            --only "functions:paystackWebhook,functions:nowPaymentsWebhook,functions:initializePaystack,functions:heavyProcessingTask" \
+            --only "functions:getUploadUrl,functions:getPresignedUrl" \
             --project vocalwitness-3affa \
-            --force \
-            --non-interactive
+            --force --non-interactive
 
-      # Stage 3a — jobs / schedulers / integrity
-      - name: Deploy Cloud Functions (jobs + integrity)
+      - name: Deploy confirmPhoneVerification
         run: |
           firebase deploy \
-            --only "functions:cleanupExpiredPendingMedia,functions:operationalCleanup,functions:warmCuratedNews,functions:dailyAnchor,functions:triggerAnchorNow,functions:dailyIntegrityHealth,functions:runIntegrityHealthNow,functions:verifyAndTimestampMedia" \
+            --only "functions:confirmPhoneVerification" \
             --project vocalwitness-3affa \
-            --force \
-            --non-interactive
+            --force --non-interactive
 
-      # Stage 3b — triggers + LiveKit + ZK
-      - name: Deploy Cloud Functions (triggers + zk)
+      - name: Deploy moderatePostContent + analyzeToxicity
         run: |
           firebase deploy \
-            --only "functions:onTestimonyReactionWriteV2,functions:onLiveRoomParticipantWriteV2,functions:generateZKProof,functions:verifyAndElevateZKProof,functions:registerZKCommitment,functions:getLiveKitToken,functions:requestTimestamp,functions:castDaoVote" \
+            --only "functions:moderatePostContent,functions:analyzeToxicity" \
             --project vocalwitness-3affa \
-            --force \
-            --non-interactive
+            --force --non-interactive
 
-      # Stage 3c — admin functions
-      - name: Deploy Cloud Functions (admin)
+      - name: Deploy setUserClaims + initializeCitizenProfile
         run: |
           firebase deploy \
-            --only "functions:banUser,functions:unbanUser,functions:moderatedDelete,functions:restoreHiddenContent,functions:evaluateTrustTier" \
+            --only "functions:setUserClaims,functions:initializeCitizenProfile" \
             --project vocalwitness-3affa \
-            --force \
-            --non-interactive
+            --force --non-interactive
 
-      # Stage 3d — AI tools
-      - name: Deploy Cloud Functions (ai tools)
+      # ---------- Stage 2 — webhooks + payments ----------
+      - name: Deploy paystackWebhook
         run: |
           firebase deploy \
-            --only "functions:translateTestimony,functions:transcribeAudioWitness,functions:summarizeReport,functions:detectSyntheticMedia,functions:checkContentConsistency,functions:suggestCorroborations,functions:scoreToxicity" \
+            --only "functions:paystackWebhook" \
             --project vocalwitness-3affa \
-            --force \
-            --non-interactive
+            --force --non-interactive
 
-      # Optional catch-all: any export not listed above (safe after stages)
+      - name: Deploy nowPaymentsWebhook
+        run: |
+          firebase deploy \
+            --only "functions:nowPaymentsWebhook" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      - name: Deploy initializePaystack
+        run: |
+          firebase deploy \
+            --only "functions:initializePaystack" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      - name: Deploy heavyProcessingTask
+        run: |
+          firebase deploy \
+            --only "functions:heavyProcessingTask" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      # ---------- Stage 3a — jobs / schedulers / integrity ----------
+      - name: Deploy cleanup + operationalCleanup
+        run: |
+          firebase deploy \
+            --only "functions:cleanupExpiredPendingMedia,functions:operationalCleanup" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      - name: Deploy warmCuratedNews
+        run: |
+          firebase deploy \
+            --only "functions:warmCuratedNews" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      - name: Deploy dailyAnchor + triggerAnchorNow
+        run: |
+          firebase deploy \
+            --only "functions:dailyAnchor,functions:triggerAnchorNow" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      - name: Deploy integrity health
+        run: |
+          firebase deploy \
+            --only "functions:dailyIntegrityHealth,functions:runIntegrityHealthNow" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      - name: Deploy verifyAndTimestampMedia
+        run: |
+          firebase deploy \
+            --only "functions:verifyAndTimestampMedia" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      # ---------- Stage 3b — triggers + LiveKit + ZK ----------
+      - name: Deploy onTestimonyReactionWriteV2
+        run: |
+          firebase deploy \
+            --only "functions:onTestimonyReactionWriteV2" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      - name: Deploy onLiveRoomParticipantWriteV2
+        run: |
+          firebase deploy \
+            --only "functions:onLiveRoomParticipantWriteV2" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      - name: Deploy ZK functions
+        run: |
+          firebase deploy \
+            --only "functions:generateZKProof,functions:verifyAndElevateZKProof,functions:registerZKCommitment" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      - name: Deploy getLiveKitToken + requestTimestamp + castDaoVote
+        run: |
+          firebase deploy \
+            --only "functions:getLiveKitToken,functions:requestTimestamp,functions:castDaoVote" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      # ---------- Stage 3c — admin functions ----------
+      - name: Deploy banUser + unbanUser
+        run: |
+          firebase deploy \
+            --only "functions:banUser,functions:unbanUser" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      - name: Deploy moderatedDelete + restoreHiddenContent
+        run: |
+          firebase deploy \
+            --only "functions:moderatedDelete,functions:restoreHiddenContent" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      - name: Deploy evaluateTrustTier
+        run: |
+          firebase deploy \
+            --only "functions:evaluateTrustTier" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      # ---------- Stage 3d — AI tools ----------
+      - name: Deploy translateTestimony + transcribeAudioWitness
+        run: |
+          firebase deploy \
+            --only "functions:translateTestimony,functions:transcribeAudioWitness" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      - name: Deploy summarizeReport + detectSyntheticMedia
+        run: |
+          firebase deploy \
+            --only "functions:summarizeReport,functions:detectSyntheticMedia" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      - name: Deploy checkContentConsistency + suggestCorroborations + scoreToxicity
+        run: |
+          firebase deploy \
+            --only "functions:checkContentConsistency,functions:suggestCorroborations,functions:scoreToxicity" \
+            --project vocalwitness-3affa \
+            --force --non-interactive
+
+      # Optional catch-all
       - name: Deploy remaining functions
         run: |
           firebase deploy \
             --only functions \
             --project vocalwitness-3affa \
-            --force \
-            --non-interactive
+            --force --non-interactive
         continue-on-error: true
 
       - name: Smoke check system health
