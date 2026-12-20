@@ -2557,7 +2557,14 @@ export { dailyIntegrityHealth, runIntegrityHealthNow } from "./integrity-health.
 export { operationalCleanup } from "./cleanup.js";
 
 export const getSystemHealth = onRequest(
-  { cors: true, invoker: "public", memory: "256MiB" },
+  { 
+    cors: true, 
+    invoker: "public", 
+    memory: "256MiB",
+    cpu: 0.25,          // ← add this
+    maxInstances: 2,
+    concurrency: 1
+  },
   async (req, res) => {
     try {
       const [integritySnap, pendingSnap, rootSnap] = await Promise.all([
