@@ -880,32 +880,6 @@
         <span class="text-base leading-none" aria-hidden="true">🏟️</span>
         <span class="truncate" data-i18n="liveArenaTab">Arena</span>
       </button>
-      <!-- Live Arena – Be the first CTA -->
-<div class="mx-auto max-w-3xl px-4 mb-6">
-  <div class="relative overflow-hidden rounded-2xl border border-sky-500/40 bg-gradient-to-br from-sky-950/90 via-zinc-900 to-cyan-950/70 p-5 sm:p-6 shadow-xl shadow-sky-900/20">
-    <div class="absolute -right-6 -top-6 h-32 w-32 rounded-full bg-sky-500/10 blur-2xl" aria-hidden="true"></div>
-    
-    <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="flex items-start gap-3">
-        <span class="text-3xl sm:text-4xl" aria-hidden="true">🏟️</span>
-        <div>
-          <p class="font-bold text-sky-300 text-lg">Live Arena is empty</p>
-          <p class="text-sm text-zinc-400 mt-0.5 max-w-sm">
-            Be the first to open a real-time citizen stage. Speak, react, and seal what is happening right now.
-          </p>
-        </div>
-      </div>
-      
-      <button type="button"
-              onclick="window.switchTab && window.switchTab('arena')"
-              class="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-5 py-3 text-sm font-bold text-zinc-950 shadow-lg shadow-sky-500/30 transition hover:bg-sky-400 active:scale-95">
-        <span aria-hidden="true">🎙️</span>
-        Start the first room
-      </button>
-    </div>
-  </div>
-</div>
-      
       
       <!-- 4. Circle -->
       <button type="button" 
@@ -974,6 +948,33 @@
     </div>
   </div>
 </div>
+
+  <!-- ========== LIVE ARENA EMPTY STATE CTA (correct place) ========== -->
+<div class="mb-6">
+  <div class="relative overflow-hidden rounded-2xl border border-sky-500/40 bg-gradient-to-br from-sky-950/90 via-zinc-900 to-cyan-950/70 p-5 sm:p-6 shadow-xl shadow-sky-900/20">
+    <div class="absolute -right-6 -top-6 h-32 w-32 rounded-full bg-sky-500/10 blur-2xl" aria-hidden="true"></div>
+    
+    <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-start gap-3">
+        <span class="text-3xl sm:text-4xl" aria-hidden="true">🏟️</span>
+        <div>
+          <p class="font-bold text-sky-300 text-lg">Live Arena is empty</p>
+          <p class="text-sm text-zinc-400 mt-0.5 max-w-sm">
+            Be the first to open a real-time citizen stage. Speak, react, and seal what is happening right now.
+          </p>
+        </div>
+      </div>
+      
+      <button type="button"
+              onclick="window.switchTab && window.switchTab('arena')"
+              class="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-5 py-3 text-sm font-bold text-zinc-950 shadow-lg shadow-sky-500/30 transition hover:bg-sky-400 active:scale-95">
+        <span aria-hidden="true">🎙️</span>
+        Start the first room
+      </button>
+    </div>
+  </div>
+</div>
+
 <!-- ====================== 1. PUBLIC SQUARE ====================== -->
 <section id="public-square" 
          data-view="citizenTalkView" 
