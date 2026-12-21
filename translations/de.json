@@ -261,7 +261,7 @@
   "shareBtn": "Teilen",
   "viewInSquareBtn": "Auf dem öffentlichen Platz ansehen ↓",
   "evidencePackNote": "Sichere Prüfdatei mit kryptografischen Hashes. Keine App-Installation erforderlich.",
-  "emptySquareTitle": "Auf dem Platz ist es ruhig",
+ "emptySquareTitle": "Der Platz wartet auf den ersten versiegelten Bürgerbericht",
   "emptySquareDescription": "Sei der Erste, der einen erstklassigen versiegelten Bürgerbericht veröffentlicht. Medien werden auf deinem Gerät mit clientseitigem SHA-256 gehasht. Nach dem Versiegeln bleibt der Bericht mit einem Evidence Pack überprüfbar.",
   "emptySquareFootnote": "Kostenlos · Client-seitiges SHA-256 · Evidence Pack · Keine Werbung auf Zeugenaussagen",
   "newHerePrompt": "Neu hier?",
@@ -269,7 +269,7 @@
   "orReadPrefix": "oder lesen Sie die",
   "emptyFeedTitle": "Der Platz wartet auf versiegelte Meldungen",
   "emptyFeedDesc": "Gehören Sie zu den ersten Bürgern, die eine kryptografisch versiegelte Meldung veröffentlichen. Ihre Stimme wird Teil des versiegelten öffentlichen Registers.",
- "speakAsCitizenBtn": "Sprechen & Ersten Bericht versiegeln"
+ "speakAsCitizenBtn": "Sprechen & Ersten Bericht versiegeln",
   "liveVoiceWeightNote": "Live-Stimme hat als Beweis größeres Gewicht",
   "ledgerChainReady": "Kette: Bereit",
   "liveArenaTitle": "Live-Arena",
