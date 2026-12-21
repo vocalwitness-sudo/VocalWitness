@@ -22,23 +22,23 @@ export function renderEmptySquare(container) {
         🛡️
       </div>
       <h2 class="text-xl font-bold text-white tracking-tight mb-2">
-        ${escapeHTML(t('emptySquareTitle', 'The Square is waiting for the first sealed report'))}
+        ${escapeHTML(t('emptySquareTitle', 'The Square is waiting for the first sealed citizen report'))}
       </h2>
       <p class="text-sm text-zinc-400 leading-relaxed mb-6">
         ${escapeHTML(
           t(
             'emptySquareDescription',
-            'Be among the first citizens to publish what you saw. Media is hashed on your device. Once sealed, it stays verifiable.'
+            'Be the first to publish a first-hand sealed report. Media is hashed on your device with client-side SHA-256. Once sealed, it stays verifiable with an Evidence Pack.'
           )
         )}
       </p>
       <button type="button"
               id="vw-empty-speak-btn"
               class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm shadow-lg shadow-emerald-500/25 transition active:scale-95">
-        <span aria-hidden="true">🎙️</span> ${escapeHTML(t('speakAsCitizenBtn', 'Speak as a Citizen'))}
+        <span aria-hidden="true">🎙️</span> ${escapeHTML(t('speakAsCitizenBtn', 'Speak & Seal a First-hand Report'))}
       </button>
       <p class="mt-4 text-[11px] text-zinc-500">
-        ${escapeHTML(t('emptySquareFootnote', 'Free · Privacy Shield available · No ads on testimony'))}
+        ${escapeHTML(t('emptySquareFootnote', 'Free · Client-side SHA-256 · Evidence Pack · No ads on testimony'))}
       </p>
     </div>
   `;
