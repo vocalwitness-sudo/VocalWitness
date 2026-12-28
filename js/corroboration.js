@@ -165,7 +165,7 @@ export async function submitCorroboration(testimonyId, opts = {}) {
     // 6. High-signal notification to report owner (non-blocking)
     if (testimony.authorId) {
         try {
-            await notifyCorroboration(testimony.authorId, user.uid, testimonyId);
+            
         } catch (err) {
             console.warn("Corroboration notification failed (non-fatal):", err);
         }
