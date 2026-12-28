@@ -854,7 +854,7 @@
   "safetyTier3Desc": "Rahotanni da ke da hashing na media a na'urar mai amfani da kayan sahihanci mafi ƙarfi.",
   "safetyMissionLabel": "Manufar Protocol",
   "safetyMissionDesc": "Gina dandalin jama'a abin dogaro inda bayar da rahoton gaskiya ke samun goyon bayan ƙaƙƙarfan kariya ta tsari da bayyanannun ƙa'idojin aiki.",
-   "emptySquareDescription": "Be the first to publish a first-hand sealed report. Media is hashed on your device with client-side SHA-256. Once sealed, it stays verifiable with an Evidence Pack.",
-  "emptySquareFootnote": "Free · Client-side SHA-256 · Evidence Pack · No ads on testimony",
-  "speakAsCitizenBtn": "Speak & Seal a First-hand Report"
+   "emptySquareDescription": "Kasance na farko da ya wallafa rahoton farko da aka rufe. Ana yi wa kafofin watsa labarai hashing a na'urarka ta SHA-256. Da zarar an rufe shi, yana ci gaba da tabbaci da Kunshin Shaida.",
+  "emptySquareFootnote": "Kyauta · SHA-256 a na'ura · Kunshin Shaida · Babu talla a shaida",
+  "speakAsCitizenBtn": "Yi Magana & Rufe Rahoton Farko"
 }
