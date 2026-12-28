@@ -391,17 +391,6 @@ async function handleCommentSubmission() {
             isAnonymous: commentData.isAnonymous
         });
 
-        // Notify report owner (non-fatal; does not block comment success)
-        try {
-            const testimonySnap = await getDoc(doc(db, "testimonies", currentPostId));
-            const ownerId = testimonySnap.exists() ? testimonySnap.data()?.authorId : null;
-            const isReply = !!commentData.parentId;
-            if (ownerId) {
-                await notifyComment(ownerId, user.uid, currentPostId, isReply);
-            }
-        } catch (notifErr) {
-            console.warn("[comments] notifyComment failed (non-fatal):", notifErr);
-        }
 
         if (input) input.value = '';
         cancelReplyTarget();
