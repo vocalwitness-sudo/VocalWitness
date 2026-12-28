@@ -853,5 +853,9 @@
   "safetyTier2Desc": "Verificação por telefone para reduzir spam e bots.",
   "safetyTier3Desc": "Relatos apoiados por hashing de mídia no lado do cliente e ferramentas de integridade mais fortes.",
   "safetyMissionLabel": "Missão do protocolo",
-  "safetyMissionDesc": "Construir uma praça pública confiável onde relatos baseados em fatos sejam apoiados por proteções estruturais sólidas e padrões operacionais claros."
+  "safetyMissionDesc": "Construir uma praça pública confiável onde relatos baseados em fatos sejam apoiados por proteções estruturais sólidas e padrões operacionais claros.",
+    "emptySquareDescription": "Seja o primeiro a publicar um relato selado em primeira mão. A mídia é hashada no seu dispositivo com SHA-256 no cliente. Depois de selada, continua verificável com um pacote de evidências.",
+  "emptySquareFootnote": "Grátis · SHA-256 no cliente · Pacote de evidências · Sem anúncios em depoimentos",
+  "speakAsCitizenBtn": "Falar e selar um relato em primeira mão"
+
 }
