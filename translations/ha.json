@@ -853,5 +853,8 @@
   "safetyTier2Desc": "Tabbatar da waya don rage spam da bots.",
   "safetyTier3Desc": "Rahotanni da ke da hashing na media a na'urar mai amfani da kayan sahihanci mafi ƙarfi.",
   "safetyMissionLabel": "Manufar Protocol",
-  "safetyMissionDesc": "Gina dandalin jama'a abin dogaro inda bayar da rahoton gaskiya ke samun goyon bayan ƙaƙƙarfan kariya ta tsari da bayyanannun ƙa'idojin aiki."
+  "safetyMissionDesc": "Gina dandalin jama'a abin dogaro inda bayar da rahoton gaskiya ke samun goyon bayan ƙaƙƙarfan kariya ta tsari da bayyanannun ƙa'idojin aiki.",
+   "emptySquareDescription": "Be the first to publish a first-hand sealed report. Media is hashed on your device with client-side SHA-256. Once sealed, it stays verifiable with an Evidence Pack.",
+  "emptySquareFootnote": "Free · Client-side SHA-256 · Evidence Pack · No ads on testimony",
+  "speakAsCitizenBtn": "Speak & Seal a First-hand Report"
 }
