@@ -861,5 +861,8 @@
   "safetyTier2Desc": "Uthibitisho wa simu kupunguza spam na bots.",
   "safetyTier3Desc": "Ripoti zinazoungwa mkono na hashing ya vyombo vya habari kwenye kifaa cha mtumiaji na zana imara zaidi za uadilifu.",
   "safetyMissionLabel": "Dhamira ya Itifaki",
-  "safetyMissionDesc": "Kujenga uwanja wa umma unaotegemewa ambapo uripoti wa ukweli unaungwa mkono na ulinzi imara wa kimuundo na viwango wazi vya kiutendaji."
+  "safetyMissionDesc": "Kujenga uwanja wa umma unaotegemewa ambapo uripoti wa ukweli unaungwa mkono na ulinzi imara wa kimuundo na viwango wazi vya kiutendaji.",
+    "emptySquareDescription": "Kuwa wa kwanza kuchapisha ripoti iliyofungwa ya moja kwa moja. Faili hupigwa hash kwenye kifaa chako kwa SHA-256. Zikishafungwa, hubaki kuthibitishwa na Kifurushi cha Ushahidi.",
+  "emptySquareFootnote": "Bure · SHA-256 upande wa kifaa · Kifurushi cha Ushahidi · Hakuna matangazo kwenye ushuhuda",
+  "speakAsCitizenBtn": "Zungumza na Muhuri Ripoti ya Moja kwa Moja"
 }
