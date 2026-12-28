@@ -853,5 +853,8 @@
   "safetyTier2Desc": "Nkwenye ekwentị iji belata spam na bots.",
   "safetyTier3Desc": "Mkọkọ nke ntinye hash na mgbasa ozi na ngwaọrụ onye ọrụ na ngwaọrụ iguzosi ike n'ihe siri ike karịa na-akwado.",
   "safetyMissionLabel": "Ebumnuche Usoro",
-  "safetyMissionDesc": "Ịwulite ọgbakọ ọha a pụrụ ịdabere na ya ebe a na-akwado mkọkọ eziokwu site na nchekwa nhazi siri ike na ụkpụrụ ọrụ doro anya."
+  "safetyMissionDesc": "Ịwulite ọgbakọ ọha a pụrụ ịdabere na ya ebe a na-akwado mkọkọ eziokwu site na nchekwa nhazi siri ike na ụkpụrụ ọrụ doro anya.",
+    "emptySquareDescription": "Bụrụ onye mbụ bipụtara akụkọ mbụ e mechiri emechi. A na-eji SHA-256 mee hash na ngwaọrụ gị. Ozugbo e mechiri ya, ọ na-anọgide na-enwe ike nkwenye site na Ngwugwu Akaebe.",
+  "emptySquareFootnote": "N'efu · SHA-256 na ngwaọrụ · Ngwugwu Akaebe · Enweghị mgbasa ozi na akaebe",
+  "speakAsCitizenBtn": "Kwuo & Mechie Akụkọ Mbụ"
 }
