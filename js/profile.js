@@ -52,6 +52,7 @@ function isPrivacyPrivate(userData) {
     return !userData || userData.hidePublicInfo !== false;
 }
 
+
 async function syncPublicProfile(uid, userData) {
     if (!uid || !userData) return;
     try {
@@ -83,6 +84,74 @@ async function syncPublicProfile(uid, userData) {
     } catch (err) {
         console.warn("[profile] syncPublicProfile failed:", err);
     }
+}
+
+const DEFAULT_NOTIF_PREFS = {
+  governance: true,
+  witness: true,
+  security: true,
+};
+
+function getNotifPrefs(userData) {
+  const p = userData?.notificationPrefs || {};
+  return {
+    governance: p.governance !== false,
+    witness: p.witness !== false,
+    security: p.security !== false,
+  };
+}
+
+function applyNotifPrefsToUI(userData) {
+  const prefs = getNotifPrefs(userData);
+  const map = {
+    'pref-governance': prefs.governance,
+    'pref-witness': prefs.witness,
+    'pref-security': prefs.security,
+  };
+  Object.entries(map).forEach(([id, on]) => {
+    const el = document.getElementById(id);
+    if (el) el.checked = !!on;
+  });
+}
+
+async function saveNotifPrefsFromUI() {
+  const user = auth.currentUser;
+  if (!user) return;
+
+  const prefs = {
+    governance: !!document.getElementById('pref-governance')?.checked,
+    witness: !!document.getElementById('pref-witness')?.checked,
+    security: !!document.getElementById('pref-security')?.checked,
+  };
+
+  try {
+    await updateDoc(doc(db, 'users', user.uid), {
+      notificationPrefs: prefs,
+      updatedAt: serverTimestamp(),
+    });
+    // keep local cache in sync
+    if (currentUserData) {
+      currentUserData.notificationPrefs = prefs;
+      window.currentUserData = currentUserData;
+    }
+    showToast(t('prefsSaved', 'Notification preferences saved'), 'success');
+  } catch (err) {
+    console.warn('[profile] saveNotifPrefs failed:', err);
+    showToast(t('prefsSaveFailed', 'Could not save preferences'), 'error');
+  }
+}
+
+function wireNotifPrefListeners() {
+  if (window.__vwNotifPrefsWired) return;
+  window.__vwNotifPrefsWired = true;
+
+  ['pref-governance', 'pref-witness', 'pref-security'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('change', () => {
+      saveNotifPrefsFromUI();
+    });
+  });
 }
 
 // ====================== OPEN / CLOSE MAIN PROFILE MODAL ======================
