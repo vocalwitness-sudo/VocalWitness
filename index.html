@@ -8,11 +8,11 @@
   <!-- Brand & Theme -->
   <meta name="theme-color" content="#10b981">
   <meta name="color-scheme" content="dark">
-<meta name="description" content="VocalWitness is a privacy-first public square for sealed citizen reports. Publish first-hand voice, photo and video with client-side SHA-256 hashing. Download Evidence Packs anyone can verify. Built in Enugu and Lagos, Nigeria — growing across Africa.">
+  <meta name="description" content="VocalWitness is a privacy-first public square for sealed citizen reports. Publish first-hand voice, photo and video with client-side SHA-256 hashing. Download Evidence Packs anyone can verify across Africa and worldwide.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="index, follow">
   <meta name="author" content="Lawmann Ngwu">
-  <meta name="keywords" content="sealed citizen report, client-side SHA-256, Evidence Pack, privacy-first public square, citizen journalism Nigeria, first-hand witness report, verifiable evidence, anti-deepfake, VocalWitness, Enugu, Lagos, Witness Voice, cryptographic seal">
+  <meta name="keywords" content="sealed citizen report, client-side SHA-256, Evidence Pack, privacy-first public square, citizen journalism, first-hand witness report, verifiable evidence, anti-deepfake, VocalWitness, Witness Voice, cryptographic seal, Africa">
   <!-- Canonical -->
   <link rel="canonical" href="https://vocalwitness.com/">
 
@@ -20,7 +20,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://vocalwitness.com/">
   <meta property="og:title" content="VocalWitness • Truth • Evidence • Public Square">
-  <meta property="og:description" content="Privacy-first public square for sealed citizen reports. Client-side SHA-256 hashing, Evidence Packs, and verifiable first-hand evidence. Built in Nigeria.">
+  <meta property="og:description" content="Privacy-first public square for sealed citizen reports. Client-side SHA-256 hashing, Evidence Packs, and verifiable first-hand evidence.">
   <meta property="og:image:height" content="512">
   <meta property="og:site_name" content="VocalWitness">
   <meta property="og:locale" content="en_US">
@@ -28,7 +28,7 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="VocalWitness • Truth • Evidence • Public Square">
- <meta name="twitter:description" content="Privacy-first public square for sealed citizen reports. Client-side SHA-256 hashing + Evidence Packs. First-hand witness reports from Nigeria and beyond.">
+  <meta name="twitter:description" content="Privacy-first public square for sealed citizen reports. Client-side SHA-256 hashing + Evidence Packs. First-hand witness reports across Africa and beyond.">
   <meta name="twitter:image" content="https://vocalwitness.com/logo.png">
 
   <!-- PWA / Mobile -->
@@ -63,7 +63,7 @@
   <link rel="preload" href="./style.css?v=3.3" as="style">
   <link rel="stylesheet" href="./style.css?v=3.3">
 
- <!-- External Scripts – resilient for flaky networks -->
+  <!-- External Scripts – resilient for flaky networks -->
   <script>
     // Load Google Identity Services only when needed (or with error handling)
     function loadGSI() {
@@ -106,7 +106,7 @@
     --text-muted: #94a3b8;
     --text-dim: #64748b;
 
-   /* Must match style.css — 3-row mobile header after C1 */
+    /* Must match style.css — 3-row mobile header after C1 */
     --header-height-mobile: calc(156px + env(safe-area-inset-top, 0px));
     --header-height-desktop: 64px;
   }
@@ -330,7 +330,8 @@
     margin-top: 2px;
   }
 </style>
-<!-- Structured Data / Search Engine Knowledge Graph (LocalBusiness & WebApplication) -->
+
+<!-- Structured Data / Search Engine Knowledge Graph (WebApplication & Organization) -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -342,7 +343,7 @@
       "url": "https://vocalwitness.com/",
       "logo": "https://vocalwitness.com/logo.png",
       "image": "https://vocalwitness.com/logo.png",
-      "description": "Privacy-first public square for sealed citizen reports and verifiable evidence. Client-side SHA-256 hashing, Evidence Packs, and first-hand citizen journalism rooted in Nigeria.",
+      "description": "Privacy-first public square for sealed citizen reports and verifiable evidence. Client-side SHA-256 hashing, Evidence Packs, and first-hand citizen journalism across Africa and worldwide.",
       "applicationCategory": "SocialNetworkingApplication",
       "operatingSystem": "All",
       "offers": {
@@ -355,8 +356,7 @@
         "Downloadable Evidence Pack for independent verification",
         "First-hand Witness Voice channel",
         "Privacy-first public square",
-        "Anti-deepfake media integrity tools",
-        "Citizen journalism Nigeria (Enugu, Lagos)"
+        "Anti-deepfake media integrity tools"
       ],
       "author": {
         "@id": "https://vocalwitness.com/#founder"
@@ -369,38 +369,14 @@
       }
     },
     {
-      "@type": ["Organization", "LocalBusiness"],
+      "@type": "Organization",
       "@id": "https://vocalwitness.com/#organization",
       "name": "VocalWitness",
       "alternateName": "Vocal Witness",
       "url": "https://vocalwitness.com/",
       "logo": "https://vocalwitness.com/logo.png",
       "image": "https://vocalwitness.com/logo.png",
-      "description": "Privacy-first public square for sealed citizen reports and verifiable evidence. Built in Enugu, Nigeria.",
-      "telephone": "+2348135078755",
-      "openingHoursSpecification": {
-        "@type": "OpeningHoursSpecification",
-        "dayOfWeek": [
-          "Monday",
-          "Tuesday",
-          "Wednesday",
-          "Thursday",
-          "Friday",
-          "Saturday",
-          "Sunday"
-        ],
-        "opens": "00:00",
-        "closes": "23:59"
-      },
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Enugu",
-        "addressCountry": "NG"
-      },
-      "foundingLocation": {
-        "@type": "Place",
-        "name": "Enugu, Nigeria"
-      },
+      "description": "Privacy-first public square for sealed citizen reports and verifiable evidence serving Africa and global communities.",
       "founder": {
         "@id": "https://vocalwitness.com/#founder"
       },
@@ -412,16 +388,6 @@
       "@type": "Person",
       "@id": "https://vocalwitness.com/#founder",
       "name": "Lawmann Ngwu",
-      "alternateName": "Lawrence Ngwu O.",
-      "homeLocation": {
-        "@type": "Place",
-        "name": "Enugu, Nigeria",
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Enugu",
-          "addressCountry": "NG"
-        }
-      },
       "jobTitle": "Founder",
       "worksFor": {
         "@id": "https://vocalwitness.com/#organization"
