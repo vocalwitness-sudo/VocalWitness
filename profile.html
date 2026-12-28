@@ -309,23 +309,35 @@
         </div>
 
         <!-- Notification Channels -->
-        <div class="space-y-3">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Notification Channels</h4>
-          <div class="rounded-2xl border border-zinc-700 bg-zinc-900 p-4 space-y-3">
-            <label class="flex items-center justify-between cursor-pointer">
-              <span class="text-sm text-zinc-300">Governance &amp; DAO Proposals</span>
-              <input type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
-            </label>
-            <label class="flex items-center justify-between cursor-pointer">
-              <span class="text-sm text-zinc-300">Witness Verification Alerts</span>
-              <input type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
-            </label>
-            <label class="flex items-center justify-between cursor-pointer">
-              <span class="text-sm text-zinc-300">Security &amp; New Device Logins</span>
-              <input type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
-            </label>
-          </div>
-        </div>
+<div class="space-y-3">
+  <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Notification Channels</h4>
+  <div class="rounded-2xl border border-zinc-700 bg-zinc-900 p-4 space-y-3">
+    <label class="flex items-center justify-between cursor-pointer">
+      <span class="text-sm text-zinc-300">Governance &amp; DAO Proposals</span>
+      <input type="checkbox"
+             id="pref-governance"
+             data-pref="governance"
+             class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+    </label>
+    <label class="flex items-center justify-between cursor-pointer">
+      <span class="text-sm text-zinc-300">Witness Verification Alerts</span>
+      <input type="checkbox"
+             id="pref-witness"
+             data-pref="witness"
+             class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+    </label>
+    <label class="flex items-center justify-between cursor-pointer">
+      <span class="text-sm text-zinc-300">Security &amp; New Device Logins</span>
+      <input type="checkbox"
+             id="pref-security"
+             data-pref="security"
+             class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+    </label>
+  </div>
+  <p class="text-[11px] text-zinc-500 px-1">
+    Controls in-app (and later email) alerts. Core activity (comments, corroborations) still appears in your notification bell.
+  </p>
+</div>
 
         <!-- Danger Zone -->
         <div class="space-y-3 pt-2">
