@@ -836,6 +836,18 @@ service cloud.firestore {
         && request.resource.data.clientTimestamp is number;
       allow update, delete: if false;
     }
+  
+match /client_events/{eventId} {
+  allow create: if true;   // or: if isAuthenticated(); if you only want logged-in users
+  allow read: if isModerator() || isAdmin();
+  allow update, delete: if false;
+}
+
+match /feedback/{feedbackId} {
+  allow create: if true;
+  allow read: if isModerator() || isAdmin();
+  allow update, delete: if isModerator() || isAdmin();
+}
 
     match /dao_proposals/{proposalId} {
       allow read: if true;
