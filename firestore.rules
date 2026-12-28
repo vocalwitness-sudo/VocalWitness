@@ -208,18 +208,19 @@ service cloud.firestore {
     }
 
     function isValidNotification() {
-      return request.resource.data.keys().hasAll(['type', 'createdAt'])
-        && request.resource.data.type is string
-        && request.resource.data.type in [
-             'mention', 'reply', 'vote', 'system', 'witness_alert', 'corroboration'
-           ]
-        && request.resource.data.createdAt is timestamp
-        && (
-             ('senderId' in request.resource.data && request.resource.data.senderId == request.auth.uid)
-             ||
-             ('fromUid' in request.resource.data && request.resource.data.fromUid == request.auth.uid)
-           );
-    }
+  return request.resource.data.keys().hasAll(['type', 'createdAt'])
+    && request.resource.data.type is string
+    && request.resource.data.type in [
+         'mention', 'reply', 'vote', 'system', 'witness_alert', 'corroboration',
+         'follow', 'new_post'   // ADD these
+       ]
+    && request.resource.data.createdAt is timestamp
+    && (
+         ('senderId' in request.resource.data && request.resource.data.senderId == request.auth.uid)
+         ||
+         ('fromUid' in request.resource.data && request.resource.data.fromUid == request.auth.uid)
+       );
+}
 
     function isSafeAuthorTestimonyUpdate() {
       let changed = request.resource.data.diff(resource.data).affectedKeys();
