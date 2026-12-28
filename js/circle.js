@@ -15,6 +15,7 @@ import {
   limit
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
 import { applyTranslations, t } from './i18n.js';
+import { notifyFollow } from './notifications.js';
 
 const CACHE_TTL_MS = 60_000; // 1 min
 
@@ -110,6 +111,11 @@ export async function followUser(targetUid) {
   } catch (_) {
     /* rules may block; non-fatal */
   }
+  try {
+  await notifyFollow(targetUid, uid);
+} catch (e) {
+  console.warn('[circle] follow notification failed:', e);
+}
 
   if (!_cache.following.includes(targetUid)) _cache.following.push(targetUid);
   return true;
