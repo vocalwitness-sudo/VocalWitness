@@ -853,5 +853,8 @@
   "safetyTier2Desc": "Ìjẹ́rìísí fóònù láti dín spam àti bots kù.",
   "safetyTier3Desc": "Àwọn ìròyìn tí hashing media ní ẹ̀rọ olùlò àti irinṣẹ́ ìdúróṣinṣin tí ó lágbára sí i ṣe àtìlẹ́yìn fún.",
   "safetyMissionLabel": "Ète Ìlànà",
-  "safetyMissionDesc": "Kíkọ́ gbagede gbogbo ènìyàn tí ó ṣeé gbẹ́kẹ̀lé níbi tí ìròyìn òtítọ́ ti ń gba àtìlẹ́yìn ààbò ìṣètò lílágbára àti àwọn ìlànà ìṣiṣẹ́ tí ó ṣe kedere."
+  "safetyMissionDesc": "Kíkọ́ gbagede gbogbo ènìyàn tí ó ṣeé gbẹ́kẹ̀lé níbi tí ìròyìn òtítọ́ ti ń gba àtìlẹ́yìn ààbò ìṣètò lílágbára àti àwọn ìlànà ìṣiṣẹ́ tí ó ṣe kedere.",
+    "emptySquareDescription": "Jẹ́ ẹni àkọ́kọ́ láti tẹ ìròyìn àkọ́kọ́ tí a fi èdìdì mú jáde. A ṣe hash sí àwọn ohun èlò lórí ẹ̀rọ rẹ pẹ̀lú SHA-256. Nígbà tí a bá ti fi èdìdì mú un, ó máa ń ṣeé fìdí múlẹ̀ pẹ̀lú Àpò Ẹ̀rí.",
+  "emptySquareFootnote": "Ọ̀fẹ́ · SHA-256 lórí ẹ̀rọ · Àpò Ẹ̀rí · Kò sí ìpolówó lórí ẹ̀rí",
+  "speakAsCitizenBtn": "Sọ̀rọ̀ & Fi Èdìdì Mú Ìròyìn Àkọ́kọ́"
 }
