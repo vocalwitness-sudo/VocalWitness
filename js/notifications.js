@@ -380,6 +380,22 @@ function setupNotificationEventListeners() {
     }
   });
 }
+export async function notifyFollow(targetUid, fromUid) {
+  if (!targetUid || !fromUid || targetUid === fromUid) return;
+  await writeUserNotification(targetUid, {
+    type: "follow",
+    title: t("notifications.followTitle", "New follower"),
+    message: t("notifications.followMsg", "Someone started following you"),
+    href: null, // or /profile?uid=...
+    entityId: fromUid,
+  });
+}
+
+// Expand allowed types in writeUserNotification:
+const allowed = new Set([
+  "mention", "reply", "vote", "system", "witness_alert", "corroboration",
+  "follow", "new_post",
+]);
 
 export async function markAllNotificationsAsRead() {
   if (!auth.currentUser || cachedNotifications.length === 0) return;
