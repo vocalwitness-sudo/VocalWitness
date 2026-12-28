@@ -854,5 +854,8 @@
   "safetyTier2Desc": "Verifikasi telepon untuk mengurangi spam dan bot.",
   "safetyTier3Desc": "Laporan yang didukung hashing media sisi klien dan alat integritas yang lebih kuat.",
   "safetyMissionLabel": "Misi protokol",
-  "safetyMissionDesc": "Membangun ruang publik tepercaya tempat laporan berbasis fakta didukung perlindungan struktural yang kuat dan standar operasional yang jelas."
+  "safetyMissionDesc": "Membangun ruang publik tepercaya tempat laporan berbasis fakta didukung perlindungan struktural yang kuat dan standar operasional yang jelas.",
+    "emptySquareDescription": "Jadilah yang pertama memublikasikan laporan tersegel tangan pertama. Media di-hash di perangkat Anda dengan SHA-256 sisi klien. Setelah disegel, tetap dapat diverifikasi dengan Paket Bukti.",
+  "emptySquareFootnote": "Gratis · SHA-256 sisi klien · Paket Bukti · Tanpa iklan pada kesaksian",
+  "speakAsCitizenBtn": "Bicara & Segel Laporan Tangan Pertama"
 }
