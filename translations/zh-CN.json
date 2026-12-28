@@ -854,5 +854,9 @@
   "safetyTier2Desc": "用于减少垃圾信息和机器人的手机验证。",
   "safetyTier3Desc": "由客户端媒体哈希和更强完整性工具支持的报告。",
   "safetyMissionLabel": "协议使命",
-  "safetyMissionDesc": "打造一个值得信赖的公共广场，让基于事实的报道获得强有力的结构性保护和清晰的操作标准。"
+  "safetyMissionDesc": "打造一个值得信赖的公共广场，让基于事实的报道获得强有力的结构性保护和清晰的操作标准。",
+    "emptySquareDescription": "成为首位发布已封存第一手报告的人。媒体会在你的设备上通过客户端 SHA-256 计算哈希；封存后可通过证据包持续验证。",
+  "emptySquareFootnote": "免费 · 客户端 SHA-256 · 证据包 · 证言无广告",
+  "speakAsCitizenBtn": "讲述并封存第一手报告"
+
 }
