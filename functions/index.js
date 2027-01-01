@@ -275,7 +275,14 @@ export const paystackWebhook = createPaystackWebhook({
 // NOWPayments — same supporter model
 // ======================================================
 export const nowPaymentsWebhook = onRequest(
-  { secrets: [nowpaymentsIpnSecret] },
+  {
+    secrets: [nowpaymentsIpnSecret],
+    cpu: 0.25,          // much lower
+    memory: "256MiB",
+    maxInstances: 1,    // very conservative
+    concurrency: 1,
+    timeoutSeconds: 60
+  },
   async (req, res) => {
     if (req.method !== "POST") {
       return res.status(405).send("Method Not Allowed");
