@@ -1,14 +1,14 @@
 import admin from "firebase-admin";
 import { Resend } from "resend";
-import admin from "firebase-admin";
 
 const db = admin.firestore();
 
 /**
  * Server-side notification writer (Admin SDK — bypasses client rules).
- * Never notifies self. Dedupes by optional dedupeKey within 24h.
+ * Never notifies self. Dedupes by optional dedupeKey.
+ * Also optionally sends email via Resend.
  */
-export async function writeServerNotification(ownerId, payload = {}) {
+export async function writeServerNotification(ownerId, payload = {}, resendApiKey = null) {
   if (!ownerId) return null;
   if (payload.fromUid && payload.fromUid === ownerId) return null;
 
@@ -41,22 +41,10 @@ export async function writeServerNotification(ownerId, payload = {}) {
 
   const ref = db.collection("users").doc(ownerId).collection("notifications").doc();
   await ref.set(data);
-  return ref.id;
-}
 
-export function testimonyHref(id) {
-  return id ? `/?post=${encodeURIComponent(String(id))}` : null;
-}
-
-const db = admin.firestore();
-const resend = new Resend(process.env.RESEND_API_KEY); // or defineSecret + .value()
-
-export async function writeServerNotification(ownerId, payload = {}) {
-  // ... existing Firestore logic ...
-
-  // Optional email (non-blocking)
+  // Email (non-blocking)
   try {
-    await maybeSendEmailNotification(ownerId, payload);
+    await maybeSendEmailNotification(ownerId, payload, resendApiKey);
   } catch (e) {
     console.warn("Email notification failed:", e?.message || e);
   }
@@ -64,43 +52,59 @@ export async function writeServerNotification(ownerId, payload = {}) {
   return ref.id;
 }
 
-async function maybeSendEmailNotification(ownerId, payload) {
+async function maybeSendEmailNotification(ownerId, payload, resendApiKey) {
+  if (!resendApiKey) return;
+
   const userSnap = await db.collection("users").doc(ownerId).get();
   if (!userSnap.exists) return;
 
-  const user = userSnap.data();
-  const email = user.email || (await admin.auth().getUser(ownerId)).email;
+  const user = userSnap.data() || {};
+  let email = user.email || null;
+
+  if (!email) {
+    try {
+      const authUser = await admin.auth().getUser(ownerId);
+      email = authUser.email || null;
+    } catch (_) {}
+  }
   if (!email) return;
 
-  // Respect preferences (add these fields to user docs)
   const prefs = user.notificationPrefs || {};
   if (prefs.email === false) return;
-  if (prefs[payload.type] === false) return; // e.g. emailComments, emailFollows
+  // optional per-type:
+  // if (payload.type === "reply" && prefs.emailComments === false) return;
 
   const title = payload.title || "VocalWitness notification";
   const message = payload.message || "";
-  const href = payload.href
-    ? `https://vocalwitness.com${payload.href.startsWith("/") ? payload.href : "/" + payload.href}`
-    : "https://vocalwitness.com";
+  const path = payload.href || (payload.testimonyId ? `/?post=${payload.testimonyId}` : "/");
+  const href = path.startsWith("http") ? path : `https://vocalwitness.com${path.startsWith("/") ? path : "/" + path}`;
+
+  const resend = new Resend(resendApiKey);
 
   await resend.emails.send({
-    from: "VocalWitness <notifications@yourdomain.com>", // verify domain in Resend
+    // Until your domain is verified in Resend, use:
+    from: "VocalWitness <onboarding@resend.dev>",
+    // Later: "VocalWitness <notifications@vocalwitness.com>"
     to: email,
     subject: title,
     html: `
       <p>${escapeHtml(message)}</p>
       <p><a href="${href}">Open on VocalWitness</a></p>
       <p style="color:#666;font-size:12px">
-        You can turn off email notifications in your profile settings.
+        Manage notification preferences in your VocalWitness profile.
       </p>
     `,
   });
 }
 
 function escapeHtml(s) {
-  return String(s)
+  return String(s || "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+export function testimonyHref(id) {
+  return id ? `/?post=${encodeURIComponent(String(id))}` : null;
 }
