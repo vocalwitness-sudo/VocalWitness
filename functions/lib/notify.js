@@ -1,4 +1,6 @@
 import admin from "firebase-admin";
+import { Resend } from "resend";
+import admin from "firebase-admin";
 
 const db = admin.firestore();
 
@@ -44,4 +46,61 @@ export async function writeServerNotification(ownerId, payload = {}) {
 
 export function testimonyHref(id) {
   return id ? `/?post=${encodeURIComponent(String(id))}` : null;
+}
+
+const db = admin.firestore();
+const resend = new Resend(process.env.RESEND_API_KEY); // or defineSecret + .value()
+
+export async function writeServerNotification(ownerId, payload = {}) {
+  // ... existing Firestore logic ...
+
+  // Optional email (non-blocking)
+  try {
+    await maybeSendEmailNotification(ownerId, payload);
+  } catch (e) {
+    console.warn("Email notification failed:", e?.message || e);
+  }
+
+  return ref.id;
+}
+
+async function maybeSendEmailNotification(ownerId, payload) {
+  const userSnap = await db.collection("users").doc(ownerId).get();
+  if (!userSnap.exists) return;
+
+  const user = userSnap.data();
+  const email = user.email || (await admin.auth().getUser(ownerId)).email;
+  if (!email) return;
+
+  // Respect preferences (add these fields to user docs)
+  const prefs = user.notificationPrefs || {};
+  if (prefs.email === false) return;
+  if (prefs[payload.type] === false) return; // e.g. emailComments, emailFollows
+
+  const title = payload.title || "VocalWitness notification";
+  const message = payload.message || "";
+  const href = payload.href
+    ? `https://vocalwitness.com${payload.href.startsWith("/") ? payload.href : "/" + payload.href}`
+    : "https://vocalwitness.com";
+
+  await resend.emails.send({
+    from: "VocalWitness <notifications@yourdomain.com>", // verify domain in Resend
+    to: email,
+    subject: title,
+    html: `
+      <p>${escapeHtml(message)}</p>
+      <p><a href="${href}">Open on VocalWitness</a></p>
+      <p style="color:#666;font-size:12px">
+        You can turn off email notifications in your profile settings.
+      </p>
+    `,
+  });
+}
+
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
