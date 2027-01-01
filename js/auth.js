@@ -73,6 +73,9 @@ async function createOrUpdateUser(user) {
     const safePhotoURL =
       user.photoURL && user.photoURL.trim() ? user.photoURL.trim() : null;
 
+    // Single in-memory copy — avoids a second getDoc for publicProfiles
+    let userData = snap.exists() ? (snap.data() || {}) : {};
+
     if (!snap.exists()) {
       // Minimal + safe fields only — privileged flags (phone, tier elevation) are server-only
       const minimal = {
@@ -99,12 +102,24 @@ async function createOrUpdateUser(user) {
         if (!user.isAnonymous) {
           showToast("Account created! Welcome to the Public Square.", "success");
         }
+
+        userData = {
+          ...minimal,
+          photoURL: safePhotoURL,
+          isAnonymous: !!user.isAnonymous,
+          tier: DEFAULT_TIER,
+          isVerified: false,
+          following: [],
+          trusted: [],
+          followers: []
+        };
       } catch (createErr) {
         console.warn("[auth] Full create failed, falling back to minimal payload:", createErr);
         try {
           await setDoc(userRef, minimal);
           console.log("[auth] Minimal user document created for:", user.uid);
           updateVerificationUI(false);
+          userData = { ...minimal };
         } catch (minErr) {
           // beforeUserCreated Cloud Function may have already written the doc
           console.warn("[auth] Minimal create also failed (likely race with CF):", minErr);
@@ -112,7 +127,7 @@ async function createOrUpdateUser(user) {
       }
     } else {
       // Existing user
-      const existing = snap.data() || {};
+      const existing = userData;
       const changes = {
         lastLoginAt: serverTimestamp(),
         updatedAt: serverTimestamp()
@@ -131,6 +146,7 @@ async function createOrUpdateUser(user) {
       try {
         await updateDoc(userRef, changes);
         console.log("[auth] Updated user document for:", user.uid);
+        userData = { ...existing, ...changes };
       } catch (updateErr) {
         console.warn("[auth] Timestamp / profile update failed:", updateErr);
       }
@@ -144,13 +160,59 @@ async function createOrUpdateUser(user) {
     }
 
     // Upsert publicProfiles so Groups / Live Arena can show names
+    // (no second getDoc — uses userData from above)
+    try {
+      const u = userData;
+
+      // Default private if field missing (matches profile.js)
+      const isPrivate = u.hidePublicInfo !== false;
+
+      const publicDisplayName = isPrivate
+        ? (u.username ? `@${u.username}` : (user.isAnonymous ? 'Anonymous Citizen' : 'Anonymous Witness'))
+        : (u.displayName || safeDisplayName || (user.isAnonymous ? 'Anonymous Citizen' : 'Citizen'));
+
+      await setDoc(
+        doc(db, 'publicProfiles', user.uid),
+        {
+          uid: user.uid,
+          displayName: publicDisplayName,
+          photoURL: isPrivate ? null : (u.photoURL || safePhotoURL || null),
+          username: u.username || null,
+          bio: isPrivate ? null : (u.bio || null),
+          region: isPrivate ? null : (u.region || null),
+          tierBadge:
+            u.tier === 'citizen_circle' ||
+            u.isPhoneVerified ||
+            u.hasVerifiedPhone
+              ? 'citizen_circle'
+              : 'citizen',
+          isPrivate: isPrivate,
+          updatedAt: serverTimestamp()
+        },
+        { merge: true }
+      );
+      console.log("[auth] publicProfiles upserted successfully for:", user.uid);
+    } catch (pubErr) {
+      console.warn('[auth] publicProfiles upsert skipped:', pubErr?.message || pubErr);
+    }
+
+  } catch (e) {
+    console.error("[auth] User document error:", e);
+    showToast(
+      e?.code === "permission-denied"
+        ? "Could not create/update profile (rules blocked it). Check console."
+        : "Error updating profile state.",
+      "error"
+    );
+  }
+}
+    // Upsert publicProfiles so Groups / Live Arena can show names
     try {
       const pubSnap = await getDoc(userRef);
       const u = pubSnap.exists() ? pubSnap.data() : {};
 
       // Default private if field missing (matches profile.js)
-      const isPrivate = u.hidePublicInfo !== false;
-
+       const isPrivate = u.hidePublicInfo !== false;
       const publicDisplayName = isPrivate
         ? (u.username ? `@${u.username}` : (user.isAnonymous ? 'Anonymous Citizen' : 'Anonymous Witness'))
         : (u.displayName || safeDisplayName || (user.isAnonymous ? 'Anonymous Citizen' : 'Citizen'));
