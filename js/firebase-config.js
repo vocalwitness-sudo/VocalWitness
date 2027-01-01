@@ -47,31 +47,31 @@ const firebaseConfig = {
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 /* ------------------------------------------------------------------ */
-/* 3. App Check – KEEP Enterprise, but make it safe                   */
+/* 3. App Check – non-blocking + fail-open                            */
 /* ------------------------------------------------------------------ */
 let appCheck = null;
 
-try {
-  // Optional: enable debug token on localhost / preview (never in production)
-  if (hostDomain === "localhost" || hostDomain.includes("web.app")) {
-    // self.FIREBASE_APPCHECK_DEBUG_TOKEN = true; // uncomment only while debugging
+// Defer App Check so it never blocks first paint or login
+setTimeout(() => {
+  try {
+    if (hostDomain === "localhost" || hostDomain.includes("web.app")) {
+      // self.FIREBASE_APPCHECK_DEBUG_TOKEN = true; // only for debugging
+    }
+
+    appCheck = initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider("6LdT0tktAAAAABiw8cRxNV06RyHuvPcvaxXeJ6qM"),
+      isTokenAutoRefreshEnabled: true
+    });
+
+    console.log("[firebase-config] App Check (reCAPTCHA Enterprise) initialized (deferred)");
+  } catch (err) {
+    console.warn(
+      "[firebase-config] App Check failed – continuing without it (fail-open):",
+      err?.message || err
+    );
+    appCheck = null;
   }
-
-  appCheck = initializeAppCheck(app, {
-    provider: new ReCaptchaEnterpriseProvider("6LdT0tktAAAAABiw8cRxNV06RyHuvPcvaxXeJ6qM"),
-    isTokenAutoRefreshEnabled: true
-  });
-
-  console.log("[firebase-config] App Check (reCAPTCHA Enterprise) initialized");
-} catch (err) {
-  // Critical: never let App Check crash the whole module
-  console.warn(
-    "[firebase-config] App Check failed – continuing without it (fail-open):",
-    err?.message || err
-  );
-  appCheck = null;
-}
-
+}, 1200); // 1.2s delay – does not block login
 /* ------------------------------------------------------------------ */
 /* 4. Auth & Persistence (Defensive Fallback for Legacy/Restricted Browsers) */
 /* ------------------------------------------------------------------ */
