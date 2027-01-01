@@ -71,6 +71,7 @@ const r2SecretAccessKey = defineSecret("R2_SECRET_ACCESS_KEY");
 const paystackSecretKey = defineSecret("PAYSTACK_SECRET_KEY");
 const geminiApiKey = defineSecret("GEMINI_API_KEY");
 const nowpaymentsIpnSecret = defineSecret("NOWPAYMENTS_IPN_SECRET");
+const resendApiKey = defineSecret("RESEND_API_KEY");
 
 // ======================================================
 // INITIALIZE & SINGLETONS
@@ -2099,6 +2100,82 @@ export const verifyAndTimestampMedia = onObjectFinalized(
       console.error(`Error verifying media for ${filePath}:`, error);
       throw error;
     }
+  }
+);
+// ======================================================
+// EMAIL + IN-APP NOTIFICATIONS (server triggers)
+// ======================================================
+
+export const onCommentCreatedNotify = onDocumentCreated(
+  {
+    document: "testimonies/{testimonyId}/comments/{commentId}",
+    region: "us-central1",
+    secrets: [resendApiKey],
+  },
+  async (event) => {
+    const data = event.data?.data();
+    if (!data) return;
+
+    const testimonyId = event.params.testimonyId;
+    const commentId = event.params.commentId;
+
+    const postSnap = await db.collection("testimonies").doc(testimonyId).get();
+    if (!postSnap.exists) return;
+
+    const ownerId = postSnap.data()?.authorId;
+    const fromUid = data.authorId || data.uid || data.fromUid || null;
+    if (!ownerId || ownerId === fromUid) return;
+
+    await writeServerNotification(
+      ownerId,
+      {
+        type: "reply",
+        title: "New comment on your report",
+        message: "Someone commented on your sealed report.",
+        testimonyId,
+        href: testimonyHref(testimonyId),
+        fromUid,
+        dedupeKey: `comment:${commentId}`,
+      },
+      resendApiKey.value()
+    );
+  }
+);
+
+// Optional: if you store corroborations as a subcollection
+export const onCorroborationCreatedNotify = onDocumentCreated(
+  {
+    document: "testimonies/{testimonyId}/corroborations/{corrId}",
+    region: "us-central1",
+    secrets: [resendApiKey],
+  },
+  async (event) => {
+    const data = event.data?.data();
+    if (!data) return;
+
+    const testimonyId = event.params.testimonyId;
+    const corrId = event.params.corrId;
+
+    const postSnap = await db.collection("testimonies").doc(testimonyId).get();
+    if (!postSnap.exists) return;
+
+    const ownerId = postSnap.data()?.authorId;
+    const fromUid = data.uid || data.authorId || null;
+    if (!ownerId || ownerId === fromUid) return;
+
+    await writeServerNotification(
+      ownerId,
+      {
+        type: "corroboration",
+        title: "New corroboration",
+        message: "Someone corroborated your report.",
+        testimonyId,
+        href: testimonyHref(testimonyId),
+        fromUid,
+        dedupeKey: `corr:${corrId}`,
+      },
+      resendApiKey.value()
+    );
   }
 );
 
