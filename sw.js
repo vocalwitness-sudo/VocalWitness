@@ -127,15 +127,18 @@ self.addEventListener('fetch', (event) => {
     }
 
     // --- B. External APIs, Firebase SDKs, Payment Gateways & Non-GET Bypass ---
-    if (
-        url.origin.includes('firebase') ||
-        url.origin.includes('gstatic.com') ||
-        url.origin.includes('googleapis.com') ||
-        url.origin.includes('paystack') ||
-        event.request.method !== 'GET'
-    ) {
-        return; // Handled directly by browser default network engine
-    }
+if (
+  url.origin.includes('firebase') ||
+  url.origin.includes('gstatic.com') ||
+  url.origin.includes('googleapis.com') ||
+  url.origin.includes('paystack') ||
+  url.origin.includes('accounts.google.com') ||
+  url.origin.includes('google.com') ||
+  url.pathname.startsWith('/__/') ||
+  event.request.method !== 'GET'
+) {
+  return; // let the browser handle it directly
+}
 
     // --- C. Translation JSON Strategy (Stale-While-Revalidate with Cache Pre-fill) ---
     if (url.pathname.startsWith('/translations/')) {
