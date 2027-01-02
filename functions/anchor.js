@@ -232,8 +232,10 @@ export const dailyAnchor = onSchedule(
     schedule: "0 0 * * *",
     timeZone: "UTC",
     secrets: [r2AccessKeyId, r2SecretAccessKey],
-    memory: "512MiB",
+    memory: "256MiB",      // was 512MiB
+    cpu: 0.5,              // explicit low
     timeoutSeconds: 300,
+    maxInstances: 1,
   },
   async () => {
     try {
