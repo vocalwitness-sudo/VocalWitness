@@ -1,13 +1,18 @@
 {
   "name": "VocalWitness",
   "short_name": "VocalWitness",
-  "description": "Privacy-first public square for truth, evidence, and citizen reporting. Protected by zero-knowledge technology.",
-  "start_url": "/",
+  "description": "Privacy-first public square for sealed citizen reports and verifiable evidence. Client-side SHA-256 hashing and Evidence Packs.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "id": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
   "background_color": "#0b1120",
   "theme_color": "#10b981",
-  "orientation": "portrait-primary",
-  "id": "/",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["news", "social", "productivity"],
   "icons": [
     {
       "src": "/icon-192.png",
@@ -43,5 +48,33 @@
         }
       ]
     }
-  }
+  },
+  "shortcuts": [
+    {
+      "name": "Speak & Seal",
+      "short_name": "Speak",
+      "description": "Publish a sealed first-hand report",
+      "url": "/#citizen-talk",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Verify Evidence",
+      "short_name": "Verify",
+      "description": "Open the independent evidence verifier",
+      "url": "/verify.html",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
 }
