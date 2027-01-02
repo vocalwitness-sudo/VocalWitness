@@ -1103,8 +1103,6 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
-
-/* ====================== SETUP EVENT LISTENERS ====================== */
 /* ====================== SETUP EVENT LISTENERS ====================== */
 function setupEventListeners() {
   if (window.listenersInitialized) return;
@@ -1456,6 +1454,18 @@ async function bootstrap() {
     showToast?.("Failed to initialize app. Please refresh.", "error");
   }
 }
+// PWA Service Worker registration
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' })
+      .then(reg => {
+        console.log('[PWA] SW registered', reg.scope);
+        // Optional: check for updates
+        reg.update();
+      })
+      .catch(err => console.warn('[PWA] SW registration failed', err));
+  });
+}
 
 /* ====================== SPLASH SCREEN REMOVAL ====================== */
 function removeSplash() {
@@ -1513,6 +1523,29 @@ function syncHeaderOffset() {
     document.documentElement.style.setProperty('--header-height-desktop', px + 'px');
   }
 }
+
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();          // stop mini-infobar if you want full control
+  deferredPrompt = e;
+  // show your Install button
+  document.getElementById('pwa-install-btn')?.classList.remove('hidden');
+});
+
+document.getElementById('pwa-install-btn')?.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  console.log('Install outcome:', outcome);
+  deferredPrompt = null;
+  document.getElementById('pwa-install-btn')?.classList.add('hidden');
+});
+
+window.addEventListener('appinstalled', () => {
+  console.log('PWA installed');
+  deferredPrompt = null;
+});
 /* ====================== DOM READY ====================== */
 document.addEventListener('DOMContentLoaded', async () => {
   // Always clear splash within 4s even if bootstrap hangs (phones)
