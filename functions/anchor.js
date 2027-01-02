@@ -250,11 +250,14 @@ export const dailyAnchor = onSchedule(
 // --------------------------------------------------
 // Manual trigger (admin / steward only)
 // --------------------------------------------------
+// triggerAnchorNow
 export const triggerAnchorNow = onCall(
   {
     secrets: [r2AccessKeyId, r2SecretAccessKey],
-    memory: "512MiB",
+    memory: "256MiB",      // was 512MiB
+    cpu: 0.5,
     timeoutSeconds: 300,
+    maxInstances: 1,
   },
   async (request) => {
     if (!request.auth) {
